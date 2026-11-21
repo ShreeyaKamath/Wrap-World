@@ -22,14 +22,17 @@
   </header>
 
   <main class="game-layout">
-    <aside class="campaign-panel" aria-label="Campaign">
-      <p class="eyebrow">Five-chapter campaign</p>
-      <h2>Topology Detective</h2>
-      <div class="progress-track"><span id="progressBar"></span></div>
-      <p id="progressText" class="muted"></p>
-      <div id="chapterNav" class="chapter-nav"></div>
-      <div id="levelNav" class="level-nav"></div>
-    </aside>
+    <details class="campaign-panel" id="campaignPanel">
+      <summary>
+        <span><small class="eyebrow">Campaign map</small><strong id="campaignSummary">Chapter 1 · Edgewalker</strong></span>
+        <span id="progressText" class="campaign-progress">0 of 20 complete</span>
+      </summary>
+      <div class="campaign-body">
+        <div class="progress-track"><span id="progressBar"></span></div>
+        <div id="chapterNav" class="chapter-nav"></div>
+        <div id="levelNav" class="level-nav"></div>
+      </div>
+    </details>
 
     <section class="play-column">
       <div class="level-heading">
@@ -90,12 +93,14 @@
             </div>
             <div class="button-row controls"><button id="reset">Restart</button><button id="hintBtn">Hint</button></div>
           </section>
-
-          <details class="concept-card" id="conceptPanel" open><summary>Math lens</summary><h2 id="conceptTitle">Quotient space</h2><p id="conceptText"></p></details>
-          <details class="evidence-card" id="evidencePanel"><summary>Experiment log</summary><div id="evidence"><p class="muted">Seam crossings will leave evidence here.</p></div></details>
-          <div class="legend-card"><span><i class="key-dot"></i> key</span><span><i class="crystal-dot"></i> orientation crystal</span><span><i class="enemy-dot"></i> patrol</span><span><i class="ghost-dot"></i> solver ghost</span></div>
         </aside>
       </div>
+
+      <section class="learning-dock" aria-label="Learning tools">
+        <details class="concept-card" id="conceptPanel" open><summary>Math lens</summary><h2 id="conceptTitle">Quotient space</h2><p id="conceptText"></p></details>
+        <details class="evidence-card" id="evidencePanel"><summary>Experiment log</summary><div id="evidence"><p class="muted">Seam crossings will leave evidence here.</p></div></details>
+        <div class="legend-card"><span><i class="key-dot"></i> key</span><span><i class="crystal-dot"></i> orientation crystal</span><span><i class="enemy-dot"></i> patrol</span><span><i class="ghost-dot"></i> solver ghost</span></div>
+      </section>
 
       <p class="controls-help">Move with arrow keys or WASD, the pad, or a swipe. Z undoes, R restarts, H gives a solver hint, and Enter advances after a win.</p>
     </section>

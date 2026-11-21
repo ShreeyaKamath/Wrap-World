@@ -63,16 +63,19 @@ function renderNavigation() {
   $("progressBar").style.width = `${completed / LEVELS.length * 100}%`;
   $("progressText").textContent = `${completed} of ${LEVELS.length} investigations complete`;
   const activeChapter = s.w.chapter || 5;
+  const activeChapterData = CHAPTERS.find(chapter => chapter.id === activeChapter) || CHAPTERS.at(-1);
+  $("campaignSummary").textContent = s.custom ? "Custom Seam Forge world" : `Chapter ${activeChapter} · ${activeChapterData.name}`;
+  const chooseLevel = index => { $("campaignPanel").open = false; load(index); };
   $("chapterNav").replaceChildren(...CHAPTERS.map(chapter => {
     const button = document.createElement("button"); button.className = chapter.id === activeChapter ? "on" : "";
     button.innerHTML = `<strong>${chapter.id}. ${chapter.name}</strong><small>${chapter.concept}</small>`;
-    button.onclick = () => load(LEVELS.findIndex(level => level.chapter === chapter.id)); return button;
+    button.onclick = () => chooseLevel(LEVELS.findIndex(level => level.chapter === chapter.id)); return button;
   }));
   const chapterLevels = LEVELS.filter(level => level.chapter === activeChapter);
   $("levelNav").replaceChildren(...chapterLevels.map(level => {
     const index = LEVELS.indexOf(level), button = document.createElement("button"), stars = save.stars[level.id];
     button.textContent = String(index + 1); button.title = `${level.name}${stars ? ` — ${stars} stars` : ""}`;
-    button.className = `${index === s.i ? "on " : ""}${stars ? "done" : ""}`; button.onclick = () => load(index); return button;
+    button.className = `${index === s.i ? "on " : ""}${stars ? "done" : ""}`; button.onclick = () => chooseLevel(index); return button;
   }));
 }
 

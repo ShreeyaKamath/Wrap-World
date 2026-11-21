@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
-import { LEVELS } from "../src/levels.js";
+import { CHAPTERS, LEVELS } from "../src/levels.js";
 
-assert.equal(LEVELS.length, 9, "the complete game must contain nine levels");
-assert.deepEqual(
-  LEVELS.map(level => level.name),
-  ["Flat Land", "Cylinder", "Donut", "Twist", "Twisted Wall", "Klein Bottle", "Double Twist", "Mystery I", "Mystery II"]
-);
-assert.deepEqual(LEVELS.filter(level => level.hidden).map(level => level.name), ["Mystery I", "Mystery II"]);
-assert.ok(LEVELS.every(level => level.hint && level.why), "every level needs a hint and a math explanation");
-assert.deepEqual(LEVELS.find(level => level.name === "Double Twist").t, { x: 2, y: 2 });
-assert.deepEqual(LEVELS.find(level => level.name === "Mystery II").t, { x: 1, y: 2 });
+assert.equal(CHAPTERS.length, 5, "the advanced campaign must have five chapters");
+assert.equal(LEVELS.length, 20, "the advanced campaign must have twenty levels");
+assert.deepEqual([...new Set(LEVELS.map(level => level.chapter))], [1, 2, 3, 4, 5]);
+assert.ok(LEVELS.some(level => level.predict && level.predictionRequired), "Predict & Commit is required");
+assert.ok(LEVELS.some(level => level.goalRule?.wind), "winding locks are required");
+assert.ok(LEVELS.some(level => level.goalRule?.word), "loop-word locks are required");
+assert.ok(LEVELS.some(level => level.goalRule?.orientation), "orientation locks are required");
+assert.ok(LEVELS.some(level => level.enemies?.length), "topology-aware enemies are required");
+assert.ok(LEVELS.some(level => level.race), "a geodesic race is required");
+assert.ok(LEVELS.some(level => level.doubleCover), "double-cover visualization is required");
+assert.ok(LEVELS.filter(level => level.detective).length >= 4, "surface detective levels are required");
+assert.ok(LEVELS.every(level => level.hint && level.why && level.objective), "every level needs guidance and mathematical meaning");
 
-console.log("PASS complete nine-level game specification");
+console.log("PASS complete advanced campaign specification");

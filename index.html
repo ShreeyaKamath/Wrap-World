@@ -1,19 +1,107 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#10131c">
-<title>Wrap World</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg">
-<link rel="stylesheet" href="css/style.css"></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="A topology puzzle adventure about wrapped, twisted, and hidden worlds.">
+  <title>Wrap World: Topology Lab</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
 <body>
-<h1>🌀 Wrap World</h1><div class="tag" id="tag"></div><div id="hint"></div>
-<div class="stage"><canvas id="c"></canvas>
-<div id="ov"><div class="box"><div class="st" id="stars"></div><p id="res"></p><p class="why" id="why"></p>
-<div class="row"><button id="again">Replay</button><button id="next" class="pri">Next level ▶</button></div></div></div></div>
-<div class="stats"><span>Steps <b id="st">0</b></span><span>Par <b id="par">0</b></span></div>
-<div class="pad"><span></span><button data-d="0,-1" aria-label="up">▲</button><button id="undo" title="Undo (Z)">↶</button>
-<button data-d="-1,0" aria-label="left">◀</button><button data-d="0,1" aria-label="down">▼</button><button data-d="1,0" aria-label="right">▶</button></div>
-<div class="row"><button id="reset">Restart (R)</button><button id="hintBtn">Hint (H)</button><button id="mute" aria-label="sound">🔊</button></div>
-<div class="row" id="lv"></div>
-<div class="how">Arrows/WASD, the pad, or swipe. Edges with the <b>same colour</b> are glued: walk off one and you come out the other at the matching spot. Reach the ★ in as few steps as you can. Using a hint caps you at 2 stars.</div>
-<script type="module" src="src/main.js"></script></body></html>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">◎</span><div><strong>Wrap World</strong><small>Topology Lab</small></div></div>
+    <div class="top-actions">
+      <button id="journalBtn">Math Journal</button>
+      <button id="forgeBtn">Seam Forge</button>
+      <button id="eulerBtn">Euler Workshop</button>
+      <button id="mute" aria-label="Toggle sound">Sound on</button>
+    </div>
+  </header>
+
+  <main class="game-layout">
+    <aside class="campaign-panel" aria-label="Campaign">
+      <p class="eyebrow">Five-chapter campaign</p>
+      <h2>Topology Detective</h2>
+      <div class="progress-track"><span id="progressBar"></span></div>
+      <p id="progressText" class="muted"></p>
+      <div id="chapterNav" class="chapter-nav"></div>
+      <div id="levelNav" class="level-nav"></div>
+    </aside>
+
+    <section class="play-column">
+      <div class="level-heading">
+        <div><p class="eyebrow" id="chapterName"></p><h1 id="levelTitle">Loading world…</h1></div>
+        <div class="world-chip" id="worldChip">world: ?</div>
+      </div>
+      <p id="hint" class="level-hint"></p>
+      <div class="objective"><strong>Mission</strong><span id="objective"></span></div>
+
+      <div class="play-grid">
+        <div>
+          <div class="stage">
+            <canvas id="c" aria-label="Wrap World puzzle board"></canvas>
+            <div id="ov" class="overlay" aria-live="polite">
+              <div class="result-card">
+                <div class="stars" id="stars"></div>
+                <h2 id="resultTitle"></h2>
+                <p id="res"></p>
+                <p class="math-result" id="why"></p>
+                <div class="button-row"><button id="again">Replay</button><button id="next" class="primary">Next level</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="metrics" aria-label="Game statistics">
+            <span>Steps <b id="st">0</b></span><span>Par <b id="par">0</b></span>
+            <span>Insight <b id="insight">0</b></span><span>Keys <b id="keys">0</b></span>
+            <span>Orientation <b id="orientation">→</b></span><span>Wind <b id="wind">0,0</b></span>
+          </div>
+
+          <div class="advanced-actions">
+            <button id="predictBtn" aria-pressed="false">Predict landing</button>
+            <div id="detectiveTools" class="detective-tools">
+              <label for="surfaceGuess">Hypothesis</label>
+              <select id="surfaceGuess">
+                <option value="">Choose a surface</option><option>Cylinder</option><option>Torus</option>
+                <option>Möbius strip</option><option>Klein bottle</option><option>Projective plane</option>
+              </select>
+              <button id="submitGuess">Test hypothesis</button>
+            </div>
+          </div>
+          <p id="toast" class="toast" aria-live="polite"></p>
+
+          <div id="coverViz" class="cover-viz" aria-label="Orientation double cover">
+            <div id="sheetA" class="sheet"><strong>Sheet A</strong><span>● traveller</span></div>
+            <div class="cover-link">flipped seam swaps sheets</div>
+            <div id="sheetB" class="sheet"><strong>Sheet B</strong><span>○ shadow</span></div>
+          </div>
+
+          <div class="pad" aria-label="Movement controls">
+            <span></span><button data-d="0,-1" aria-label="Move up">↑</button><button id="undo" title="Undo (Z)">Undo</button>
+            <button data-d="-1,0" aria-label="Move left">←</button><button data-d="0,1" aria-label="Move down">↓</button><button data-d="1,0" aria-label="Move right">→</button>
+          </div>
+          <div class="button-row controls"><button id="reset">Restart</button><button id="hintBtn">Hint</button></div>
+        </div>
+
+        <aside class="science-rail">
+          <div class="concept-card"><p class="eyebrow">Math lens</p><h2 id="conceptTitle">Quotient space</h2><p id="conceptText"></p></div>
+          <div class="evidence-card"><p class="eyebrow">Experiment log</p><div id="evidence"><p class="muted">Seam crossings will leave evidence here.</p></div></div>
+          <div class="legend-card"><span><i class="key-dot"></i> key</span><span><i class="crystal-dot"></i> orientation crystal</span><span><i class="enemy-dot"></i> patrol</span><span><i class="ghost-dot"></i> solver ghost</span></div>
+        </aside>
+      </div>
+
+      <p class="controls-help">Move with arrow keys or WASD, the pad, or a swipe. Z undoes, R restarts, H gives a solver hint, and Enter advances after a win.</p>
+    </section>
+  </main>
+
+  <dialog id="labDialog">
+    <div class="dialog-head"><div><p class="eyebrow">Wrap World Lab</p><h2 id="labTitle"></h2></div><button id="closeLab" aria-label="Close lab">Close</button></div>
+    <div id="labContent"></div>
+  </dialog>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

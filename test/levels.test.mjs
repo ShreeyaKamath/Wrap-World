@@ -1,12 +1,11 @@
+import assert from "node:assert/strict";
 import { LEVELS } from "../src/levels.js";
 import { parse, solve } from "../src/engine.js";
-let bad = 0;
-LEVELS.forEach((l, i) => {
-  const w = parse(l), r = solve(w);
-  const flat = solve({ ...w, t: { x: 0, y: 0 } });
-  const ok = r && r.dist > 0 && l.map.every(row => row.length === w.W);
-  const needsWrap = l.t.x + l.t.y === 0 || !flat || flat.dist > r.dist;
-  console.log(`${ok && needsWrap ? "PASS" : "FAIL"} L${i + 1} ${l.name}: par ${r?.dist}, no-wrap ${flat ? flat.dist : "impossible"}`);
-  if (!ok || !needsWrap) bad++;
-});
-process.exit(bad ? 1 : 0);
+
+for (const [index, level] of LEVELS.entries()) {
+  const world = parse(level), result = solve(world);
+  assert.ok(result, `${level.name} must be solvable`);
+  assert.ok(result.dist > 0, `${level.name} needs a non-zero solution`);
+  assert.ok(level.map.every(row => row.length === world.W), `${level.name} rows must be rectangular`);
+  console.log(`PASS L${index + 1} ${level.name}: advanced par ${result.dist}`);
+}

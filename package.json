@@ -1,11 +1,12 @@
 {
   "name": "wrap-world",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "A puzzle game about navigating strange surfaces",
+  "description": "A topology detective puzzle adventure with a five-chapter campaign and interactive math labs",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "node test/engine.test.mjs && node test/levels.test.mjs && node test/game-spec.test.mjs && node test/bootstrap.test.mjs"
+    "build": "node scripts/build.mjs",
+    "test": "node test/engine.test.mjs && node test/levels.test.mjs && node test/enemies.test.mjs && node test/game-spec.test.mjs && node test/bootstrap.test.mjs"
   },
   "license": "MIT"
 }

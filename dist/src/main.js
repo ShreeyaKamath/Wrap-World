@@ -1,74 +1,234 @@
-import { LEVELS } from "./levels.js";
-import { parse, step, solve, rate, SHAPES } from "./engine.js";
+import { CHAPTERS, LEVELS } from "./levels.js";
+import { advanceState, DIRS, goalSatisfied, initialState, parse, rate, requirementText, shapeName, solve, step, SURFACE_FACTS } from "./engine.js";
 import { Renderer } from "./render.js";
+import { initLabs } from "./labs.js";
 import { sfx, setMuted } from "./audio.js";
 
 const $ = id => document.getElementById(id);
-const KEY = "wrapworld.v1";
-const save = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
-save.stars ||= {}; save.muted ||= false;
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
+const SAVE_KEY = "wrapworld.v2";
+const save = (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } })();
+save.stars ||= {}; save.journal ||= {}; save.muted ||= false; save.eulerWins ||= 0;
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
 setMuted(save.muted);
 
-const r = new Renderer($("c"));
-let s;
+const renderer = new Renderer($("c"));
+let s, toastTimer;
 
-function load(i) {
-  const w = parse(LEVELS[i]);
-  s = { i, w, pos: { ...w.start }, steps: 0, hist: [], trail: [], anim: null, bump: null, won: false, shown: false, hinted: false, hintDir: null, revealed: !w.hidden, par: solve(w).dist };
-  $("ov").style.display = "none"; r.resize(w); ui();
+function model() {
+  return { pos: { ...s.pos }, orientation: s.orientation, hasCrystal: s.hasCrystal, keys: s.keys,
+    collected: [...s.collected], wind: { ...s.wind }, word: s.word, insight: s.insight, detectiveSolved: s.detectiveSolved };
 }
-function ui() {
-  const l = LEVELS[s.i];
-  $("hint").textContent = l.hint;
-  $("tag").innerHTML = `Level ${s.i + 1} · <b>${l.name}</b> · world: ${s.revealed ? SHAPES[l.t.x + "" + l.t.y] : "???"}`;
-  $("st").textContent = s.steps; $("par").textContent = s.par;
-  $("mute").textContent = save.muted ? "🔇" : "🔊";
-  $("lv").replaceChildren(...LEVELS.map((_, i) => {
-    const b = document.createElement("button"), st = save.stars[i];
-    b.textContent = i + 1 + (st ? " " + "★".repeat(st) : ""); b.className = i === s.i ? "on" : ""; b.onclick = () => load(i); return b;
+
+function applyModel(next) {
+  for (const key of ["pos", "orientation", "hasCrystal", "keys", "collected", "wind", "word", "insight", "detectiveSolved"]) s[key] = next[key];
+}
+
+function clone(value) { return JSON.parse(JSON.stringify(value)); }
+
+function snapshot() {
+  return { model: model(), enemies: clone(s.enemies), steps: s.steps, trail: clone(s.trail), evidence: [...s.evidence],
+    sheet: s.sheet, ghostIndex: s.ghostIndex, mistakes: s.mistakes, prediction: s.prediction ? { ...s.prediction } : null };
+}
+
+function showToast(message, hold = 2200) {
+  clearTimeout(toastTimer); $("toast").textContent = message;
+  toastTimer = setTimeout(() => { if ($("toast").textContent === message) $("toast").textContent = ""; }, hold);
+}
+
+function buildGhostPositions(w, path) {
+  const positions = [{ ...w.start }]; let state = initialState(w, { detectiveSolved: true });
+  for (const direction of path || []) { const next = advanceState(w, state, ...direction, { autoInsight: true }); if (!next) break; state = next; positions.push({ ...state.pos }); }
+  return positions;
+}
+
+function load(target) {
+  const custom = typeof target === "object", level = custom ? target : LEVELS[target], index = custom ? -1 : target;
+  const w = parse(level), solved = solve(w);
+  if (!solved) throw new Error(`${level.name} is not solvable`);
+  const base = initialState(w);
+  s = {
+    ...base, i: index, custom, w, par: solved.dist, steps: 0, hist: [], trail: [], anim: null, bump: null,
+    won: false, lost: false, shown: false, hinted: false, hintDir: null, revealed: !w.hidden,
+    mistakes: 0, prediction: null, predicting: false, evidence: [], sheet: 0,
+    enemies: (w.enemies || []).map(enemy => ({ ...enemy, routeIndex: 0 })),
+    ghostPositions: w.race ? buildGhostPositions(w, solved.path) : [], ghostIndex: 0, ghostPos: w.race ? { ...w.start } : null
+  };
+  $("ov").style.display = "none"; $("surfaceGuess").value = ""; renderer.resize(w); ui();
+}
+
+function renderNavigation() {
+  const completed = LEVELS.filter(level => save.stars[level.id]).length;
+  $("progressBar").style.width = `${completed / LEVELS.length * 100}%`;
+  $("progressText").textContent = `${completed} of ${LEVELS.length} investigations complete`;
+  const activeChapter = s.w.chapter || 5;
+  $("chapterNav").replaceChildren(...CHAPTERS.map(chapter => {
+    const button = document.createElement("button"); button.className = chapter.id === activeChapter ? "on" : "";
+    button.innerHTML = `<strong>${chapter.id}. ${chapter.name}</strong><small>${chapter.concept}</small>`;
+    button.onclick = () => load(LEVELS.findIndex(level => level.chapter === chapter.id)); return button;
+  }));
+  const chapterLevels = LEVELS.filter(level => level.chapter === activeChapter);
+  $("levelNav").replaceChildren(...chapterLevels.map(level => {
+    const index = LEVELS.indexOf(level), button = document.createElement("button"), stars = save.stars[level.id];
+    button.textContent = String(index + 1); button.title = `${level.name}${stars ? ` — ${stars} stars` : ""}`;
+    button.className = `${index === s.i ? "on " : ""}${stars ? "done" : ""}`; button.onclick = () => load(index); return button;
   }));
 }
+
+function renderEvidence() {
+  const root = $("evidence");
+  if (!s.evidence.length) { root.innerHTML = '<p class="muted">Seam crossings will leave evidence here.</p>'; return; }
+  root.replaceChildren(...s.evidence.slice(-6).reverse().map(text => {
+    const line = document.createElement("div"); line.className = "evidence-line"; line.textContent = text; return line;
+  }));
+}
+
+function ui() {
+  const world = shapeName(s.w.t), visibleWorld = s.revealed ? world : "unknown surface";
+  const chapter = CHAPTERS.find(item => item.id === s.w.chapter) || CHAPTERS.at(-1);
+  $("chapterName").textContent = s.custom ? "Seam Forge experiment" : `Chapter ${chapter.id} · ${chapter.name}`;
+  $("levelTitle").textContent = s.w.name; $("worldChip").textContent = `world: ${visibleWorld}`;
+  $("hint").textContent = s.w.hint; $("objective").textContent = `${s.w.objective} Goal lock: ${requirementText(s.w.goalRule)}.`;
+  $("st").textContent = s.steps; $("par").textContent = s.par; $("insight").textContent = s.insight;
+  $("keys").textContent = s.keys; $("orientation").textContent = s.orientation > 0 ? "→" : "←"; $("wind").textContent = `${s.wind.x},${s.wind.y}`;
+  $("mute").textContent = save.muted ? "Sound off" : "Sound on";
+  $("predictBtn").style.display = s.w.predict ? "" : "none";
+  $("predictBtn").classList.toggle("active", s.predicting); $("predictBtn").setAttribute("aria-pressed", String(s.predicting));
+  $("predictBtn").textContent = s.predicting ? "Select a board cell" : s.prediction ? `Predicted ${s.prediction.x + 1},${s.prediction.y + 1}` : "Predict landing";
+  $("detectiveTools").style.display = s.w.detective ? "flex" : "none";
+  $("coverViz").style.display = s.w.doubleCover ? "grid" : "none";
+  $("sheetA").classList.toggle("active", s.sheet === 0); $("sheetB").classList.toggle("active", s.sheet === 1);
+  const fact = SURFACE_FACTS[world];
+  $("conceptTitle").textContent = s.revealed ? world : "Inference from experiments";
+  $("conceptText").textContent = s.revealed ? (fact?.fact || s.w.why) : "The seam colours are hidden. Compare departure, landing, and orientation after each experiment before naming the world.";
+  renderEvidence(); renderNavigation();
+}
+
+function addEvidence(text) { s.evidence.push(text); renderEvidence(); }
+
+function moveEnemies() {
+  for (const enemy of s.enemies) {
+    const name = enemy.route[enemy.routeIndex % enemy.route.length], direction = DIRS[name]; enemy.routeIndex++;
+    const next = step(s.w, enemy.x, enemy.y, ...direction);
+    if (next) { enemy.x = next.x; enemy.y = next.y; }
+  }
+  return s.enemies.some(enemy => enemy.x === s.pos.x && enemy.y === s.pos.y);
+}
+
+function lose(message) {
+  if (s.won || s.lost) return; s.lost = true; s.shown = true; sfx.bump();
+  $("stars").textContent = ""; $("resultTitle").textContent = "Topology collision"; $("res").textContent = message;
+  $("why").textContent = "Patrols obey exactly the same seam rules. Use undo, change your timing, or take a different homotopy class.";
+  $("next").style.display = "none"; $("again").textContent = "Retry level"; $("ov").style.display = "flex";
+}
+
 function go(dx, dy) {
-  if (s.won || s.anim) return;
+  if (s.won || s.lost || s.anim) return;
   s.hintDir = null;
-  const t = step(s.w, s.pos.x, s.pos.y, dx, dy);
-  if (!t) { s.bump = { dx, dy, t: performance.now() }; sfx.bump(); return; }
-  s.hist.push({ ...s.pos }); s.trail.push({ ...s.pos });
-  s.anim = { fx: s.pos.x, fy: s.pos.y, tx: t.x, ty: t.y, dx, dy, wrapped: t.wrapped, t: performance.now() };
-  s.pos = { x: t.x, y: t.y }; s.steps++; (t.wrapped ? sfx.wrap : sfx.move)();
-  if (s.pos.x === s.w.goal.x && s.pos.y === s.w.goal.y) { s.won = true; s.revealed = true; }
+  const geometric = step(s.w, s.pos.x, s.pos.y, dx, dy);
+  if (!geometric) { s.bump = { dx, dy, t: performance.now() }; sfx.bump(); showToast("That route is blocked."); return; }
+  if (geometric.wrapped && s.w.predictionRequired && !s.prediction) { sfx.bump(); showToast("Predict the landing cell before crossing this seam."); return; }
+
+  const previous = snapshot(), base = model();
+  if (geometric.wrapped && s.w.predict && s.prediction) {
+    const correct = s.prediction.x === geometric.x && s.prediction.y === geometric.y;
+    if (correct) { base.insight++; sfx.wrap(); showToast("Prediction confirmed — insight gained."); }
+    else { s.mistakes++; showToast(`Prediction missed. The landing was ${geometric.x + 1},${geometric.y + 1}.`); }
+    s.prediction = null; s.predicting = false;
+  }
+  const next = advanceState(s.w, base, dx, dy);
+  if (!next) { s.bump = { dx, dy, t: performance.now() }; sfx.bump(); showToast("A topology lock blocks that cell."); return; }
+
+  s.hist.push(previous); s.trail.push({ ...s.pos });
+  s.anim = { fx: s.pos.x, fy: s.pos.y, tx: next.pos.x, ty: next.pos.y, dx, dy, wrapped: geometric.wrapped, t: performance.now() };
+  const newItem = next.collected.find(id => !s.collected.includes(id));
+  applyModel(next); s.steps++;
+  if (geometric.flipped) s.sheet = 1 - s.sheet;
+  if (geometric.wrapped) {
+    const axisName = geometric.axis === "x" ? "horizontal" : "vertical";
+    addEvidence(`${axisName} seam: (${previous.model.pos.x + 1},${previous.model.pos.y + 1}) → (${s.pos.x + 1},${s.pos.y + 1})${geometric.flipped ? "; orientation reversed" : "; orientation preserved"}.`);
+  }
+  if (newItem) showToast(s.w.items.find(item => item.id === newItem)?.kind === "crystal" ? "Orientation crystal collected." : "Topology key collected.");
+  geometric.wrapped ? sfx.wrap() : sfx.move();
+
+  const atGoal = s.pos.x === s.w.goal.x && s.pos.y === s.w.goal.y;
+  if (atGoal && goalSatisfied(s.w, s)) { s.won = true; s.revealed = true; }
+  else if (atGoal) showToast(`Beacon locked: ${requirementText(s.w.goalRule)}.`);
+
+  const steppedOntoPatrol = s.enemies.some(enemy => enemy.x === s.pos.x && enemy.y === s.pos.y);
+  if (!s.won && (steppedOntoPatrol || moveEnemies())) lose("A patrol reached your cell.");
+  if (s.w.race && !s.won && !s.lost) {
+    s.ghostIndex = Math.min(s.ghostIndex + 1, s.ghostPositions.length - 1); s.ghostPos = s.ghostPositions[s.ghostIndex];
+    if (s.ghostPos.x === s.w.goal.x && s.ghostPos.y === s.w.goal.y) lose("The solver ghost reached the beacon first. Find a geodesic route.");
+  }
   ui();
 }
-function undo() { if (!s.hist.length || s.anim) return; s.pos = s.hist.pop(); s.trail.pop(); s.steps--; s.won = false; s.shown = false; $("ov").style.display = "none"; ui(); }
-function hint() { const h = solve(s.w, s.pos); if (h && h.first) { s.hintDir = h.first; s.hinted = true; } }
-function win() {
-  s.shown = true; const n = rate(s.steps, s.par, s.hinted);
-  save.stars[s.i] = Math.max(save.stars[s.i] || 0, n); persist(); sfx.win();
-  $("stars").textContent = "★".repeat(n) + "☆".repeat(3 - n);
-  $("res").textContent = `Solved in ${s.steps} steps (par ${s.par})${s.hinted ? ", hint used" : ""}.`;
-  $("why").textContent = LEVELS[s.i].why;
-  $("next").style.display = s.i < LEVELS.length - 1 ? "" : "none"; $("ov").style.display = "flex"; ui();
+
+function undo() {
+  if (!s.hist.length || s.anim) return;
+  const previous = s.hist.pop(); applyModel(previous.model); s.enemies = clone(previous.enemies); s.steps = previous.steps;
+  s.trail = clone(previous.trail); s.evidence = [...previous.evidence]; s.sheet = previous.sheet; s.ghostIndex = previous.ghostIndex;
+  s.ghostPos = s.w.race ? s.ghostPositions[s.ghostIndex] : null; s.mistakes = previous.mistakes; s.prediction = previous.prediction;
+  s.won = false; s.lost = false; s.shown = false; $("ov").style.display = "none"; ui();
 }
-$("next").onclick = () => load(s.i + 1); $("again").onclick = () => load(s.i); $("reset").onclick = () => load(s.i);
-$("undo").onclick = undo; $("hintBtn").onclick = hint;
-$("mute").onclick = () => { save.muted = !save.muted; setMuted(save.muted); persist(); ui(); };
-document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => go(...b.dataset.d.split(",").map(Number)));
-addEventListener("keydown", e => {
-  const k = e.key.toLowerCase();
-  const m = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] }[k];
-  if (m) { e.preventDefault(); go(...m); } else if (k === "z") undo(); else if (k === "r") load(s.i); else if (k === "h") hint();
-  else if (k === "enter" && s.won && s.i < LEVELS.length - 1) load(s.i + 1);
+
+function hint() {
+  const result = solve(s.w, s.pos, model());
+  if (result?.first) { s.hintDir = result.first; s.hinted = true; showToast("The gold marker shows one optimal next move."); }
+  else showToast("No solver route from this state. Undo or restart.");
+}
+
+function finishWin() {
+  s.shown = true; const stars = rate(s.steps, s.par, s.hinted, s.mistakes);
+  if (!s.custom) {
+    save.stars[s.w.id] = Math.max(save.stars[s.w.id] || 0, stars);
+    save.journal[shapeName(s.w.t)] = true; persist();
+  }
+  sfx.win(); $("stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+  $("resultTitle").textContent = s.custom ? "World verified" : "Investigation complete";
+  $("res").textContent = `Solved in ${s.steps} steps (par ${s.par})${s.insight ? ` · ${s.insight} insight` : ""}${s.mistakes ? ` · ${s.mistakes} prediction miss${s.mistakes === 1 ? "" : "es"}` : ""}.`;
+  $("why").textContent = s.w.why; $("again").textContent = "Replay";
+  $("next").style.display = !s.custom && s.i < LEVELS.length - 1 ? "" : "none"; $("ov").style.display = "flex"; ui();
+}
+
+$("predictBtn").onclick = () => { s.predicting = !s.predicting; if (s.predicting) s.prediction = null; ui(); };
+$("c").addEventListener("click", event => {
+  if (!s.predicting) return; const cell = renderer.cellAt(event.clientX, event.clientY, s.w); if (!cell) return;
+  s.prediction = cell; s.predicting = false; showToast(`Landing prediction set to ${cell.x + 1},${cell.y + 1}.`); ui();
 });
-let sx, sy;
-$("c").addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-$("c").addEventListener("touchend", e => {
-  const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+$("submitGuess").onclick = () => {
+  if (!s.w.detective || s.detectiveSolved) return;
+  const guess = $("surfaceGuess").value.toLowerCase(), answer = s.w.answer.toLowerCase();
+  if (!guess) { showToast("Choose a surface hypothesis first."); return; }
+  if (guess === answer) {
+    s.detectiveSolved = true; s.revealed = true; addEvidence(`Hypothesis confirmed: ${s.w.answer}.`); sfx.wrap(); showToast("Hypothesis confirmed. The hidden seams are revealed.");
+    if (s.pos.x === s.w.goal.x && s.pos.y === s.w.goal.y && goalSatisfied(s.w, s)) s.won = true;
+  } else { s.mistakes++; addEvidence(`Hypothesis rejected: ${$("surfaceGuess").value}.`); sfx.bump(); showToast("The evidence does not support that surface."); }
+  ui();
+};
+
+$("next").onclick = () => load(s.i + 1); $("again").onclick = () => load(s.custom ? s.w : s.i);
+$("reset").onclick = () => load(s.custom ? s.w : s.i); $("undo").onclick = undo; $("hintBtn").onclick = hint;
+$("mute").onclick = () => { save.muted = !save.muted; setMuted(save.muted); persist(); ui(); };
+document.querySelectorAll("[data-d]").forEach(button => button.onclick = () => go(...button.dataset.d.split(",").map(Number)));
+
+addEventListener("keydown", event => {
+  if ($("labDialog").open) return;
+  const key = event.key.toLowerCase(), direction = { arrowup: [0,-1], w: [0,-1], arrowdown: [0,1], s: [0,1], arrowleft: [-1,0], a: [-1,0], arrowright: [1,0], d: [1,0] }[key];
+  if (direction) { event.preventDefault(); go(...direction); }
+  else if (key === "z") undo(); else if (key === "r") load(s.custom ? s.w : s.i); else if (key === "h") hint();
+  else if (key === "enter" && s.won && s.i < LEVELS.length - 1) load(s.i + 1);
+});
+
+let swipeX, swipeY;
+$("c").addEventListener("touchstart", event => { swipeX = event.touches[0].clientX; swipeY = event.touches[0].clientY; }, { passive: true });
+$("c").addEventListener("touchend", event => {
+  const touch = event.changedTouches[0], dx = touch.clientX - swipeX, dy = touch.clientY - swipeY;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
   Math.abs(dx) > Math.abs(dy) ? go(Math.sign(dx), 0) : go(0, Math.sign(dy));
-});
-addEventListener("resize", () => r.resize(s.w));
-const first = LEVELS.findIndex((_, i) => !save.stars[i]);
-load(first < 0 ? 0 : first);
-(function loop(t) { r.draw(s, t); if (s.won && !s.anim && !s.shown) win(); requestAnimationFrame(loop); })(0);
+}, { passive: true });
+
+addEventListener("resize", () => renderer.resize(s.w));
+initLabs({ save, persist, onPlay: level => load(level) });
+const first = LEVELS.findIndex(level => !save.stars[level.id]); load(first < 0 ? 0 : first);
+(function loop(time) { renderer.draw(s, time); if (s.won && !s.anim && !s.shown) finishWin(); requestAnimationFrame(loop); })(0);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

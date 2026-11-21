@@ -1,29 +1,42 @@
-# Wrap World
+# Wrap World: Topology Lab
 
-A puzzle game about navigating strange surfaces. Walk off one edge and you come out the other, but the world's shape (cylinder, torus, Möbius strip, Klein bottle, projective plane) decides where. Matching edge colours are glued together; hidden levels make you deduce the rule by experiment.
+Wrap World is a topology detective puzzle game. Boundary points are identified to create cylinders, tori, Möbius strips, Klein bottles, and projective planes. The player predicts seam crossings, carries orientation, records winding numbers, avoids topology-aware patrols, and infers hidden surfaces from experiments.
 
-## Run
-No dependencies. Serve the folder with any static server (ES modules need http, not file://):
+## Run and test
 
-    npm start        # dependency-free Node server -> http://localhost:8080
-    npm test         # verifies the engine, star rules, level roster, and solvability
+No third-party dependencies are required.
 
-## Included game
-- Nine levels: Flat Land, Cylinder, Donut, Twist, Twisted Wall, Klein Bottle, Double Twist, Mystery I, and Mystery II.
-- Normal and flipped edge gluing for cylinders, tori, Möbius strips, Klein bottles, and the projective plane.
-- A breadth-first solver that calculates the true par and supplies best-next-move hints.
-- Three-star scoring; using a hint caps the result at two stars.
-- Keyboard (arrows/WASD, Z, R, H, Enter), on-screen pad, and touch swipe controls.
-- Per-level saved stars, resume-at-first-unfinished progress, sound effects, and mute state.
-- Responsive light/dark presentation plus an installable, offline-capable web app manifest and service worker.
+```text
+npm start   # local Node server at http://localhost:8080
+npm test    # engine, campaign, solver, scoring, and bootstrap checks
+npm build   # copies the deployable game into dist/
+```
 
-## Structure
-- `src/engine.js`   pure game logic: topology rules, BFS solver, star rating (unit-testable)
-- `src/levels.js`   level data (add a level = add an object)
-- `src/render.js`   canvas drawing and animation
-- `src/audio.js`    WebAudio sound effects
-- `src/main.js`     state, input, UI, saved progress (localStorage)
-- `sw.js` + `manifest.webmanifest`  offline play and "install to home screen"
+The game uses ES modules, so open it through the local server rather than as a `file://` URL.
 
-## Ship it
-Drop the folder on GitHub Pages, Netlify or Cloudflare Pages. For app stores, wrap it with Capacitor (iOS/Android) or Electron/Tauri (desktop).
+## Advanced edition
+
+- Twenty solvable levels across five chapters: Edgewalker, The Twisted Side, Loop Logic, Surface Detective, and Seam Architect.
+- Predict & Commit: mark a seam landing before crossing to earn Insight.
+- Stateful topology locks based on keys, orientation, winding numbers, loop words, and experimental conclusions.
+- Orientation crystals that reverse across flipped seams.
+- Patrol enemies that obey the same quotient-space movement rules as the player.
+- Geodesic races against a breadth-first-search ghost.
+- Two-sheet visualization for orientation double covers.
+- Hidden-surface investigations with an evidence log and hypothesis testing.
+- Math Journal covering boundary, orientability, and Euler characteristic.
+- Seam Forge for editing walls, choosing edge identifications, calculating par, and playing a custom world.
+- Euler Workshop for interactive `χ = V − E + F` challenges.
+- Saved stars, discoveries, workshop progress, and sound preference.
+- Keyboard, touch, swipe, responsive layouts, light/dark palettes, offline caching, and installable PWA metadata.
+
+## Project structure
+
+- `src/engine.js` — pure movement, topology state, locks, advanced BFS solver, and scoring.
+- `src/levels.js` — chapter and level data.
+- `src/render.js` — canvas board, seams, items, predictions, ghosts, patrols, and animation.
+- `src/labs.js` — Math Journal, Seam Forge, and Euler Workshop.
+- `src/audio.js` — Web Audio sound effects.
+- `src/main.js` — campaign state, controls, persistence, experiments, enemies, and UI.
+- `test/` — engine, all-level solvability, feature coverage, and startup regression tests.
+- `sw.js` and `manifest.webmanifest` — offline and installable web-app support.

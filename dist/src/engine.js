@@ -1,44 +1,166 @@
-// Pure game logic: no DOM, so it can be unit-tested in Node.
-// Edge modes: 0 = solid wall, 1 = glued, 2 = glued with a flip.
+// Pure topology and puzzle rules. This module deliberately has no DOM access.
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-export const SHAPES = { "00": "flat rectangle", "10": "cylinder", "11": "torus", "20": "Möbius strip", "12": "Klein bottle", "22": "projective plane" };
+
+export const SHAPES = {
+  "00": "flat rectangle", "10": "cylinder", "01": "cylinder",
+  "11": "torus", "20": "Möbius strip", "02": "Möbius strip",
+  "12": "Klein bottle", "21": "Klein bottle", "22": "projective plane"
+};
+
+export const SURFACE_FACTS = {
+  "flat rectangle": { symbol: "▭", orientable: true, boundary: true, euler: 1, fact: "A disk has a boundary. No edge crossing is possible." },
+  cylinder: { symbol: "◫", orientable: true, boundary: true, euler: 0, fact: "One edge pair is glued without a twist." },
+  torus: { symbol: "◎", orientable: true, boundary: false, euler: 0, fact: "Two ordinary edge pairs create two independent winding directions." },
+  "Möbius strip": { symbol: "∞", orientable: false, boundary: true, euler: 0, fact: "A single flipped seam reverses left and right." },
+  "Klein bottle": { symbol: "♧", orientable: false, boundary: false, euler: 0, fact: "One ordinary seam and one flipped seam make a closed, one-sided world." },
+  "projective plane": { symbol: "◇", orientable: false, boundary: false, euler: 1, fact: "Both seam pairs flip; every loop has surprising intersections." }
+};
+
+export const shapeName = t => SHAPES[`${t.x}${t.y}`] || "experimental quotient";
 
 export function parse(level) {
-  const grid = level.map.map(r => [...r]);
+  const grid = level.map.map(row => [...row]);
+  const items = [], doors = [];
   let start, goal;
-  grid.forEach((row, y) => row.forEach((c, x) => {
-    if (c === "S") { start = { x, y }; row[x] = "."; }
-    else if (c === "G") { goal = { x, y }; row[x] = "."; }
+  grid.forEach((row, y) => row.forEach((cell, x) => {
+    if (cell === "S") { start = { x, y }; row[x] = "."; }
+    else if (cell === "G") { goal = { x, y }; row[x] = "."; }
+    else if (cell === "K" || cell === "C") { items.push({ id: `${x},${y}`, kind: cell === "K" ? "key" : "crystal", x, y }); row[x] = "."; }
+    else if (cell === "D") { doors.push({ id: `${x},${y}`, x, y, rule: level.doorRules?.[`${x},${y}`] || { keys: 1 } }); row[x] = "."; }
   }));
-  return { ...level, grid, H: grid.length, W: grid[0].length, start, goal };
+  if (!start || !goal) throw new Error(`${level.name || "Level"} needs exactly one start and goal`);
+  const W = grid[0].length;
+  if (!grid.every(row => row.length === W)) throw new Error(`${level.name || "Level"} has uneven rows`);
+  return { ...level, grid, items, doors, H: grid.length, W, start, goal };
 }
 
-// Returns the landing cell for one step, or null if blocked.
+// Returns the landing cell for one geometric step, before stateful locks are checked.
 export function step(w, x, y, dx, dy) {
-  let nx = x + dx, ny = y + dy, wrapped = false;
+  let nx = x + dx, ny = y + dy, wrapped = false, flipped = false, axis = null, crossing = 0;
   if (nx < 0 || nx >= w.W) {
     if (!w.t.x) return null;
-    nx = (nx + w.W) % w.W; if (w.t.x === 2) ny = w.H - 1 - ny; wrapped = true;
+    crossing = nx < 0 ? -1 : 1;
+    nx = (nx + w.W) % w.W;
+    if (w.t.x === 2) { ny = w.H - 1 - ny; flipped = true; }
+    wrapped = true; axis = "x";
   } else if (ny < 0 || ny >= w.H) {
     if (!w.t.y) return null;
-    ny = (ny + w.H) % w.H; if (w.t.y === 2) nx = w.W - 1 - nx; wrapped = true;
+    crossing = ny < 0 ? -1 : 1;
+    ny = (ny + w.H) % w.H;
+    if (w.t.y === 2) { nx = w.W - 1 - nx; flipped = true; }
+    wrapped = true; axis = "y";
   }
-  return w.grid[ny][nx] === "#" ? null : { x: nx, y: ny, wrapped };
+  return w.grid[ny]?.[nx] === "#" ? null : { x: nx, y: ny, wrapped, flipped, axis, crossing };
 }
 
-// Breadth-first search. Returns { dist, first } (first = best first move) or null.
-export function solve(w, from = w.start) {
-  const key = p => p.x + "," + p.y;
-  const seen = new Map([[key(from), { d: 0, first: null }]]);
-  const q = [from];
-  for (let i = 0; i < q.length; i++) {
-    const p = q[i], s = seen.get(key(p));
-    if (p.x === w.goal.x && p.y === w.goal.y) return { dist: s.d, first: s.first };
-    for (const d of Object.values(DIRS)) {
-      const r = step(w, p.x, p.y, ...d);
-      if (r && !seen.has(key(r))) { seen.set(key(r), { d: s.d + 1, first: s.first || d }); q.push(r); }
+export function initialState(w, overrides = {}) {
+  return {
+    pos: { ...w.start }, orientation: 1, hasCrystal: false, keys: 0,
+    collected: [], wind: { x: 0, y: 0 }, word: "", insight: 0,
+    detectiveSolved: !w.detective, ...overrides
+  };
+}
+
+const wordLetter = transition => transition.axis === "x"
+  ? (transition.crossing > 0 ? "a" : "A")
+  : (transition.crossing > 0 ? "b" : "B");
+
+function capsFor(w) {
+  const rule = w.goalRule || {};
+  return {
+    wind: Math.max(2, ...Object.values(rule.wind || {}).map(Math.abs)) + 1,
+    insight: Math.max(2, rule.insight || 0),
+    word: Math.max(8, rule.word?.length || 0)
+  };
+}
+
+// Applies collectibles, orientation reversal, winding, loop words, and doors.
+export function advanceState(w, state, dx, dy, { autoInsight = false } = {}) {
+  const transition = step(w, state.pos.x, state.pos.y, dx, dy);
+  if (!transition) return null;
+  const caps = capsFor(w);
+  const next = {
+    ...state,
+    pos: { x: transition.x, y: transition.y },
+    collected: [...(state.collected || [])],
+    wind: { ...(state.wind || { x: 0, y: 0 }) },
+    transition
+  };
+  if (transition.flipped) next.orientation *= -1;
+  if (transition.wrapped) {
+    next.wind[transition.axis] = Math.max(-caps.wind, Math.min(caps.wind, next.wind[transition.axis] + transition.crossing));
+    next.word = ((state.word || "") + wordLetter(transition)).slice(-caps.word);
+    if (autoInsight) next.insight = Math.min(caps.insight, (state.insight || 0) + 1);
+  }
+  const item = w.items.find(candidate => candidate.x === next.pos.x && candidate.y === next.pos.y && !next.collected.includes(candidate.id));
+  if (item) {
+    next.collected.push(item.id);
+    if (item.kind === "key") next.keys++;
+    else next.hasCrystal = true;
+  }
+  const door = w.doors.find(candidate => candidate.x === next.pos.x && candidate.y === next.pos.y);
+  if (door && !ruleSatisfied(door.rule, next)) return null;
+  return next;
+}
+
+export function ruleSatisfied(rule = {}, state) {
+  if ((rule.keys || 0) > (state.keys || 0)) return false;
+  if (rule.crystal && !state.hasCrystal) return false;
+  if (rule.orientation && rule.orientation !== state.orientation) return false;
+  if ((rule.insight || 0) > (state.insight || 0)) return false;
+  if (rule.detective && !state.detectiveSolved) return false;
+  if (rule.word && !(state.word || "").endsWith(rule.word)) return false;
+  for (const [axis, amount] of Object.entries(rule.wind || {})) {
+    if (Math.abs(state.wind?.[axis] || 0) < Math.abs(amount)) return false;
+  }
+  for (const [axis, amount] of Object.entries(rule.windSigned || {})) {
+    if ((state.wind?.[axis] || 0) !== amount) return false;
+  }
+  return true;
+}
+
+export const goalSatisfied = (w, state) => ruleSatisfied(w.goalRule, state);
+
+function stateKey(state) {
+  return [state.pos.x, state.pos.y, state.orientation, Number(state.hasCrystal), state.keys,
+    [...state.collected].sort().join(";"), state.wind.x, state.wind.y, state.word, state.insight].join("|");
+}
+
+// Breadth-first search over position and puzzle state. Dynamic enemies are excluded,
+// while prediction is treated as correct so par remains the best possible route.
+export function solve(w, from = w.start, seed = {}) {
+  const base = initialState(w, { ...seed, pos: { ...from }, detectiveSolved: true });
+  const firstKey = stateKey(base), seen = new Map([[firstKey, { d: 0, first: null, path: [] }]]), queue = [base];
+  for (let i = 0; i < queue.length; i++) {
+    const current = queue[i], record = seen.get(stateKey(current));
+    if (current.pos.x === w.goal.x && current.pos.y === w.goal.y && goalSatisfied(w, current)) {
+      return { dist: record.d, first: record.first, path: record.path, state: current };
+    }
+    for (const direction of Object.values(DIRS)) {
+      const next = advanceState(w, current, ...direction, { autoInsight: true });
+      if (!next) continue;
+      const key = stateKey(next);
+      if (!seen.has(key)) {
+        const path = [...record.path, direction];
+        seen.set(key, { d: record.d + 1, first: record.first || direction, path });
+        queue.push(next);
+      }
     }
   }
   return null;
 }
-export const rate = (steps, par, hinted) => Math.min(hinted ? 2 : 3, steps <= par ? 3 : steps <= par + 2 ? 2 : 1);
+
+export function requirementText(rule = {}) {
+  const parts = [];
+  if (rule.keys) parts.push(`${rule.keys} key${rule.keys === 1 ? "" : "s"}`);
+  if (rule.crystal) parts.push("orientation crystal");
+  if (rule.orientation) parts.push(rule.orientation < 0 ? "reversed orientation" : "original orientation");
+  if (rule.insight) parts.push(`${rule.insight} correct prediction${rule.insight === 1 ? "" : "s"}`);
+  if (rule.detective) parts.push("correct surface hypothesis");
+  if (rule.wind) for (const [axis, n] of Object.entries(rule.wind)) parts.push(`wind ${Math.abs(n)}× around ${axis}`);
+  if (rule.word) parts.push(`loop word ${rule.word}`);
+  return parts.join(" · ") || "reach the beacon";
+}
+
+export const rate = (steps, par, hinted, mistakes = 0) => Math.min(hinted ? 2 : 3,
+  mistakes ? 2 : steps <= par ? 3 : steps <= par + 2 ? 2 : 1);

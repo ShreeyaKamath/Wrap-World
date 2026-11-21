@@ -1,1 +1,11 @@
-{"name":"wrap-world","version":"1.0.0","type":"module","description":"A puzzle game about navigating strange surfaces","scripts":{"start":"python3 -m http.server 8080","test":"node test/levels.test.mjs"},"license":"MIT"}
+{
+  "name": "wrap-world",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A puzzle game about navigating strange surfaces",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node test/engine.test.mjs && node test/levels.test.mjs && node test/game-spec.test.mjs"
+  },
+  "license": "MIT"
+}

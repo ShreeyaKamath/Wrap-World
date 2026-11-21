@@ -5,8 +5,17 @@ A puzzle game about navigating strange surfaces. Walk off one edge and you come 
 ## Run
 No dependencies. Serve the folder with any static server (ES modules need http, not file://):
 
-    npm start        # python3 -m http.server 8080  ->  http://localhost:8080
-    npm test         # verifies every level is solvable and needs the wrapping rule
+    npm start        # dependency-free Node server -> http://localhost:8080
+    npm test         # verifies the engine, star rules, level roster, and solvability
+
+## Included game
+- Nine levels: Flat Land, Cylinder, Donut, Twist, Twisted Wall, Klein Bottle, Double Twist, Mystery I, and Mystery II.
+- Normal and flipped edge gluing for cylinders, tori, Möbius strips, Klein bottles, and the projective plane.
+- A breadth-first solver that calculates the true par and supplies best-next-move hints.
+- Three-star scoring; using a hint caps the result at two stars.
+- Keyboard (arrows/WASD, Z, R, H, Enter), on-screen pad, and touch swipe controls.
+- Per-level saved stars, resume-at-first-unfinished progress, sound effects, and mute state.
+- Responsive light/dark presentation plus an installable, offline-capable web app manifest and service worker.
 
 ## Structure
 - `src/engine.js`   pure game logic: topology rules, BFS solver, star rating (unit-testable)

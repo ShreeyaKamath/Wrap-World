@@ -53,7 +53,9 @@ function load(target) {
     enemies: (w.enemies || []).map(enemy => ({ ...enemy, routeIndex: 0 })),
     ghostPositions: w.race ? buildGhostPositions(w, solved.path) : [], ghostIndex: 0, ghostPos: w.race ? { ...w.start } : null
   };
-  $("ov").style.display = "none"; $("surfaceGuess").value = ""; renderer.resize(w); ui();
+  $("ov").style.display = "none"; $("surfaceGuess").value = "";
+  $("conceptPanel").open = !w.detective; $("evidencePanel").open = Boolean(w.detective);
+  renderer.resize(w); ui();
 }
 
 function renderNavigation() {

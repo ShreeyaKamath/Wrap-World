@@ -40,7 +40,7 @@
       <div class="objective"><strong>Mission</strong><span id="objective"></span></div>
 
       <div class="play-grid">
-        <div>
+        <div class="board-column">
           <div class="stage">
             <canvas id="c" aria-label="Wrap World puzzle board"></canvas>
             <div id="ov" class="overlay" aria-live="polite">
@@ -53,42 +53,46 @@
               </div>
             </div>
           </div>
-
-          <div class="metrics" aria-label="Game statistics">
-            <span>Steps <b id="st">0</b></span><span>Par <b id="par">0</b></span>
-            <span>Insight <b id="insight">0</b></span><span>Keys <b id="keys">0</b></span>
-            <span>Orientation <b id="orientation">→</b></span><span>Wind <b id="wind">0,0</b></span>
-          </div>
-
-          <div class="advanced-actions">
-            <button id="predictBtn" aria-pressed="false">Predict landing</button>
-            <div id="detectiveTools" class="detective-tools">
-              <label for="surfaceGuess">Hypothesis</label>
-              <select id="surfaceGuess">
-                <option value="">Choose a surface</option><option>Cylinder</option><option>Torus</option>
-                <option>Möbius strip</option><option>Klein bottle</option><option>Projective plane</option>
-              </select>
-              <button id="submitGuess">Test hypothesis</button>
-            </div>
-          </div>
-          <p id="toast" class="toast" aria-live="polite"></p>
-
           <div id="coverViz" class="cover-viz" aria-label="Orientation double cover">
             <div id="sheetA" class="sheet"><strong>Sheet A</strong><span>● traveller</span></div>
             <div class="cover-link">flipped seam swaps sheets</div>
             <div id="sheetB" class="sheet"><strong>Sheet B</strong><span>○ shadow</span></div>
           </div>
-
-          <div class="pad" aria-label="Movement controls">
-            <span></span><button data-d="0,-1" aria-label="Move up">↑</button><button id="undo" title="Undo (Z)">Undo</button>
-            <button data-d="-1,0" aria-label="Move left">←</button><button data-d="0,1" aria-label="Move down">↓</button><button data-d="1,0" aria-label="Move right">→</button>
-          </div>
-          <div class="button-row controls"><button id="reset">Restart</button><button id="hintBtn">Hint</button></div>
         </div>
 
-        <aside class="science-rail">
-          <div class="concept-card"><p class="eyebrow">Math lens</p><h2 id="conceptTitle">Quotient space</h2><p id="conceptText"></p></div>
-          <div class="evidence-card"><p class="eyebrow">Experiment log</p><div id="evidence"><p class="muted">Seam crossings will leave evidence here.</p></div></div>
+        <aside class="game-rail">
+          <section class="status-card">
+            <p class="eyebrow">Live state</p>
+            <div class="metrics" aria-label="Game statistics">
+              <span>Steps <b id="st">0</b></span><span>Par <b id="par">0</b></span>
+              <span>Insight <b id="insight">0</b></span><span>Keys <b id="keys">0</b></span>
+              <span>Orientation <b id="orientation">→</b></span><span>Wind <b id="wind">0,0</b></span>
+            </div>
+            <div class="advanced-actions">
+              <button id="predictBtn" aria-pressed="false">Predict landing</button>
+              <div id="detectiveTools" class="detective-tools">
+                <label for="surfaceGuess">Surface hypothesis</label>
+                <select id="surfaceGuess">
+                  <option value="">Choose a surface</option><option>Cylinder</option><option>Torus</option>
+                  <option>Möbius strip</option><option>Klein bottle</option><option>Projective plane</option>
+                </select>
+                <button id="submitGuess">Test hypothesis</button>
+              </div>
+            </div>
+            <p id="toast" class="toast" aria-live="polite"></p>
+          </section>
+
+          <section class="control-card">
+            <div class="control-title"><p class="eyebrow">Navigator</p><span>WASD / arrows</span></div>
+            <div class="pad" aria-label="Movement controls">
+              <span></span><button data-d="0,-1" aria-label="Move up">↑</button><button id="undo" title="Undo (Z)">Undo</button>
+              <button data-d="-1,0" aria-label="Move left">←</button><button data-d="0,1" aria-label="Move down">↓</button><button data-d="1,0" aria-label="Move right">→</button>
+            </div>
+            <div class="button-row controls"><button id="reset">Restart</button><button id="hintBtn">Hint</button></div>
+          </section>
+
+          <details class="concept-card" id="conceptPanel" open><summary>Math lens</summary><h2 id="conceptTitle">Quotient space</h2><p id="conceptText"></p></details>
+          <details class="evidence-card" id="evidencePanel"><summary>Experiment log</summary><div id="evidence"><p class="muted">Seam crossings will leave evidence here.</p></div></details>
           <div class="legend-card"><span><i class="key-dot"></i> key</span><span><i class="crystal-dot"></i> orientation crystal</span><span><i class="enemy-dot"></i> patrol</span><span><i class="ghost-dot"></i> solver ghost</span></div>
         </aside>
       </div>

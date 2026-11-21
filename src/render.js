@@ -9,7 +9,8 @@ export class Renderer {
   resize(w) {
     const panel = document.querySelector(".play-column")?.clientWidth || innerWidth;
     const avail = Math.min(panel - 24, 620) - 2 * MARGIN;
-    this.cell = Math.max(27, Math.min(58, Math.floor(avail / w.W)));
+    const cap = innerHeight < 850 ? 44 : 50;
+    this.cell = Math.max(27, Math.min(cap, Math.floor(avail / w.W)));
     this.cssWidth = w.W * this.cell + 2 * MARGIN;
     this.cssHeight = w.H * this.cell + 2 * MARGIN;
     const d = devicePixelRatio || 1;

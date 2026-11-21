@@ -68,7 +68,7 @@ $("c").addEventListener("touchend", e => {
   Math.abs(dx) > Math.abs(dy) ? go(Math.sign(dx), 0) : go(0, Math.sign(dy));
 });
 addEventListener("resize", () => r.resize(s.w));
-(function loop(t) { r.draw(s, t); if (s.won && !s.anim && !s.shown) win(); requestAnimationFrame(loop); })(0);
 const first = LEVELS.findIndex((_, i) => !save.stars[i]);
 load(first < 0 ? 0 : first);
+(function loop(t) { r.draw(s, t); if (s.won && !s.anim && !s.shown) win(); requestAnimationFrame(loop); })(0);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

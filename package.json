@@ -5,7 +5,7 @@
   "description": "A puzzle game about navigating strange surfaces",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "node test/engine.test.mjs && node test/levels.test.mjs && node test/game-spec.test.mjs"
+    "test": "node test/engine.test.mjs && node test/levels.test.mjs && node test/game-spec.test.mjs && node test/bootstrap.test.mjs"
   },
   "license": "MIT"
 }

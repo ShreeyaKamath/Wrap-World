@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10131c">
+<title>Wrap World</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg">
+<link rel="stylesheet" href="css/style.css"></head>
+<body>
+<h1>🌀 Wrap World</h1><div class="tag" id="tag"></div><div id="hint"></div>
+<div class="stage"><canvas id="c"></canvas>
+<div id="ov"><div class="box"><div class="st" id="stars"></div><p id="res"></p><p class="why" id="why"></p>
+<div class="row"><button id="again">Replay</button><button id="next" class="pri">Next level ▶</button></div></div></div></div>
+<div class="stats"><span>Steps <b id="st">0</b></span><span>Par <b id="par">0</b></span></div>
+<div class="pad"><span></span><button data-d="0,-1" aria-label="up">▲</button><button id="undo" title="Undo (Z)">↶</button>
+<button data-d="-1,0" aria-label="left">◀</button><button data-d="0,1" aria-label="down">▼</button><button data-d="1,0" aria-label="right">▶</button></div>
+<div class="row"><button id="reset">Restart (R)</button><button id="hintBtn">Hint (H)</button><button id="mute" aria-label="sound">🔊</button></div>
+<div class="row" id="lv"></div>
+<div class="how">Arrows/WASD, the pad, or swipe. Edges with the <b>same colour</b> are glued: walk off one and you come out the other at the matching spot. Reach the ★ in as few steps as you can. Using a hint caps you at 2 stars.</div>
+<script type="module" src="src/main.js"></script></body></html>

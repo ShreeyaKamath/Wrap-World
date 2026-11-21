@@ -1,0 +1,20 @@
+:root{--bg:#f4f1ea;--fg:#1d2230;--card:#fffdf8;--wall:#2b3350;--floor:#e7e2d6;--mut:#6b7185;--acc:#e0603a;--gold:#d99a00;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#10131c;--fg:#eceff7;--card:#1a1f2d;--wall:#050810;--floor:#262d42;--mut:#98a0b8;--acc:#ff7a52;--gold:#ffc83a;color-scheme:dark}}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column;align-items:center;padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(24px + env(safe-area-inset-bottom,0px));box-sizing:border-box;min-height:100%}
+h1{margin:0;font-size:1.5rem}.tag{margin:4px 0 0;font-size:.85rem;color:var(--mut)}.tag b{color:var(--acc)}
+#hint{margin:8px 0 10px;max-width:520px;text-align:center;font-size:.95rem;min-height:2.6em}
+.stage{position:relative;background:var(--card);border-radius:16px;padding:4px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+canvas{display:block;max-width:100%}
+.stats{display:flex;gap:18px;margin:10px 0;color:var(--mut)}.stats b{color:var(--fg)}
+.pad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;margin:4px 0 10px}
+button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--mut);border-radius:12px;cursor:pointer;padding:8px 14px;touch-action:manipulation}
+button:hover{border-color:var(--acc)}.pad button{font-size:1.3rem;padding:0}
+.pri,#lv .on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+#lv button{padding:6px 10px;min-width:40px;font-size:.85rem}
+#ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,12,20,.62);border-radius:16px;padding:14px}
+#ov .box{background:var(--card);border-radius:14px;padding:18px;text-align:center;max-width:340px}
+#ov .st{font-size:2rem;color:var(--gold);letter-spacing:.1em}#ov p{margin:6px 0 12px;font-size:.92rem}
+#ov .why{color:var(--mut);font-size:.85rem;text-align:left;border-left:3px solid var(--acc);padding-left:10px}
+.how{max-width:520px;color:var(--mut);font-size:.82rem;text-align:center}

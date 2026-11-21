@@ -1,0 +1,31 @@
+// t.x / t.y: how the left-right and top-bottom edges are glued (0 wall, 1 glue, 2 flip).
+// Map legend: # wall, . floor, S start, G goal.
+export const LEVELS = [
+{ name: "Flat Land", t: { x: 0, y: 0 }, hint: "Reach the ★. Here the edges are solid walls.",
+  why: "With no gluing this is just a rectangle (a disk): it has a boundary you can’t cross.",
+  map: ["S........", ".#######.", ".#.....#.", ".#.###.#.", ".#...#.#.", ".#####.#.", ".......G."] },
+{ name: "Cylinder", t: { x: 1, y: 0 }, hint: "Edges with the same colour are glued. Left and right are glued; top and bottom are walls.",
+  why: "Gluing left to right turns the rectangle into a cylinder. Its Euler characteristic is 0.",
+  map: [".........", ".###.###.", ".#.....#.", "G#.###.#S", ".#.....#.", ".###.###.", "........."] },
+{ name: "Donut", t: { x: 1, y: 1 }, hint: "Both pairs of edges are glued. Where will you pop out?",
+  why: "Gluing both pairs of edges makes a torus. It has no boundary at all, and Euler characteristic 0.",
+  map: [".#.....#S", ".#.###.#.", ".#.#.#.#.", ".#.#.#.#.", ".#.#.#.#.", ".#.###.#.", "G#.....#."] },
+{ name: "Twist", t: { x: 2, y: 0 }, hint: "The colours on the right edge run in reverse. This strip has a twist.",
+  why: "Gluing with a flip, (x+W, y) ≡ (x, H−1−y), gives a Möbius strip. It has only one side.",
+  map: [".#.....#.", ".#.###.#S", "G#.#.#.#.", ".#.#.#.#.", ".#.#.#.#.", ".#.###.#.", ".#.....#."] },
+{ name: "Twisted Wall", t: { x: 2, y: 0 }, hint: "Twisted again, and a wall blocks the obvious way. Think in mirrored rows.",
+  why: "Crossing the seam maps row y to row H−1−y. Only the middle row maps to itself.",
+  map: [".#.....#.", ".#.###.#.", ".#.#.#.#S", "##.#.#.#.", ".#.#.#.#.", ".#.###.#.", "G#.....#."] },
+{ name: "Klein Bottle", t: { x: 1, y: 2 }, hint: "Left and right glue normally. Top and bottom glue with a flip.",
+  why: "One flipped pair plus one plain pair gives a Klein bottle, which can’t sit in 3D without crossing itself.",
+  map: [".S.#.....", "#########", "#.#.#.#.#", "#########", "#.#.#.#.#", "#########", "..#.....G"] },
+{ name: "Double Twist", t: { x: 2, y: 2 }, hint: "Both pairs of edges are flipped. The walls cut the board in two halves.",
+  why: "Flipping both pairs gives the real projective plane: one side, no boundary, and any two lines meet.",
+  map: ["S........", ".#######.", ".#######.", "#########", ".#######.", ".#######.", "....G...."] },
+{ name: "Mystery I", t: { x: 2, y: 2 }, hidden: true, hint: "The edge colours are hidden. Test a step at an edge, then deduce the rule.",
+  why: "That was the projective plane again: flips on both pairs of edges.",
+  map: [".........", ".#.#.#.#.", "........S", ".#.#.#.#.", ".........", "G#.#.#.#.", "........."] },
+{ name: "Mystery II", t: { x: 1, y: 2 }, hidden: true, hint: "Hidden again. Is the twist left-right, top-bottom, or both?",
+  why: "A Klein bottle: plain gluing one way, a flip the other. Experiments reveal the rule.",
+  map: ["......S..", "#########", "#.#.#.#.#", "#########", "#.#.#.#.#", "#########", "G...#...."] }
+];

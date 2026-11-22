@@ -1,6 +1,6 @@
 {
   "name": "wrap-world",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "description": "A topology detective puzzle adventure with a five-chapter campaign and interactive math labs",
   "scripts": {

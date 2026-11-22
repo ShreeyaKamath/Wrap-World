@@ -1,11 +1,12 @@
 // Edge modes: 0 = wall, 1 = ordinary gluing, 2 = flipped gluing.
-// Map: # wall, S start, G beacon, K key, C orientation crystal, D locked door.
+// Map: # wall, S start, G beacon, K key, C orientation crystal, D locked door, P phase switch.
 export const CHAPTERS = [
   { id: 1, name: "Edgewalker", concept: "Quotient spaces and shortest paths" },
   { id: 2, name: "The Twisted Side", concept: "Orientation and one-sided surfaces" },
   { id: 3, name: "Loop Logic", concept: "Winding numbers, loop words, and geodesics" },
   { id: 4, name: "Surface Detective", concept: "Experiments, evidence, and classification" },
-  { id: 5, name: "Seam Architect", concept: "Combining topology into new machines" }
+  { id: 5, name: "Seam Architect", concept: "Combining topology into new machines" },
+  { id: 6, name: "Anomaly Engine", concept: "Dynamic worlds, phase changes, and shifted seams" }
 ];
 
 export const LEVELS = [
@@ -101,5 +102,25 @@ export const LEVELS = [
     hint: "Use beacon pings, patrol motion, and two predicted crossings to infer the invisible seams.", objective: "Solve the final topology investigation.",
     why: "A mathematical model becomes convincing when several independent observations predict the same hidden rule.",
     enemies: [{ x: 3, y: 0, route: ["right", "right", "down", "left", "left", "up"] }],
-    map: [".......", ".#...#.", "S..K..G", ".#...#.", "......."] }
+    map: [".......", ".#...#.", "S..K..G", ".#...#.", "......."] },
+
+  { id: "phase-gate", chapter: 6, name: "Phase Gate", t: { x: 0, y: 0 }, phases: [{ x: 0, y: 0 }, { x: 1, y: 0 }], goalRule: { phase: 1 },
+    hint: "Step on the phase switch. The solid side walls will become a cylinder seam.", objective: "Change the world's topology, then use the new seam.",
+    why: "The switch changes the quotient relation itself. The same rectangular board represents two different spaces over time.",
+    map: [".......", ".......", "SP....G", ".......", "......."] },
+  { id: "twisted-toggle", chapter: 6, name: "Twisted Toggle", t: { x: 1, y: 0 }, phases: [{ x: 1, y: 0 }, { x: 2, y: 0 }], goalRule: { phase: 1, orientation: -1 },
+    hint: "Activate the switch, then cross the seam after it changes from ordinary to flipped.", objective: "Toggle a cylinder into a Möbius strip and arrive reversed.",
+    why: "Changing an ordinary identification into a reversed one changes orientability, not just the route through the grid.",
+    map: [".......", ".PS....", ".......", "......G", "......."] },
+  { id: "shifted-seam", chapter: 6, name: "Shifted Seam", t: { x: 1, y: 1 }, shift: { x: 2, y: 1 }, predict: true, predictionRequired: true, goalRule: { insight: 1 },
+    hint: "This seam preserves orientation but shifts the landing by two rows. Predict before crossing.", objective: "Decode a translated edge identification.",
+    why: "A seam may identify boundary points after a cyclic translation. The surface stays toroidal, but the coordinate chart changes.",
+    map: ["S......", ".......", ".......", "......G", "......."] },
+  { id: "anomaly-core", chapter: 6, name: "Anomaly Core", t: { x: 1, y: 2 },
+    phases: [{ x: 1, y: 2, shift: { x: 1, y: 0 } }, { x: 2, y: 1, shift: { x: 0, y: 1 } }],
+    predict: true, predictionRequired: true, goalRule: { phase: 1, keys: 1, crystal: true, orientation: -1, insight: 2 },
+    hint: "Collect both artifacts, build two predictions, and use the switch to finish in the unstable second phase.", objective: "Stabilise a world whose seams, shifts, and orientation change mid-run.",
+    why: "The final state includes position, inventory, orientation, evidence, and the topology phase itself—a search through a changing state space.",
+    enemies: [{ x: 6, y: 0, route: ["left", "left", "down", "right", "right", "up"] }],
+    map: [".......", ".C.P.K.", "S.....G", ".......", "......."] }
 ];

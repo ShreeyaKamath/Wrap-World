@@ -16,7 +16,7 @@ The game uses ES modules, so open it through the local server rather than as a `
 
 ## Advanced edition
 
-- Twenty solvable levels across five chapters: Edgewalker, The Twisted Side, Loop Logic, Surface Detective, and Seam Architect.
+- Twenty-four solvable levels across six chapters: Edgewalker, The Twisted Side, Loop Logic, Surface Detective, Seam Architect, and Anomaly Engine.
 - Predict & Commit: mark a seam landing before crossing to earn Insight.
 - Stateful topology locks based on keys, orientation, winding numbers, loop words, and experimental conclusions.
 - Orientation crystals that reverse across flipped seams.
@@ -24,6 +24,8 @@ The game uses ES modules, so open it through the local server rather than as a `
 - Geodesic races against a breadth-first-search ghost.
 - Rechargeable topology scans that reveal exact seam landings from an edge cell.
 - Persistent XP, five topology ranks, chapter-boss rewards, prediction streaks, and optional mission medals.
+- Dynamic phase switches that change edge gluing while a level is in progress.
+- Shifted seams that translate the landing row or column as part of the boundary identification.
 - Two-sheet visualization for orientation double covers.
 - Hidden-surface investigations with an evidence log and hypothesis testing.
 - Math Journal covering boundary, orientability, and Euler characteristic.

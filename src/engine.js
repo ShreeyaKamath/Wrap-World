@@ -17,37 +17,45 @@ export const SURFACE_FACTS = {
 };
 
 export const shapeName = t => SHAPES[`${t.x}${t.y}`] || "experimental quotient";
+export function topologyFor(w, state = {}) {
+  const phase = state.phase || 0, topology = w.phases?.[phase % w.phases.length] || w.t;
+  return { ...topology, shift: { ...(w.shift || {}), ...(topology.shift || {}) } };
+}
 
 export function parse(level) {
   const grid = level.map.map(row => [...row]);
-  const items = [], doors = [];
+  const items = [], doors = [], switches = [];
   let start, goal;
   grid.forEach((row, y) => row.forEach((cell, x) => {
     if (cell === "S") { start = { x, y }; row[x] = "."; }
     else if (cell === "G") { goal = { x, y }; row[x] = "."; }
     else if (cell === "K" || cell === "C") { items.push({ id: `${x},${y}`, kind: cell === "K" ? "key" : "crystal", x, y }); row[x] = "."; }
     else if (cell === "D") { doors.push({ id: `${x},${y}`, x, y, rule: level.doorRules?.[`${x},${y}`] || { keys: 1 } }); row[x] = "."; }
+    else if (cell === "P") { switches.push({ id: `${x},${y}`, x, y }); row[x] = "."; }
   }));
   if (!start || !goal) throw new Error(`${level.name || "Level"} needs exactly one start and goal`);
   const W = grid[0].length;
   if (!grid.every(row => row.length === W)) throw new Error(`${level.name || "Level"} has uneven rows`);
-  return { ...level, grid, items, doors, H: grid.length, W, start, goal };
+  return { ...level, grid, items, doors, switches, H: grid.length, W, start, goal };
 }
 
 // Returns the landing cell for one geometric step, before stateful locks are checked.
-export function step(w, x, y, dx, dy) {
+export function step(w, x, y, dx, dy, state = {}) {
+  const topology = topologyFor(w, state);
   let nx = x + dx, ny = y + dy, wrapped = false, flipped = false, axis = null, crossing = 0;
   if (nx < 0 || nx >= w.W) {
-    if (!w.t.x) return null;
+    if (!topology.x) return null;
     crossing = nx < 0 ? -1 : 1;
     nx = (nx + w.W) % w.W;
-    if (w.t.x === 2) { ny = w.H - 1 - ny; flipped = true; }
+    if (topology.x === 2) { ny = w.H - 1 - ny; flipped = true; }
+    ny = (ny + (topology.shift.x || 0) * crossing + w.H) % w.H;
     wrapped = true; axis = "x";
   } else if (ny < 0 || ny >= w.H) {
-    if (!w.t.y) return null;
+    if (!topology.y) return null;
     crossing = ny < 0 ? -1 : 1;
     ny = (ny + w.H) % w.H;
-    if (w.t.y === 2) { nx = w.W - 1 - nx; flipped = true; }
+    if (topology.y === 2) { nx = w.W - 1 - nx; flipped = true; }
+    nx = (nx + (topology.shift.y || 0) * crossing + w.W) % w.W;
     wrapped = true; axis = "y";
   }
   return w.grid[ny]?.[nx] === "#" ? null : { x: nx, y: ny, wrapped, flipped, axis, crossing };
@@ -57,7 +65,7 @@ export function initialState(w, overrides = {}) {
   return {
     pos: { ...w.start }, orientation: 1, hasCrystal: false, keys: 0,
     collected: [], wind: { x: 0, y: 0 }, word: "", insight: 0,
-    detectiveSolved: !w.detective, ...overrides
+    detectiveSolved: !w.detective, phase: 0, ...overrides
   };
 }
 
@@ -76,7 +84,7 @@ function capsFor(w) {
 
 // Applies collectibles, orientation reversal, winding, loop words, and doors.
 export function advanceState(w, state, dx, dy, { autoInsight = false } = {}) {
-  const transition = step(w, state.pos.x, state.pos.y, dx, dy);
+  const transition = step(w, state.pos.x, state.pos.y, dx, dy, state);
   if (!transition) return null;
   const caps = capsFor(w);
   const next = {
@@ -84,7 +92,7 @@ export function advanceState(w, state, dx, dy, { autoInsight = false } = {}) {
     pos: { x: transition.x, y: transition.y },
     collected: [...(state.collected || [])],
     wind: { ...(state.wind || { x: 0, y: 0 }) },
-    transition
+    transition, phaseChanged: false
   };
   if (transition.flipped) next.orientation *= -1;
   if (transition.wrapped) {
@@ -100,6 +108,8 @@ export function advanceState(w, state, dx, dy, { autoInsight = false } = {}) {
   }
   const door = w.doors.find(candidate => candidate.x === next.pos.x && candidate.y === next.pos.y);
   if (door && !ruleSatisfied(door.rule, next)) return null;
+  const phaseSwitch = w.switches.find(candidate => candidate.x === next.pos.x && candidate.y === next.pos.y);
+  if (phaseSwitch && w.phases?.length) { next.phase = ((state.phase || 0) + 1) % w.phases.length; next.phaseChanged = true; }
   return next;
 }
 
@@ -109,6 +119,7 @@ export function ruleSatisfied(rule = {}, state) {
   if (rule.orientation && rule.orientation !== state.orientation) return false;
   if ((rule.insight || 0) > (state.insight || 0)) return false;
   if (rule.detective && !state.detectiveSolved) return false;
+  if (rule.phase !== undefined && rule.phase !== state.phase) return false;
   if (rule.word && !(state.word || "").endsWith(rule.word)) return false;
   for (const [axis, amount] of Object.entries(rule.wind || {})) {
     if (Math.abs(state.wind?.[axis] || 0) < Math.abs(amount)) return false;
@@ -123,7 +134,7 @@ export const goalSatisfied = (w, state) => ruleSatisfied(w.goalRule, state);
 
 function stateKey(state) {
   return [state.pos.x, state.pos.y, state.orientation, Number(state.hasCrystal), state.keys,
-    [...state.collected].sort().join(";"), state.wind.x, state.wind.y, state.word, state.insight].join("|");
+    [...state.collected].sort().join(";"), state.wind.x, state.wind.y, state.word, state.insight, state.phase || 0].join("|");
 }
 
 // Breadth-first search over position and puzzle state. Dynamic enemies are excluded,
@@ -157,6 +168,7 @@ export function requirementText(rule = {}) {
   if (rule.orientation) parts.push(rule.orientation < 0 ? "reversed orientation" : "original orientation");
   if (rule.insight) parts.push(`${rule.insight} correct prediction${rule.insight === 1 ? "" : "s"}`);
   if (rule.detective) parts.push("correct surface hypothesis");
+  if (rule.phase !== undefined) parts.push(`topology phase ${rule.phase + 1}`);
   if (rule.wind) for (const [axis, n] of Object.entries(rule.wind)) parts.push(`wind ${Math.abs(n)}× around ${axis}`);
   if (rule.word) parts.push(`loop word ${rule.word}`);
   return parts.join(" · ") || "reach the beacon";

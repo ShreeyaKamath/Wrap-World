@@ -8,7 +8,7 @@ const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
 for (const token of ["--floor2", "--wall2", "--acc2", "--acc-dark", "--danger2", "--lens"]) {
   assert.ok(css.includes(token), `refined palette must define ${token}`);
 }
-for (const method of ["drawBeacon", "drawKey", "drawCrystal", "drawDoor", "drawPrediction", "drawScanTarget", "drawGhost", "drawEnemy"]) {
+for (const method of ["drawBeacon", "drawKey", "drawCrystal", "drawDoor", "drawPhaseSwitch", "drawPrediction", "drawScanTarget", "drawGhost", "drawEnemy"]) {
   assert.ok(renderer.includes(`${method}(`), `renderer must include ${method}`);
 }
 assert.ok(css.includes("prefers-reduced-motion"), "refined motion must respect reduced-motion preferences");

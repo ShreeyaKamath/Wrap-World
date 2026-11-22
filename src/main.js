@@ -1,5 +1,5 @@
 import { CHAPTERS, LEVELS } from "./levels.js";
-import { advanceState, DIRS, goalSatisfied, initialState, parse, rate, requirementText, shapeName, solve, step, SURFACE_FACTS } from "./engine.js";
+import { advanceState, DIRS, goalSatisfied, initialState, parse, rate, requirementText, shapeName, solve, step, SURFACE_FACTS, topologyFor } from "./engine.js";
 import { Renderer } from "./render.js";
 import { initLabs } from "./labs.js";
 import { sfx, setMuted } from "./audio.js";
@@ -24,11 +24,11 @@ let s, toastTimer;
 
 function model() {
   return { pos: { ...s.pos }, orientation: s.orientation, hasCrystal: s.hasCrystal, keys: s.keys,
-    collected: [...s.collected], wind: { ...s.wind }, word: s.word, insight: s.insight, detectiveSolved: s.detectiveSolved };
+    collected: [...s.collected], wind: { ...s.wind }, word: s.word, insight: s.insight, detectiveSolved: s.detectiveSolved, phase: s.phase };
 }
 
 function applyModel(next) {
-  for (const key of ["pos", "orientation", "hasCrystal", "keys", "collected", "wind", "word", "insight", "detectiveSolved"]) s[key] = next[key];
+  for (const key of ["pos", "orientation", "hasCrystal", "keys", "collected", "wind", "word", "insight", "detectiveSolved", "phase"]) s[key] = next[key];
 }
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -97,11 +97,12 @@ function renderEvidence() {
 }
 
 function ui() {
-  const world = shapeName(s.w.t), visibleWorld = s.revealed ? world : "unknown surface";
+  const currentTopology = topologyFor(s.w, s), world = shapeName(currentTopology), visibleWorld = s.revealed ? world : "unknown surface";
   const chapter = CHAPTERS.find(item => item.id === s.w.chapter) || CHAPTERS.at(-1);
   const rank = currentRank(), boss = !s.custom && (s.i + 1) % 4 === 0;
+  document.body.classList.toggle("phase-world", Boolean(s.w.phases));
   $("chapterName").textContent = s.custom ? "Seam Forge experiment" : `Chapter ${chapter.id} · ${chapter.name}`;
-  $("levelTitle").textContent = s.w.name; $("worldChip").textContent = `world: ${visibleWorld}`;
+  $("levelTitle").textContent = s.w.name; $("worldChip").textContent = `${s.w.phases ? `phase ${s.phase + 1} · ` : ""}world: ${visibleWorld}`;
   $("bossBadge").style.display = boss ? "inline-flex" : "none";
   $("hint").textContent = s.w.hint; $("objective").textContent = `${s.w.objective} Goal lock: ${requirementText(s.w.goalRule)}.`;
   const bonuses = [
@@ -114,6 +115,7 @@ function ui() {
   }));
   $("st").textContent = s.steps; $("par").textContent = s.par; $("insight").textContent = s.insight;
   $("keys").textContent = s.keys; $("orientation").textContent = s.orientation > 0 ? "→" : "←"; $("wind").textContent = `${s.wind.x},${s.wind.y}`;
+  $("phaseMetric").style.display = s.w.phases ? "grid" : "none"; $("phase").textContent = `${s.phase + 1}/${s.w.phases?.length || 1}`;
   $("chargeText").textContent = `${s.charge} / 3`; $("chargeBar").style.width = `${s.charge / 3 * 100}%`;
   $("scanBtn").disabled = s.charge < 2; $("streakText").textContent = s.streak ? `${s.streak}× prediction streak` : "No streak";
   $("rankName").textContent = rank.name; $("rankOrb").textContent = rank.mark; $("xpText").textContent = `${save.xp} XP`;
@@ -135,7 +137,7 @@ function addEvidence(text) { s.evidence.push(text); renderEvidence(); }
 function moveEnemies() {
   for (const enemy of s.enemies) {
     const name = enemy.route[enemy.routeIndex % enemy.route.length], direction = DIRS[name]; enemy.routeIndex++;
-    const next = step(s.w, enemy.x, enemy.y, ...direction);
+    const next = step(s.w, enemy.x, enemy.y, ...direction, s);
     if (next) { enemy.x = next.x; enemy.y = next.y; }
   }
   return s.enemies.some(enemy => enemy.x === s.pos.x && enemy.y === s.pos.y);
@@ -152,7 +154,7 @@ function lose(message) {
 function go(dx, dy) {
   if (s.won || s.lost || s.anim) return;
   s.hintDir = null;
-  const geometric = step(s.w, s.pos.x, s.pos.y, dx, dy);
+  const geometric = step(s.w, s.pos.x, s.pos.y, dx, dy, s);
   if (!geometric) { s.bump = { dx, dy, t: performance.now() }; sfx.bump(); showToast("That route is blocked."); return; }
   if (geometric.wrapped && s.w.predictionRequired && !s.prediction) { sfx.bump(); showToast("Predict the landing cell before crossing this seam."); return; }
 
@@ -170,6 +172,7 @@ function go(dx, dy) {
   s.anim = { fx: s.pos.x, fy: s.pos.y, tx: next.pos.x, ty: next.pos.y, dx, dy, wrapped: geometric.wrapped, t: performance.now() };
   const newItem = next.collected.find(id => !s.collected.includes(id));
   applyModel(next); s.steps++;
+  if (next.phaseChanged) { addEvidence(`Phase switch activated: topology changed to ${shapeName(topologyFor(s.w, next))}.`); showToast("World phase changed — every seam has been recalculated."); }
   if (geometric.wrapped) s.charge = Math.min(3, s.charge + 1);
   if (geometric.flipped) s.sheet = 1 - s.sheet;
   if (geometric.wrapped) {
@@ -210,7 +213,7 @@ function hint() {
 function scan() {
   if (s.won || s.lost || s.anim) return;
   if (s.charge < 2) { showToast("Build two topology charge by wrapping, predicting, or collecting artifacts."); return; }
-  const targets = Object.values(DIRS).map(direction => step(s.w, s.pos.x, s.pos.y, ...direction)).filter(result => result?.wrapped);
+  const targets = Object.values(DIRS).map(direction => step(s.w, s.pos.x, s.pos.y, ...direction, s)).filter(result => result?.wrapped);
   if (!targets.length) { showToast("Move beside a seam to scan its landing points."); return; }
   s.charge -= 2;
   s.scanTargets = targets.filter((target, index, all) => all.findIndex(other => other.x === target.x && other.y === target.y) === index).map(target => ({ x: target.x, y: target.y }));
@@ -232,7 +235,7 @@ function finishWin() {
   let gainedXp = 0, newAchievements = [];
   if (!s.custom) {
     save.stars[s.w.id] = Math.max(save.stars[s.w.id] || 0, stars);
-    save.journal[shapeName(s.w.t)] = true;
+    save.journal[shapeName(topologyFor(s.w, s))] = true;
     const levelXp = medals.reduce((total, medal) => total + medal.xp, 0), previousXp = save.levelXp[s.w.id] || 0;
     gainedXp = Math.max(0, levelXp - previousXp); save.levelXp[s.w.id] = Math.max(previousXp, levelXp);
     save.medals[s.w.id] = medals.map(medal => medal.label); save.xp += gainedXp;

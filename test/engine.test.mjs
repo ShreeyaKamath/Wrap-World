@@ -21,6 +21,16 @@ const solvedState = advanceState(locked, withCrystal, -1, 0);
 assert.equal(goalSatisfied(locked, solvedState), true);
 assert.equal(solve(locked).dist, 2);
 
+const phased = parse({ name: "phase", t: { x: 0, y: 0 }, phases: [{ x: 0, y: 0 }, { x: 1, y: 0 }], goalRule: { phase: 1 }, map: ["...", "SPG", "..."] });
+const switched = advanceState(phased, initialState(phased), 1, 0);
+assert.equal(switched.phase, 1);
+assert.equal(switched.phaseChanged, true);
+assert.equal(solve(phased).dist, 2);
+
+const shifted = world({ x: 1, y: 0 }, { shift: { x: 1 }, map: ["S..", "...", "..G"] });
+const shiftedLanding = step(shifted, 0, 0, -1, 0);
+assert.deepEqual({ x: shiftedLanding.x, y: shiftedLanding.y }, { x: 2, y: 2 });
+
 assert.equal(solve(world({ x: 1, y: 1 })).dist, 2);
 assert.equal(rate(4, 4, false), 3);
 assert.equal(rate(6, 4, false), 2);
@@ -28,4 +38,4 @@ assert.equal(rate(7, 4, false), 1);
 assert.equal(rate(4, 4, true), 2);
 assert.equal(rate(4, 4, false, 1), 2);
 
-console.log("PASS advanced engine, topology state, solver, and scoring");
+console.log("PASS advanced engine, dynamic topology, shifted seams, solver, and scoring");

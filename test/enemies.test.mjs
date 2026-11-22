@@ -4,7 +4,7 @@ import { advanceState, DIRS, goalSatisfied, initialState, parse, step } from "..
 
 function key(node) {
   const p = node.player, enemies = node.enemies.map(enemy => `${enemy.x},${enemy.y},${enemy.routeIndex}`).join(";");
-  return `${p.pos.x},${p.pos.y}|${p.orientation}|${p.keys}|${p.collected.join(";")}|${p.wind.x},${p.wind.y}|${p.insight}|${enemies}`;
+  return `${p.pos.x},${p.pos.y}|${p.orientation}|${p.keys}|${p.collected.join(";")}|${p.wind.x},${p.wind.y}|${p.insight}|${p.phase}|${enemies}`;
 }
 
 function canBeatPatrols(level) {
@@ -19,7 +19,7 @@ function canBeatPatrols(level) {
       const player = advanceState(world, node.player, ...direction, { autoInsight: true });
       if (!player || node.enemies.some(enemy => enemy.x === player.pos.x && enemy.y === player.pos.y)) continue;
       const enemies = node.enemies.map(enemy => {
-        const move = DIRS[enemy.route[enemy.routeIndex % enemy.route.length]], landed = step(world, enemy.x, enemy.y, ...move);
+        const move = DIRS[enemy.route[enemy.routeIndex % enemy.route.length]], landed = step(world, enemy.x, enemy.y, ...move, player);
         return { ...enemy, x: landed?.x ?? enemy.x, y: landed?.y ?? enemy.y, routeIndex: enemy.routeIndex + 1 };
       });
       if (enemies.some(enemy => enemy.x === player.pos.x && enemy.y === player.pos.y)) continue;

@@ -1,4 +1,4 @@
-import { goalSatisfied, ruleSatisfied } from "./engine.js";
+import { goalSatisfied, ruleSatisfied, topologyFor } from "./engine.js";
 
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 export const MARGIN = 24;
@@ -26,8 +26,8 @@ export class Renderer {
     return x >= 0 && y >= 0 && x < w.W && y < w.H ? { x, y } : null;
   }
 
-  edge(w, side, revealed) {
-    const X = this.x, vertical = side === "L" || side === "R", mode = vertical ? w.t.x : w.t.y;
+  edge(w, side, revealed, state) {
+    const topology = topologyFor(w, state), X = this.x, vertical = side === "L" || side === "R", mode = vertical ? topology.x : topology.y;
     const breadth = MARGIN - 9, length = (vertical ? w.H : w.W) * this.cell;
     const [x, y, width, height] = side === "L" ? [3, MARGIN, breadth, length]
       : side === "R" ? [MARGIN + w.W * this.cell + 6, MARGIN, breadth, length]
@@ -122,6 +122,15 @@ export class Renderer {
     X.fillStyle = open ? css("--violet") : "#fff"; X.beginPath(); X.arc(0, -size * .06, size * .09, 0, Math.PI * 2); X.fill(); X.fillRect(-size * .035, 0, size * .07, size * .18); X.restore();
   }
 
+  drawPhaseSwitch(phaseSwitch, phase, now) {
+    const X = this.x, px = this.p(phaseSwitch.x), py = this.p(phaseSwitch.y), radius = this.cell * .25;
+    X.save(); X.translate(px, py); X.rotate(now / 850); X.strokeStyle = css("--violet"); X.lineWidth = 2; X.shadowColor = css("--violet"); X.shadowBlur = 12;
+    X.beginPath(); X.arc(0, 0, radius, .2, Math.PI * 1.55); X.stroke();
+    X.fillStyle = css("--violet"); X.beginPath(); X.moveTo(-radius * .12, -radius * 1.08); X.lineTo(radius * .42, -radius * .8); X.lineTo(-radius * .08, -radius * .58); X.closePath(); X.fill();
+    X.rotate(-now / 850); X.shadowBlur = 0; X.fillStyle = css("--panel"); X.beginPath(); X.arc(0, 0, radius * .58, 0, Math.PI * 2); X.fill();
+    X.fillStyle = css("--violet"); X.font = `900 ${Math.floor(this.cell * .26)}px system-ui`; X.textAlign = "center"; X.textBaseline = "middle"; X.fillText(String(phase + 1), 0, 1); X.restore();
+  }
+
   drawPrediction(prediction, now) {
     const X = this.x, px = this.p(prediction.x), py = this.p(prediction.y), radius = this.cell * (.29 + .025 * Math.sin(now / 180));
     X.save(); X.translate(px, py); X.rotate(now / 700); X.strokeStyle = css("--cyan"); X.lineWidth = 2; X.shadowColor = css("--cyan"); X.shadowBlur = 8;
@@ -160,7 +169,7 @@ export class Renderer {
   draw(s, now) {
     const { w } = s, X = this.x, cell = this.cell;
     X.clearRect(0, 0, this.cssWidth, this.cssHeight);
-    for (const side of "LRTB") this.edge(w, side, s.revealed);
+    for (const side of "LRTB") this.edge(w, side, s.revealed, s);
 
     const floor = X.createLinearGradient(MARGIN, MARGIN, MARGIN + w.W * cell, MARGIN + w.H * cell);
     floor.addColorStop(0, css("--floor2")); floor.addColorStop(1, css("--floor"));
@@ -176,6 +185,7 @@ export class Renderer {
     this.drawStart(w, now); this.drawBeacon(w, goalSatisfied(w, s), now);
     for (const item of w.items) if (!s.collected.includes(item.id)) item.kind === "key" ? this.drawKey(item) : this.drawCrystal(item, now);
     for (const door of w.doors) this.drawDoor(door, ruleSatisfied(door.rule, s));
+    for (const phaseSwitch of w.switches) this.drawPhaseSwitch(phaseSwitch, s.phase || 0, now);
     if (s.prediction) this.drawPrediction(s.prediction, now);
     for (const target of s.scanTargets || []) this.drawScanTarget(target, now);
     if (s.ghostPos) this.drawGhost(s.ghostPos, now);

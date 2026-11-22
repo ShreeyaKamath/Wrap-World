@@ -22,6 +22,8 @@ The game uses ES modules, so open it through the local server rather than as a `
 - Orientation crystals that reverse across flipped seams.
 - Patrol enemies that obey the same quotient-space movement rules as the player.
 - Geodesic races against a breadth-first-search ghost.
+- Rechargeable topology scans that reveal exact seam landings from an edge cell.
+- Persistent XP, five topology ranks, chapter-boss rewards, prediction streaks, and optional mission medals.
 - Two-sheet visualization for orientation double covers.
 - Hidden-surface investigations with an evidence log and hypothesis testing.
 - Math Journal covering boundary, orientability, and Euler characteristic.

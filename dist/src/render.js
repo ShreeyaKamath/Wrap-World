@@ -129,6 +129,14 @@ export class Renderer {
     X.beginPath(); X.arc(0, 0, radius * .72, 0, Math.PI * 2); X.stroke(); X.restore();
   }
 
+  drawScanTarget(target, now) {
+    const X = this.x, px = this.p(target.x), py = this.p(target.y), radius = this.cell * (.31 + .025 * Math.sin(now / 150));
+    X.save(); X.translate(px, py); X.strokeStyle = css("--violet"); X.fillStyle = css("--violet"); X.lineWidth = 2; X.shadowColor = css("--violet"); X.shadowBlur = 10; X.setLineDash([2, 4]);
+    X.beginPath(); X.arc(0, 0, radius, 0, Math.PI * 2); X.stroke(); X.setLineDash([]);
+    for (let i = 0; i < 3; i++) { const angle = now / 700 + i * Math.PI * 2 / 3; X.beginPath(); X.arc(Math.cos(angle) * radius, Math.sin(angle) * radius, 2, 0, Math.PI * 2); X.fill(); }
+    X.restore();
+  }
+
   drawGhost(position, now) {
     const X = this.x, px = this.p(position.x), py = this.p(position.y), radius = this.cell * .24;
     X.save(); X.translate(px, py); X.globalAlpha = .7; X.strokeStyle = css("--cyan"); X.lineWidth = 1.7; X.setLineDash([3, 3]); X.rotate(-now / 1000);
@@ -169,6 +177,7 @@ export class Renderer {
     for (const item of w.items) if (!s.collected.includes(item.id)) item.kind === "key" ? this.drawKey(item) : this.drawCrystal(item, now);
     for (const door of w.doors) this.drawDoor(door, ruleSatisfied(door.rule, s));
     if (s.prediction) this.drawPrediction(s.prediction, now);
+    for (const target of s.scanTargets || []) this.drawScanTarget(target, now);
     if (s.ghostPos) this.drawGhost(s.ghostPos, now);
     for (const enemy of s.enemies) this.drawEnemy(enemy, now);
 

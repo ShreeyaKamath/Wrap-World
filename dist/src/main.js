@@ -8,8 +8,16 @@ const $ = id => document.getElementById(id);
 const SAVE_KEY = "wrapworld.v2";
 const save = (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } })();
 save.stars ||= {}; save.journal ||= {}; save.muted ||= false; save.eulerWins ||= 0;
+save.xp ||= 0; save.levelXp ||= {}; save.medals ||= {}; save.achievements ||= {};
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
 setMuted(save.muted);
+
+const RANKS = [
+  { min: 0, name: "Explorer", mark: "I" }, { min: 500, name: "Cartographer", mark: "II" },
+  { min: 1200, name: "Geometer", mark: "III" }, { min: 2200, name: "Topologist", mark: "IV" },
+  { min: 4000, name: "World Weaver", mark: "V" }
+];
+const currentRank = () => [...RANKS].reverse().find(rank => save.xp >= rank.min);
 
 const renderer = new Renderer($("c"));
 let s, toastTimer;
@@ -27,7 +35,8 @@ function clone(value) { return JSON.parse(JSON.stringify(value)); }
 
 function snapshot() {
   return { model: model(), enemies: clone(s.enemies), steps: s.steps, trail: clone(s.trail), evidence: [...s.evidence],
-    sheet: s.sheet, ghostIndex: s.ghostIndex, mistakes: s.mistakes, prediction: s.prediction ? { ...s.prediction } : null };
+    sheet: s.sheet, ghostIndex: s.ghostIndex, mistakes: s.mistakes, prediction: s.prediction ? { ...s.prediction } : null,
+    charge: s.charge, streak: s.streak, scanTargets: clone(s.scanTargets) };
 }
 
 function showToast(message, hold = 2200) {
@@ -49,7 +58,7 @@ function load(target) {
   s = {
     ...base, i: index, custom, w, par: solved.dist, steps: 0, hist: [], trail: [], anim: null, bump: null,
     won: false, lost: false, shown: false, hinted: false, hintDir: null, revealed: !w.hidden,
-    mistakes: 0, prediction: null, predicting: false, evidence: [], sheet: 0,
+    mistakes: 0, prediction: null, predicting: false, evidence: [], sheet: 0, charge: 1, streak: 0, scanTargets: [],
     enemies: (w.enemies || []).map(enemy => ({ ...enemy, routeIndex: 0 })),
     ghostPositions: w.race ? buildGhostPositions(w, solved.path) : [], ghostIndex: 0, ghostPos: w.race ? { ...w.start } : null
   };
@@ -90,11 +99,24 @@ function renderEvidence() {
 function ui() {
   const world = shapeName(s.w.t), visibleWorld = s.revealed ? world : "unknown surface";
   const chapter = CHAPTERS.find(item => item.id === s.w.chapter) || CHAPTERS.at(-1);
+  const rank = currentRank(), boss = !s.custom && (s.i + 1) % 4 === 0;
   $("chapterName").textContent = s.custom ? "Seam Forge experiment" : `Chapter ${chapter.id} · ${chapter.name}`;
   $("levelTitle").textContent = s.w.name; $("worldChip").textContent = `world: ${visibleWorld}`;
+  $("bossBadge").style.display = boss ? "inline-flex" : "none";
   $("hint").textContent = s.w.hint; $("objective").textContent = `${s.w.objective} Goal lock: ${requirementText(s.w.goalRule)}.`;
+  const bonuses = [
+    ["Par route", s.steps <= s.par], ["No hints", !s.hinted],
+    ...(s.w.predict ? [["Perfect predictions", s.mistakes === 0]] : []),
+    ...(boss ? [["Boss clear", true]] : [])
+  ];
+  $("bonusTrack").replaceChildren(...bonuses.map(([label, active]) => {
+    const chip = document.createElement("span"); chip.className = active ? "active" : "missed"; chip.textContent = label; return chip;
+  }));
   $("st").textContent = s.steps; $("par").textContent = s.par; $("insight").textContent = s.insight;
   $("keys").textContent = s.keys; $("orientation").textContent = s.orientation > 0 ? "→" : "←"; $("wind").textContent = `${s.wind.x},${s.wind.y}`;
+  $("chargeText").textContent = `${s.charge} / 3`; $("chargeBar").style.width = `${s.charge / 3 * 100}%`;
+  $("scanBtn").disabled = s.charge < 2; $("streakText").textContent = s.streak ? `${s.streak}× prediction streak` : "No streak";
+  $("rankName").textContent = rank.name; $("rankOrb").textContent = rank.mark; $("xpText").textContent = `${save.xp} XP`;
   $("mute").textContent = save.muted ? "Sound off" : "Sound on";
   $("predictBtn").style.display = s.w.predict ? "" : "none";
   $("predictBtn").classList.toggle("active", s.predicting); $("predictBtn").setAttribute("aria-pressed", String(s.predicting));
@@ -122,6 +144,7 @@ function moveEnemies() {
 function lose(message) {
   if (s.won || s.lost) return; s.lost = true; s.shown = true; sfx.bump();
   $("stars").textContent = ""; $("resultTitle").textContent = "Topology collision"; $("res").textContent = message;
+  $("rewards").replaceChildren();
   $("why").textContent = "Patrols obey exactly the same seam rules. Use undo, change your timing, or take a different homotopy class.";
   $("next").style.display = "none"; $("again").textContent = "Retry level"; $("ov").style.display = "flex";
 }
@@ -136,23 +159,24 @@ function go(dx, dy) {
   const previous = snapshot(), base = model();
   if (geometric.wrapped && s.w.predict && s.prediction) {
     const correct = s.prediction.x === geometric.x && s.prediction.y === geometric.y;
-    if (correct) { base.insight++; sfx.wrap(); showToast("Prediction confirmed — insight gained."); }
-    else { s.mistakes++; showToast(`Prediction missed. The landing was ${geometric.x + 1},${geometric.y + 1}.`); }
+    if (correct) { base.insight++; s.streak++; s.charge = Math.min(3, s.charge + 1); sfx.wrap(); showToast(`Prediction confirmed — ${s.streak}× streak.`); }
+    else { s.mistakes++; s.streak = 0; showToast(`Prediction missed. The landing was ${geometric.x + 1},${geometric.y + 1}.`); }
     s.prediction = null; s.predicting = false;
   }
   const next = advanceState(s.w, base, dx, dy);
   if (!next) { s.bump = { dx, dy, t: performance.now() }; sfx.bump(); showToast("A topology lock blocks that cell."); return; }
 
-  s.hist.push(previous); s.trail.push({ ...s.pos });
+  s.hist.push(previous); s.trail.push({ ...s.pos }); s.scanTargets = [];
   s.anim = { fx: s.pos.x, fy: s.pos.y, tx: next.pos.x, ty: next.pos.y, dx, dy, wrapped: geometric.wrapped, t: performance.now() };
   const newItem = next.collected.find(id => !s.collected.includes(id));
   applyModel(next); s.steps++;
+  if (geometric.wrapped) s.charge = Math.min(3, s.charge + 1);
   if (geometric.flipped) s.sheet = 1 - s.sheet;
   if (geometric.wrapped) {
     const axisName = geometric.axis === "x" ? "horizontal" : "vertical";
     addEvidence(`${axisName} seam: (${previous.model.pos.x + 1},${previous.model.pos.y + 1}) → (${s.pos.x + 1},${s.pos.y + 1})${geometric.flipped ? "; orientation reversed" : "; orientation preserved"}.`);
   }
-  if (newItem) showToast(s.w.items.find(item => item.id === newItem)?.kind === "crystal" ? "Orientation crystal collected." : "Topology key collected.");
+  if (newItem) { s.charge = Math.min(3, s.charge + 1); showToast(s.w.items.find(item => item.id === newItem)?.kind === "crystal" ? "Orientation crystal collected — charge restored." : "Topology key collected — charge restored."); }
   geometric.wrapped ? sfx.wrap() : sfx.move();
 
   const atGoal = s.pos.x === s.w.goal.x && s.pos.y === s.w.goal.y;
@@ -173,6 +197,7 @@ function undo() {
   const previous = s.hist.pop(); applyModel(previous.model); s.enemies = clone(previous.enemies); s.steps = previous.steps;
   s.trail = clone(previous.trail); s.evidence = [...previous.evidence]; s.sheet = previous.sheet; s.ghostIndex = previous.ghostIndex;
   s.ghostPos = s.w.race ? s.ghostPositions[s.ghostIndex] : null; s.mistakes = previous.mistakes; s.prediction = previous.prediction;
+  s.charge = previous.charge; s.streak = previous.streak; s.scanTargets = clone(previous.scanTargets);
   s.won = false; s.lost = false; s.shown = false; $("ov").style.display = "none"; ui();
 }
 
@@ -182,15 +207,47 @@ function hint() {
   else showToast("No solver route from this state. Undo or restart.");
 }
 
+function scan() {
+  if (s.won || s.lost || s.anim) return;
+  if (s.charge < 2) { showToast("Build two topology charge by wrapping, predicting, or collecting artifacts."); return; }
+  const targets = Object.values(DIRS).map(direction => step(s.w, s.pos.x, s.pos.y, ...direction)).filter(result => result?.wrapped);
+  if (!targets.length) { showToast("Move beside a seam to scan its landing points."); return; }
+  s.charge -= 2;
+  s.scanTargets = targets.filter((target, index, all) => all.findIndex(other => other.x === target.x && other.y === target.y) === index).map(target => ({ x: target.x, y: target.y }));
+  addEvidence(`Topology scan mapped ${s.scanTargets.length} seam landing${s.scanTargets.length === 1 ? "" : "s"} from this cell.`);
+  sfx.wrap(); showToast("Scan complete. Violet markers show exact seam landings."); ui();
+}
+
 function finishWin() {
   s.shown = true; const stars = rate(s.steps, s.par, s.hinted, s.mistakes);
+  const boss = !s.custom && (s.i + 1) % 4 === 0;
+  const medals = [
+    { label: "Mission clear", xp: 100 },
+    ...(s.steps <= s.par ? [{ label: "Optimal route", xp: 60 }] : []),
+    ...(!s.hinted ? [{ label: "Independent proof", xp: 35 }] : []),
+    ...(s.w.predict && s.mistakes === 0 && s.insight ? [{ label: "Perfect prediction", xp: 45 }] : []),
+    ...(s.w.detective && s.detectiveSolved ? [{ label: "Surface identified", xp: 45 }] : []),
+    ...(boss ? [{ label: "Chapter boss", xp: 80 }] : [])
+  ];
+  let gainedXp = 0, newAchievements = [];
   if (!s.custom) {
     save.stars[s.w.id] = Math.max(save.stars[s.w.id] || 0, stars);
-    save.journal[shapeName(s.w.t)] = true; persist();
+    save.journal[shapeName(s.w.t)] = true;
+    const levelXp = medals.reduce((total, medal) => total + medal.xp, 0), previousXp = save.levelXp[s.w.id] || 0;
+    gainedXp = Math.max(0, levelXp - previousXp); save.levelXp[s.w.id] = Math.max(previousXp, levelXp);
+    save.medals[s.w.id] = medals.map(medal => medal.label); save.xp += gainedXp;
+    const unlock = (key, label, xp) => { if (!save.achievements[key]) { save.achievements[key] = true; save.xp += xp; gainedXp += xp; newAchievements.push(`${label} +${xp} XP`); } };
+    unlock("first_world", "First world mapped", 75);
+    const chapterLevels = LEVELS.filter(level => level.chapter === s.w.chapter);
+    if (chapterLevels.every(level => save.stars[level.id])) unlock(`chapter_${s.w.chapter}`, `${CHAPTERS.find(chapter => chapter.id === s.w.chapter)?.name} mastered`, 150);
+    if (LEVELS.every(level => save.stars[level.id])) unlock("campaign", "Topology campaign complete", 500);
+    persist();
   }
   sfx.win(); $("stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   $("resultTitle").textContent = s.custom ? "World verified" : "Investigation complete";
   $("res").textContent = `Solved in ${s.steps} steps (par ${s.par})${s.insight ? ` · ${s.insight} insight` : ""}${s.mistakes ? ` · ${s.mistakes} prediction miss${s.mistakes === 1 ? "" : "es"}` : ""}.`;
+  $("rewards").innerHTML = s.custom ? '<span class="reward-chip">Solver verified</span>'
+    : `<div class="xp-gain">${gainedXp ? `+${gainedXp} XP` : "Best reward already earned"}</div>${medals.map(medal => `<span class="reward-chip">${medal.label}</span>`).join("")}${newAchievements.map(label => `<span class="reward-chip achievement">${label}</span>`).join("")}`;
   $("why").textContent = s.w.why; $("again").textContent = "Replay";
   $("next").style.display = !s.custom && s.i < LEVELS.length - 1 ? "" : "none"; $("ov").style.display = "flex"; ui();
 }
@@ -213,6 +270,7 @@ $("submitGuess").onclick = () => {
 
 $("next").onclick = () => load(s.i + 1); $("again").onclick = () => load(s.custom ? s.w : s.i);
 $("reset").onclick = () => load(s.custom ? s.w : s.i); $("undo").onclick = undo; $("hintBtn").onclick = hint;
+$("scanBtn").onclick = scan;
 $("mute").onclick = () => { save.muted = !save.muted; setMuted(save.muted); persist(); ui(); };
 document.querySelectorAll("[data-d]").forEach(button => button.onclick = () => go(...button.dataset.d.split(",").map(Number)));
 
@@ -220,7 +278,7 @@ addEventListener("keydown", event => {
   if ($("labDialog").open) return;
   const key = event.key.toLowerCase(), direction = { arrowup: [0,-1], w: [0,-1], arrowdown: [0,1], s: [0,1], arrowleft: [-1,0], a: [-1,0], arrowright: [1,0], d: [1,0] }[key];
   if (direction) { event.preventDefault(); go(...direction); }
-  else if (key === "z") undo(); else if (key === "r") load(s.custom ? s.w : s.i); else if (key === "h") hint();
+  else if (key === "z") undo(); else if (key === "r") load(s.custom ? s.w : s.i); else if (key === "h") hint(); else if (key === "q") scan();
   else if (key === "enter" && s.won && s.i < LEVELS.length - 1) load(s.i + 1);
 });
 

@@ -14,9 +14,12 @@
   <header class="topbar">
     <div class="brand"><span class="brand-mark" aria-hidden="true">◎</span><div><strong>Wrap World</strong><small>Topology Lab</small></div></div>
     <div class="top-actions">
-      <button id="journalBtn">Math Journal</button>
-      <button id="forgeBtn">Seam Forge</button>
-      <button id="eulerBtn">Euler Workshop</button>
+      <div class="rank-pill" title="Earn XP from mission bonuses">
+        <span class="rank-orb" id="rankOrb">I</span><span><small>Topology rank</small><strong id="rankName">Explorer</strong></span><b id="xpText">0 XP</b>
+      </div>
+      <button id="journalBtn">Journal</button>
+      <button id="forgeBtn">Forge</button>
+      <button id="eulerBtn">Euler Lab</button>
       <button id="mute" aria-label="Toggle sound">Sound on</button>
     </div>
   </header>
@@ -36,11 +39,11 @@
 
     <section class="play-column">
       <div class="level-heading">
-        <div><p class="eyebrow" id="chapterName"></p><h1 id="levelTitle">Loading world…</h1></div>
+        <div><p class="eyebrow" id="chapterName"></p><div class="title-row"><h1 id="levelTitle">Loading world…</h1><span id="bossBadge" class="boss-badge">Chapter boss</span></div></div>
         <div class="world-chip" id="worldChip">world: ?</div>
       </div>
       <p id="hint" class="level-hint"></p>
-      <div class="objective"><strong>Mission</strong><span id="objective"></span></div>
+      <div class="objective"><strong>Mission</strong><div class="mission-copy"><span id="objective"></span><div id="bonusTrack" class="bonus-track"></div></div></div>
 
       <div class="play-grid">
         <div class="board-column">
@@ -51,6 +54,7 @@
                 <div class="stars" id="stars"></div>
                 <h2 id="resultTitle"></h2>
                 <p id="res"></p>
+                <div id="rewards" class="rewards"></div>
                 <p class="math-result" id="why"></p>
                 <div class="button-row"><button id="again">Replay</button><button id="next" class="primary">Next level</button></div>
               </div>
@@ -71,6 +75,11 @@
               <span>Insight <b id="insight">0</b></span><span>Keys <b id="keys">0</b></span>
               <span>Orientation <b id="orientation">→</b></span><span>Wind <b id="wind">0,0</b></span>
             </div>
+            <div class="charge-panel">
+              <div><span>Topology charge</span><b id="chargeText">1 / 3</b></div>
+              <div class="charge-track"><span id="chargeBar"></span></div>
+            </div>
+            <div class="scan-row"><button id="scanBtn">Scan edge landings</button><span id="streakText">No streak</span></div>
             <div class="advanced-actions">
               <button id="predictBtn" aria-pressed="false">Predict landing</button>
               <div id="detectiveTools" class="detective-tools">
@@ -102,7 +111,7 @@
         <div class="legend-card"><span><i class="key-dot"></i> key</span><span><i class="crystal-dot"></i> orientation crystal</span><span><i class="enemy-dot"></i> patrol</span><span><i class="ghost-dot"></i> solver ghost</span></div>
       </section>
 
-      <p class="controls-help">Move with arrow keys or WASD, the pad, or a swipe. Z undoes, R restarts, H gives a solver hint, and Enter advances after a win.</p>
+      <p class="controls-help">Move with arrow keys or WASD, the pad, or a swipe. Q scans a seam, Z undoes, R restarts, H gives a solver hint, and Enter advances after a win.</p>
     </section>
   </main>
 

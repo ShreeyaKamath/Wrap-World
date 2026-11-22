@@ -1,12 +1,12 @@
 {
   "name": "wrap-world",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
-  "description": "A topology detective puzzle adventure with a five-chapter campaign and interactive math labs",
+  "description": "A topology detective puzzle adventure with a six-chapter campaign and interactive math labs",
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node test/engine.test.mjs && node test/levels.test.mjs && node test/enemies.test.mjs && node test/game-spec.test.mjs && node test/design.test.mjs && node test/bootstrap.test.mjs"
+    "test": "node test/engine.test.mjs && node test/levels.test.mjs && node test/enemies.test.mjs && node test/game-spec.test.mjs && node test/design.test.mjs && node test/audio.test.mjs && node test/bootstrap.test.mjs"
   },
   "license": "MIT"
 }

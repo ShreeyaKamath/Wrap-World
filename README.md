@@ -32,6 +32,8 @@ The game uses ES modules, so open it through the local server rather than as a `
 - Seam Forge for editing walls, choosing edge identifications, calculating par, and playing a custom world.
 - Euler Workshop for interactive `χ = V − E + F` challenges.
 - Saved stars, discoveries, workshop progress, and sound preference.
+- Layered procedural Web Audio cues for movement, seam warps, predictions, scans, artifacts, phase changes, collisions, and victories.
+- Refined responsive typography with distinct display, body, and numeric styles, improved contrast, and larger interface labels.
 - Keyboard, touch, swipe, responsive layouts, light/dark palettes, offline caching, and installable PWA metadata.
 
 ## Project structure

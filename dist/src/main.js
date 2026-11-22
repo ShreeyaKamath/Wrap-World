@@ -144,7 +144,7 @@ function moveEnemies() {
 }
 
 function lose(message) {
-  if (s.won || s.lost) return; s.lost = true; s.shown = true; sfx.bump();
+  if (s.won || s.lost) return; s.lost = true; s.shown = true; sfx.lose();
   $("stars").textContent = ""; $("resultTitle").textContent = "Topology collision"; $("res").textContent = message;
   $("rewards").replaceChildren();
   $("why").textContent = "Patrols obey exactly the same seam rules. Use undo, change your timing, or take a different homotopy class.";
@@ -159,9 +159,10 @@ function go(dx, dy) {
   if (geometric.wrapped && s.w.predictionRequired && !s.prediction) { sfx.bump(); showToast("Predict the landing cell before crossing this seam."); return; }
 
   const previous = snapshot(), base = model();
+  let predictionConfirmed = false;
   if (geometric.wrapped && s.w.predict && s.prediction) {
     const correct = s.prediction.x === geometric.x && s.prediction.y === geometric.y;
-    if (correct) { base.insight++; s.streak++; s.charge = Math.min(3, s.charge + 1); sfx.wrap(); showToast(`Prediction confirmed — ${s.streak}× streak.`); }
+    if (correct) { base.insight++; s.streak++; s.charge = Math.min(3, s.charge + 1); predictionConfirmed = true; showToast(`Prediction confirmed — ${s.streak}× streak.`); }
     else { s.mistakes++; s.streak = 0; showToast(`Prediction missed. The landing was ${geometric.x + 1},${geometric.y + 1}.`); }
     s.prediction = null; s.predicting = false;
   }
@@ -172,15 +173,15 @@ function go(dx, dy) {
   s.anim = { fx: s.pos.x, fy: s.pos.y, tx: next.pos.x, ty: next.pos.y, dx, dy, wrapped: geometric.wrapped, t: performance.now() };
   const newItem = next.collected.find(id => !s.collected.includes(id));
   applyModel(next); s.steps++;
-  if (next.phaseChanged) { addEvidence(`Phase switch activated: topology changed to ${shapeName(topologyFor(s.w, next))}.`); showToast("World phase changed — every seam has been recalculated."); }
+  if (next.phaseChanged) { addEvidence(`Phase switch activated: topology changed to ${shapeName(topologyFor(s.w, next))}.`); sfx.phase(); showToast("World phase changed — every seam has been recalculated."); }
   if (geometric.wrapped) s.charge = Math.min(3, s.charge + 1);
   if (geometric.flipped) s.sheet = 1 - s.sheet;
   if (geometric.wrapped) {
     const axisName = geometric.axis === "x" ? "horizontal" : "vertical";
     addEvidence(`${axisName} seam: (${previous.model.pos.x + 1},${previous.model.pos.y + 1}) → (${s.pos.x + 1},${s.pos.y + 1})${geometric.flipped ? "; orientation reversed" : "; orientation preserved"}.`);
   }
-  if (newItem) { s.charge = Math.min(3, s.charge + 1); showToast(s.w.items.find(item => item.id === newItem)?.kind === "crystal" ? "Orientation crystal collected — charge restored." : "Topology key collected — charge restored."); }
-  geometric.wrapped ? sfx.wrap() : sfx.move();
+  if (newItem) { s.charge = Math.min(3, s.charge + 1); sfx.collect(); showToast(s.w.items.find(item => item.id === newItem)?.kind === "crystal" ? "Orientation crystal collected — charge restored." : "Topology key collected — charge restored."); }
+  if (!newItem && !next.phaseChanged) predictionConfirmed ? sfx.predict() : geometric.wrapped ? sfx.wrap() : sfx.move();
 
   const atGoal = s.pos.x === s.w.goal.x && s.pos.y === s.w.goal.y;
   if (atGoal && goalSatisfied(s.w, s)) { s.won = true; s.revealed = true; }
@@ -218,7 +219,7 @@ function scan() {
   s.charge -= 2;
   s.scanTargets = targets.filter((target, index, all) => all.findIndex(other => other.x === target.x && other.y === target.y) === index).map(target => ({ x: target.x, y: target.y }));
   addEvidence(`Topology scan mapped ${s.scanTargets.length} seam landing${s.scanTargets.length === 1 ? "" : "s"} from this cell.`);
-  sfx.wrap(); showToast("Scan complete. Violet markers show exact seam landings."); ui();
+  sfx.scan(); showToast("Scan complete. Violet markers show exact seam landings."); ui();
 }
 
 function finishWin() {
@@ -265,7 +266,7 @@ $("submitGuess").onclick = () => {
   const guess = $("surfaceGuess").value.toLowerCase(), answer = s.w.answer.toLowerCase();
   if (!guess) { showToast("Choose a surface hypothesis first."); return; }
   if (guess === answer) {
-    s.detectiveSolved = true; s.revealed = true; addEvidence(`Hypothesis confirmed: ${s.w.answer}.`); sfx.wrap(); showToast("Hypothesis confirmed. The hidden seams are revealed.");
+    s.detectiveSolved = true; s.revealed = true; addEvidence(`Hypothesis confirmed: ${s.w.answer}.`); sfx.unlock(); showToast("Hypothesis confirmed. The hidden seams are revealed.");
     if (s.pos.x === s.w.goal.x && s.pos.y === s.w.goal.y && goalSatisfied(s.w, s)) s.won = true;
   } else { s.mistakes++; addEvidence(`Hypothesis rejected: ${$("surfaceGuess").value}.`); sfx.bump(); showToast("The evidence does not support that surface."); }
   ui();

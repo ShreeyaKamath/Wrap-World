@@ -21,6 +21,97 @@ const currentRank = () => [...RANKS].reverse().find(rank => save.xp >= rank.min)
 
 const renderer = new Renderer($("c"));
 let s, toastTimer;
+let lastInteraction = performance.now(), idlePhase = 0;
+const stage = document.querySelector(".stage"), cursor = $("stageCursor"), trailRoot = $("cursorTrail");
+const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const trailDots = Array.from({ length: 6 }, () => {
+  const dot = document.createElement("i"); trailRoot.append(dot); return dot;
+});
+let cursorFrame, trailIndex = 0, lastTrail = 0, cursorRunning = false;
+const cursorTarget = { x: 0, y: 0 }, cursorPosition = { x: 0, y: 0 };
+
+function modalOpen() { return Boolean(document.querySelector("dialog[open]")); }
+function markActivity() {
+  lastInteraction = performance.now();
+  if (idlePhase) { idlePhase = 0; renderer.setIdlePhase(0); stage.classList.remove("idle-two", "idle-three"); }
+}
+
+setInterval(() => {
+  if (document.hidden || reducedMotion.matches || modalOpen() || s?.anim || s?.won) return;
+  const elapsed = performance.now() - lastInteraction;
+  const next = elapsed >= 25000 ? 3 : elapsed >= 15000 ? 2 : elapsed >= 8000 ? 1 : 0;
+  if (next !== idlePhase) {
+    const variants = ["seam", "star", "stretch", "ripple"];
+    idlePhase = next; renderer.setIdlePhase(next, next === 3 ? variants[Math.floor(Math.random() * variants.length)] : renderer.idleVariant);
+    stage.classList.toggle("idle-two", next >= 2); stage.classList.toggle("idle-three", next >= 3);
+  }
+}, 500);
+
+for (const type of ["pointerdown", "keydown", "touchstart"]) addEventListener(type, markActivity, { passive: true });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) markActivity(); });
+function animateCursor(time) {
+  if (!cursorRunning || document.hidden) return;
+  cursorPosition.x += (cursorTarget.x - cursorPosition.x) * .24; cursorPosition.y += (cursorTarget.y - cursorPosition.y) * .24;
+  cursor.style.transform = `translate3d(${cursorPosition.x}px,${cursorPosition.y}px,0)`;
+  const distance = Math.hypot(cursorTarget.x - cursorPosition.x, cursorTarget.y - cursorPosition.y);
+  if (time - lastTrail > 72 && distance > 1.2) {
+    const dot = trailDots[trailIndex++ % trailDots.length]; lastTrail = time;
+    dot.style.transform = `translate3d(${cursorPosition.x}px,${cursorPosition.y}px,0) scale(1)`; dot.classList.remove("fade");
+    requestAnimationFrame(() => dot.classList.add("fade"));
+  }
+  if (distance < .35) { cursorPosition.x = cursorTarget.x; cursorPosition.y = cursorTarget.y; cursorRunning = false; return; }
+  cursorFrame = requestAnimationFrame(animateCursor);
+}
+
+function clickBurst(x, y) {
+  if (!finePointer.matches || reducedMotion.matches) return;
+  for (let index = 0; index < 4; index++) {
+    const spark = document.createElement("b"), angle = index * Math.PI / 2 + Math.PI / 4;
+    spark.className = "click-spark"; spark.style.left = `${x}px`; spark.style.top = `${y}px`;
+    spark.style.setProperty("--burst-x", `${Math.cos(angle) * 24}px`); spark.style.setProperty("--burst-y", `${Math.sin(angle) * 24}px`);
+    trailRoot.append(spark); setTimeout(() => spark.remove(), 520);
+  }
+}
+
+stage.addEventListener("pointerleave", () => { renderer.setHover(null); renderer.hoverSeam = null; stage.classList.remove("cursor-active"); cursorRunning = false; cancelAnimationFrame(cursorFrame); });
+stage.addEventListener("pointermove", event => {
+  if (!finePointer.matches || reducedMotion.matches) return;
+  markActivity();
+  const rect = stage.getBoundingClientRect(), x = event.clientX - rect.left, y = event.clientY - rect.top;
+  if (s) renderer.setPointer(event.clientX, event.clientY, s);
+  cursorTarget.x = x; cursorTarget.y = y;
+  if (!cursorRunning) { cursorPosition.x = x; cursorPosition.y = y; cursorRunning = true; stage.classList.add("cursor-active"); cursorFrame = requestAnimationFrame(animateCursor); }
+  document.documentElement.style.setProperty("--pointer-x", `${(x / rect.width - .5) * 2}`);
+  document.documentElement.style.setProperty("--pointer-y", `${(y / rect.height - .5) * 2}`);
+});
+stage.addEventListener("pointerdown", event => {
+  const rect = stage.getBoundingClientRect(); clickBurst(event.clientX - rect.left, event.clientY - rect.top);
+  if (s) renderer.clickRipple(renderer.cellAt(event.clientX, event.clientY, s.w));
+});
+
+function closeResult() {
+  if ($("ov").open) $("ov").close();
+  document.body.classList.remove("celebrating");
+}
+
+function openResult() {
+  if (!$("ov").open) $("ov").showModal();
+  requestAnimationFrame(() => { $("victoryProgress").style.width = `${LEVELS.filter(level => save.stars[level.id]).length / LEVELS.length * 100}%`; });
+  requestAnimationFrame(() => ($("next").offsetParent ? $("next") : $("again")).focus());
+}
+
+function animateRewardXp() {
+  const node = document.querySelector(".xp-gain"), match = node?.textContent.match(/\+(\d+) XP/);
+  if (!match || reducedMotion.matches) return;
+  const target = Number(match[1]), start = performance.now();
+  const tick = now => {
+    const q = Math.min(1, (now - start) / 700), eased = 1 - Math.pow(1 - q, 3);
+    node.textContent = `+${Math.round(target * eased)} XP`;
+    if (q < 1 && $("ov").open) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 
 function model() {
   return { pos: { ...s.pos }, orientation: s.orientation, hasCrystal: s.hasCrystal, keys: s.keys,
@@ -62,7 +153,7 @@ function load(target) {
     enemies: (w.enemies || []).map(enemy => ({ ...enemy, routeIndex: 0 })),
     ghostPositions: w.race ? buildGhostPositions(w, solved.path) : [], ghostIndex: 0, ghostPos: w.race ? { ...w.start } : null
   };
-  $("ov").style.display = "none"; $("surfaceGuess").value = "";
+  closeResult(); $("surfaceGuess").value = "";
   $("conceptPanel").open = !w.detective; $("evidencePanel").open = Boolean(w.detective);
   renderer.resize(w); ui();
 }
@@ -70,20 +161,23 @@ function load(target) {
 function renderNavigation() {
   const completed = LEVELS.filter(level => save.stars[level.id]).length;
   $("progressBar").style.width = `${completed / LEVELS.length * 100}%`;
-  $("progressText").textContent = `${completed} of ${LEVELS.length} investigations complete`;
+  $("progressText").textContent = `${completed} / ${LEVELS.length} levels solved`;
   const activeChapter = s.w.chapter || 5;
   const activeChapterData = CHAPTERS.find(chapter => chapter.id === activeChapter) || CHAPTERS.at(-1);
   $("campaignSummary").textContent = s.custom ? "Custom Seam Forge world" : `Chapter ${activeChapter} · ${activeChapterData.name}`;
-  const chooseLevel = index => { $("campaignPanel").open = false; load(index); };
+  const chooseLevel = index => {
+    if (innerWidth < 901) $("campaignPanel").open = false;
+    load(index);
+  };
   $("chapterNav").replaceChildren(...CHAPTERS.map(chapter => {
     const button = document.createElement("button"); button.className = chapter.id === activeChapter ? "on" : "";
     button.innerHTML = `<strong>${chapter.id}. ${chapter.name}</strong><small>${chapter.concept}</small>`;
     button.onclick = () => chooseLevel(LEVELS.findIndex(level => level.chapter === chapter.id)); return button;
   }));
-  const chapterLevels = LEVELS.filter(level => level.chapter === activeChapter);
-  $("levelNav").replaceChildren(...chapterLevels.map(level => {
+  $("levelNav").replaceChildren(...LEVELS.map(level => {
     const index = LEVELS.indexOf(level), button = document.createElement("button"), stars = save.stars[level.id];
-    button.textContent = String(index + 1); button.title = `${level.name}${stars ? ` — ${stars} stars` : ""}`;
+    button.innerHTML = `<span class="level-number">${String(index + 1).padStart(2, "0")}</span><span class="level-name">${level.name}</span><span class="level-stars" aria-label="${stars || 0} stars">${"★".repeat(stars || 0)}${"☆".repeat(3 - (stars || 0))}</span>`;
+    button.title = `${level.name}${stars ? ` — ${stars} stars` : " — not yet completed"}`;
     button.className = `${index === s.i ? "on " : ""}${stars ? "done" : ""}`; button.onclick = () => chooseLevel(index); return button;
   }));
 }
@@ -121,6 +215,7 @@ function ui() {
   $("rankName").textContent = rank.name; $("rankOrb").textContent = rank.mark; $("xpText").textContent = `${save.xp} XP`;
   $("mute").textContent = save.muted ? "Sound off" : "Sound on";
   $("predictBtn").style.display = s.w.predict ? "" : "none";
+  document.body.classList.toggle("predicting", Boolean(s.predicting));
   $("predictBtn").classList.toggle("active", s.predicting); $("predictBtn").setAttribute("aria-pressed", String(s.predicting));
   $("predictBtn").textContent = s.predicting ? "Select a board cell" : s.prediction ? `Predicted ${s.prediction.x + 1},${s.prediction.y + 1}` : "Predict landing";
   $("detectiveTools").style.display = s.w.detective ? "flex" : "none";
@@ -129,6 +224,7 @@ function ui() {
   const fact = SURFACE_FACTS[world];
   $("conceptTitle").textContent = s.revealed ? world : "Inference from experiments";
   $("conceptText").textContent = s.revealed ? (fact?.fact || s.w.why) : "The seam colours are hidden. Compare departure, landing, and orientation after each experiment before naming the world.";
+  $("gameAnnouncements").textContent = `${s.w.name}. ${s.steps} steps, par ${s.par}.`;
   renderEvidence(); renderNavigation();
 }
 
@@ -148,7 +244,8 @@ function lose(message) {
   $("stars").textContent = ""; $("resultTitle").textContent = "Topology collision"; $("res").textContent = message;
   $("rewards").replaceChildren();
   $("why").textContent = "Patrols obey exactly the same seam rules. Use undo, change your timing, or take a different homotopy class.";
-  $("next").style.display = "none"; $("again").textContent = "Retry level"; $("ov").style.display = "flex";
+  $("ov").className = "result-dialog loss"; $("again").style.display = "";
+  $("next").style.display = "none"; $("again").textContent = "Retry level"; openResult();
 }
 
 function go(dx, dy) {
@@ -170,7 +267,7 @@ function go(dx, dy) {
   if (!next) { s.bump = { dx, dy, t: performance.now() }; sfx.bump(); showToast("A topology lock blocks that cell."); return; }
 
   s.hist.push(previous); s.trail.push({ ...s.pos }); s.scanTargets = [];
-  s.anim = { fx: s.pos.x, fy: s.pos.y, tx: next.pos.x, ty: next.pos.y, dx, dy, wrapped: geometric.wrapped, t: performance.now() };
+  s.anim = { fx: s.pos.x, fy: s.pos.y, tx: next.pos.x, ty: next.pos.y, dx, dy, wrapped: geometric.wrapped, flipped: geometric.flipped, t: performance.now() };
   const newItem = next.collected.find(id => !s.collected.includes(id));
   applyModel(next); s.steps++;
   if (next.phaseChanged) { addEvidence(`Phase switch activated: topology changed to ${shapeName(topologyFor(s.w, next))}.`); sfx.phase(); showToast("World phase changed — every seam has been recalculated."); }
@@ -202,7 +299,7 @@ function undo() {
   s.trail = clone(previous.trail); s.evidence = [...previous.evidence]; s.sheet = previous.sheet; s.ghostIndex = previous.ghostIndex;
   s.ghostPos = s.w.race ? s.ghostPositions[s.ghostIndex] : null; s.mistakes = previous.mistakes; s.prediction = previous.prediction;
   s.charge = previous.charge; s.streak = previous.streak; s.scanTargets = clone(previous.scanTargets);
-  s.won = false; s.lost = false; s.shown = false; $("ov").style.display = "none"; ui();
+  s.won = false; s.lost = false; s.shown = false; closeResult(); ui();
 }
 
 function hint() {
@@ -248,15 +345,29 @@ function finishWin() {
     persist();
   }
   sfx.win(); $("stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
-  $("resultTitle").textContent = s.custom ? "World verified" : "Investigation complete";
-  $("res").textContent = `Solved in ${s.steps} steps (par ${s.par})${s.insight ? ` · ${s.insight} insight` : ""}${s.mistakes ? ` · ${s.mistakes} prediction miss${s.mistakes === 1 ? "" : "es"}` : ""}.`;
+  $("resultTitle").textContent = s.custom ? "World Verified!" : boss ? "Chapter Conquered!" : stars === 3 ? "Flawless Crossing!" : "World Conquered!";
+  const predictionResult = s.w.predict ? `${s.insight} confirmed, ${s.mistakes} missed` : "not required";
+  $("res").textContent = `${s.steps} steps · par ${s.par} · predictions ${predictionResult} · hints ${s.hinted ? "used" : "none"}`;
+  $("victoryLevel").textContent = s.w.name; $("victoryRank").textContent = currentRank().name; $("victoryProgress").style.width = "0";
   $("rewards").innerHTML = s.custom ? '<span class="reward-chip">Solver verified</span>'
     : `<div class="xp-gain">${gainedXp ? `+${gainedXp} XP` : "Best reward already earned"}</div>${medals.map(medal => `<span class="reward-chip">${medal.label}</span>`).join("")}${newAchievements.map(label => `<span class="reward-chip achievement">${label}</span>`).join("")}`;
   $("why").textContent = s.w.why; $("again").textContent = "Replay";
-  $("next").style.display = !s.custom && s.i < LEVELS.length - 1 ? "" : "none"; $("ov").style.display = "flex"; ui();
+  $("again").style.display = "";
+  const intensity = boss ? "boss" : stars === 3 ? "perfect" : stars === 2 ? "par" : "clear";
+  $("ov").className = `result-dialog ${intensity}`;
+  document.querySelectorAll("#rewards .reward-chip").forEach((badge, index) => badge.style.setProperty("--reward-index", index));
+  document.body.classList.add("celebrating"); s.celebrateAt = performance.now();
+  $("next").style.display = !s.custom && s.i < LEVELS.length - 1 ? "" : "none"; ui();
+  setTimeout(() => {
+    if (!s?.won) return;
+    openResult(); animateRewardXp(); document.body.classList.remove("celebrating");
+  }, reducedMotion.matches ? 0 : 620);
 }
 
-$("predictBtn").onclick = () => { s.predicting = !s.predicting; if (s.predicting) s.prediction = null; ui(); };
+$("predictBtn").onclick = () => {
+  s.predicting = !s.predicting; if (s.predicting) { s.prediction = null; showToast("Choose the cell where the seam will land.", 3200); }
+  ui();
+};
 $("c").addEventListener("click", event => {
   if (!s.predicting) return; const cell = renderer.cellAt(event.clientX, event.clientY, s.w); if (!cell) return;
   s.prediction = cell; s.predicting = false; showToast(`Landing prediction set to ${cell.x + 1},${cell.y + 1}.`); ui();
@@ -275,11 +386,20 @@ $("submitGuess").onclick = () => {
 $("next").onclick = () => load(s.i + 1); $("again").onclick = () => load(s.custom ? s.w : s.i);
 $("reset").onclick = () => load(s.custom ? s.w : s.i); $("undo").onclick = undo; $("hintBtn").onclick = hint;
 $("scanBtn").onclick = scan;
+$("closeResult").onclick = closeResult;
+$("resultLevels").onclick = () => {
+  closeResult(); $("campaignPanel").open = true;
+  requestAnimationFrame(() => $("campaignPanel").scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest" }));
+};
+$("howBtn").onclick = () => $("howDialog").showModal();
+$("closeHow").onclick = () => $("howDialog").close();
+$("levelsBtn").onclick = () => { $("campaignPanel").open = true; $("campaignPanel").scrollIntoView({ block: "end" }); };
+$("closeLevels").onclick = event => { event.preventDefault(); $("campaignPanel").open = false; };
 $("mute").onclick = () => { save.muted = !save.muted; setMuted(save.muted); persist(); ui(); };
 document.querySelectorAll("[data-d]").forEach(button => button.onclick = () => go(...button.dataset.d.split(",").map(Number)));
 
 addEventListener("keydown", event => {
-  if ($("labDialog").open) return;
+  if ($("labDialog").open || $("howDialog").open || $("ov").open) return;
   const key = event.key.toLowerCase(), direction = { arrowup: [0,-1], w: [0,-1], arrowdown: [0,1], s: [0,1], arrowleft: [-1,0], a: [-1,0], arrowright: [1,0], d: [1,0] }[key];
   if (direction) { event.preventDefault(); go(...direction); }
   else if (key === "z") undo(); else if (key === "r") load(s.custom ? s.w : s.i); else if (key === "h") hint(); else if (key === "q") scan();
@@ -294,8 +414,65 @@ $("c").addEventListener("touchend", event => {
   Math.abs(dx) > Math.abs(dy) ? go(Math.sign(dx), 0) : go(0, Math.sign(dy));
 }, { passive: true });
 
-addEventListener("resize", () => renderer.resize(s.w));
+let resizeFrame;
+const refit = () => {
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(() => { if (s) renderer.resize(s.w); });
+};
+addEventListener("resize", refit);
+addEventListener("orientationchange", refit);
+new ResizeObserver(refit).observe(document.querySelector(".stage"));
 initLabs({ save, persist, onPlay: level => load(level) });
+const desktopLevels = matchMedia("(min-width: 901px)");
+const syncLevelPanel = event => { $("campaignPanel").open = event.matches; };
+$("campaignPanel").open = desktopLevels.matches;
+desktopLevels.addEventListener("change", syncLevelPanel);
 const first = LEVELS.findIndex(level => !save.stars[level.id]); load(first < 0 ? 0 : first);
-(function loop(time) { renderer.draw(s, time); if (s.won && !s.anim && !s.shown) finishWin(); requestAnimationFrame(loop); })(0);
+
+// Localhost-only animation previews never call movement, scoring, or persistence code.
+const animationLab = $("animationLab"), developmentHost = ["localhost", "127.0.0.1"].includes(location.hostname);
+if (developmentHost) {
+  animationLab.hidden = false;
+  const clearIdlePreview = () => { renderer.setIdlePhase(0); stage.classList.remove("idle-two", "idle-three"); };
+  const previewVictory = kind => {
+    const titles = { victory: "World Conquered!", perfect: "Flawless Crossing!", boss: "Chapter Conquered!" }, starCount = kind === "victory" ? 1 : 3;
+    $("ov").className = `result-dialog ${kind === "victory" ? "clear" : kind}`; $("stars").textContent = "★".repeat(starCount) + "☆".repeat(3 - starCount);
+    $("resultTitle").textContent = titles[kind]; $("res").textContent = "Animation preview · gameplay and saved progress are unchanged";
+    $("victoryLevel").textContent = s.w.name; $("victoryRank").textContent = currentRank().name; $("victoryProgress").style.width = "0";
+    $("rewards").innerHTML = '<span class="reward-chip">Visual preview only</span>'; $("why").textContent = s.w.why;
+    $("next").style.display = "none"; $("again").style.display = "none"; openResult();
+  };
+  animationLab.addEventListener("click", event => {
+    const action = event.target.closest("[data-preview]")?.dataset.preview; if (!action) return;
+    markActivity();
+    if (action === "cursor") {
+      const rect = stage.getBoundingClientRect(); cursorPosition.x = rect.width * .25; cursorPosition.y = rect.height * .35; cursorTarget.x = rect.width * .72; cursorTarget.y = rect.height * .62; cursorRunning = true; stage.classList.add("cursor-active"); cancelAnimationFrame(cursorFrame); cursorFrame = requestAnimationFrame(animateCursor); clickBurst(cursorTarget.x, cursorTarget.y);
+    } else if (action === "tile") {
+      const cell = { ...s.pos }; renderer.setHover(cell); renderer.clickRipple(cell); setTimeout(() => renderer.setHover(null), 1800);
+    } else if (action === "blink" || action === "firefly") {
+      const phase = action === "blink" ? 1 : 2; action === "blink" ? renderer.previewBlink() : renderer.setIdlePhase(phase); stage.classList.toggle("idle-two", phase === 2); setTimeout(clearIdlePreview, 3500);
+    } else if (action === "seam" || action === "twist") renderer.previewSeam(action === "twist");
+    else previewVictory(action);
+  });
+  const requestedPreview = new URLSearchParams(location.search).get("preview");
+  if (requestedPreview) setTimeout(() => animationLab.querySelector(`[data-preview="${CSS.escape(requestedPreview)}"]`)?.click(), 180);
+  const playtest = new URLSearchParams(location.search).get("playtest"), savedBeforePlaytest = localStorage.getItem(SAVE_KEY);
+  if (playtest === "seam" || playtest === "victory") {
+    setTimeout(() => load(1), 180); setTimeout(() => go(1, 0), 430);
+  } else if (playtest === "twist") {
+    setTimeout(() => load(4), 180);
+    const directions = [[0,1],[0,1],[0,1],[1,0]];
+    const runPath = () => {
+      if (s?.anim) { setTimeout(runPath, 40); return; }
+      const direction = directions.shift(); if (!direction) return;
+      go(...direction); setTimeout(runPath, 460);
+    };
+    setTimeout(runPath, 430);
+  }
+  if (playtest) setTimeout(() => savedBeforePlaytest == null ? localStorage.removeItem(SAVE_KEY) : localStorage.setItem(SAVE_KEY, savedBeforePlaytest), 4200);
+}
+(function loop(time) {
+  if (!document.hidden) { renderer.draw(s, time); if (s.won && !s.anim && !s.shown) finishWin(); }
+  requestAnimationFrame(loop);
+})(0);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

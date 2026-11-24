@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node test/engine.test.mjs && node test/levels.test.mjs && node test/enemies.test.mjs && node test/game-spec.test.mjs && node test/design.test.mjs && node test/audio.test.mjs && node test/bootstrap.test.mjs"
+    "test": "node test/engine.test.mjs && node test/levels.test.mjs && node test/enemies.test.mjs && node test/game-spec.test.mjs && node test/design.test.mjs && node test/audio.test.mjs && node test/bootstrap.test.mjs && node test/experience.test.mjs"
   },
   "license": "MIT"
 }

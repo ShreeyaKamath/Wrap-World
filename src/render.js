@@ -4,16 +4,46 @@ const css = name => getComputedStyle(document.documentElement).getPropertyValue(
 export const MARGIN = 24;
 
 export class Renderer {
-  constructor(canvas) { this.c = canvas; this.x = canvas.getContext("2d"); }
+  constructor(canvas) {
+    this.c = canvas; this.x = canvas.getContext("2d");
+    this.hover = null; this.hoverSeam = null; this.ripple = null; this.idlePhase = 0; this.idleVariant = "seam"; this.seamPreview = null; this.idleStarted = 0; this.forceBlinkUntil = 0;
+    this.reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  setHover(cell) { this.hover = cell; }
+  setIdlePhase(phase, variant = this.idleVariant) { if (phase !== this.idlePhase) this.idleStarted = performance.now(); this.idlePhase = phase; this.idleVariant = variant; }
+  clickRipple(cell) { if (cell) this.ripple = { ...cell, time: performance.now() }; }
+  previewSeam(flipped = false) { this.seamPreview = { time: performance.now(), flipped }; }
+  previewBlink() { this.forceBlinkUntil = performance.now() + 850; this.setIdlePhase(1); }
+
+  setPointer(clientX, clientY, state) {
+    const { w } = state, rect = this.c.getBoundingClientRect();
+    const localX = (clientX - rect.left) * this.cssWidth / rect.width;
+    const localY = (clientY - rect.top) * this.cssHeight / rect.height;
+    const right = MARGIN + w.W * this.cell, bottom = MARGIN + w.H * this.cell;
+    let side = null;
+    if (localX >= 0 && localX < MARGIN && localY >= MARGIN && localY <= bottom) side = "L";
+    else if (localX > right && localX <= this.cssWidth && localY >= MARGIN && localY <= bottom) side = "R";
+    else if (localY >= 0 && localY < MARGIN && localX >= MARGIN && localX <= right) side = "T";
+    else if (localY > bottom && localY <= this.cssHeight && localX >= MARGIN && localX <= right) side = "B";
+    const topology = topologyFor(w, state), mode = side && (side === "L" || side === "R" ? topology.x : topology.y);
+    this.hoverSeam = mode ? { side, flipped: mode === 2 } : null;
+    this.hover = this.cellAt(clientX, clientY, w);
+    return this.hover;
+  }
 
   resize(w) {
-    const panel = document.querySelector(".play-column")?.clientWidth || innerWidth;
-    const available = Math.min(panel - 24, 620) - 2 * MARGIN;
-    const cap = innerHeight < 850 ? 44 : 50;
-    this.cell = Math.max(27, Math.min(cap, Math.floor(available / w.W)));
-    this.cssWidth = w.W * this.cell + 2 * MARGIN; this.cssHeight = w.H * this.cell + 2 * MARGIN;
-    const density = devicePixelRatio || 1;
-    this.c.width = this.cssWidth * density; this.c.height = this.cssHeight * density;
+    const stage = this.c.closest(".stage");
+    const availableWidth = Math.max(240, (stage?.clientWidth || innerWidth) - 18 - 2 * MARGIN);
+    const availableHeight = Math.max(240, (stage?.clientHeight || innerHeight) - 18 - 2 * MARGIN);
+    const widthCell = Math.floor(availableWidth / w.W);
+    const heightCell = Math.floor(availableHeight / w.H);
+    const nextCell = Math.max(24, Math.min(68, widthCell, heightCell));
+    const nextWidth = w.W * nextCell + 2 * MARGIN, nextHeight = w.H * nextCell + 2 * MARGIN;
+    const density = Math.min(3, devicePixelRatio || 1);
+    if (this.cell === nextCell && this.cssWidth === nextWidth && this.cssHeight === nextHeight && this.c.width === Math.round(nextWidth * density)) return;
+    this.cell = nextCell; this.cssWidth = nextWidth; this.cssHeight = nextHeight;
+    this.c.width = Math.round(this.cssWidth * density); this.c.height = Math.round(this.cssHeight * density);
     this.c.style.width = `${this.cssWidth}px`; this.c.style.height = `${this.cssHeight}px`;
     this.x.setTransform(density, 0, 0, density, 0, 0);
   }
@@ -22,7 +52,9 @@ export class Renderer {
 
   cellAt(clientX, clientY, w) {
     const rect = this.c.getBoundingClientRect();
-    const x = Math.floor((clientX - rect.left - MARGIN) / this.cell), y = Math.floor((clientY - rect.top - MARGIN) / this.cell);
+    const scaleX = this.cssWidth / rect.width, scaleY = this.cssHeight / rect.height;
+    const x = Math.floor(((clientX - rect.left) * scaleX - MARGIN) / this.cell);
+    const y = Math.floor(((clientY - rect.top) * scaleY - MARGIN) / this.cell);
     return x >= 0 && y >= 0 && x < w.W && y < w.H ? { x, y } : null;
   }
 
@@ -56,9 +88,12 @@ export class Renderer {
     X.beginPath(); X.roundRect(x + .5, y + .5, width - 1, height - 1, 4); X.stroke(); X.restore();
   }
 
-  token(px, py, alpha = 1, squash = 0, orientation = 1, now = 0) {
-    const X = this.x, radius = this.cell * .29;
-    X.save(); X.translate(px, py); X.globalAlpha = alpha;
+  token(px, py, alpha = 1, squash = 0, orientation = 1, now = 0, direction = 0, mood = "", flip = 0) {
+    const X = this.x, breathing = this.idlePhase ? 1 + Math.sin(now / 520) * .025 : 1;
+    const radius = this.cell * .29 * breathing;
+    X.save(); X.translate(px, py); X.rotate(flip * Math.PI);
+    if (this.idlePhase && !direction) X.rotate(Math.sin(now / 850) * (this.idlePhase >= 3 && this.idleVariant === "stretch" ? .11 : .035));
+    X.globalAlpha = alpha;
     // Ground shadow and rotating orbit ring.
     X.fillStyle = "rgba(3,8,20,.25)"; X.beginPath(); X.ellipse(0, radius * .8, radius * 1.05, radius * .34, 0, 0, Math.PI * 2); X.fill();
     X.rotate(now / 1300); X.strokeStyle = css("--cyan"); X.globalAlpha = alpha * .78; X.lineWidth = 1.4;
@@ -71,9 +106,18 @@ export class Renderer {
     X.fillStyle = body; X.shadowColor = css("--acc"); X.shadowBlur = 15;
     X.beginPath(); X.ellipse(0, 0, radius * (1 + squash), radius * (1 - squash), 0, 0, Math.PI * 2); X.fill(); X.shadowBlur = 0;
     X.strokeStyle = "rgba(255,255,255,.62)"; X.lineWidth = 1.2; X.stroke();
-    // Expressive lens and orientation indicator.
-    X.fillStyle = css("--lens"); X.beginPath(); X.ellipse(orientation * radius * .18, -radius * .08, radius * .28, radius * .34, 0, 0, Math.PI * 2); X.fill();
-    X.fillStyle = "#fff"; X.beginPath(); X.arc(orientation * radius * .11, -radius * .17, radius * .095, 0, Math.PI * 2); X.fill();
+    // Expressive face: directional gaze, occasional idle blink, and a victory smile.
+    const facing = direction || (this.idlePhase ? (Math.sin(now / 680) > 0 ? 1 : -1) : orientation), sleepy = this.idlePhase >= 2;
+    const blink = now < this.forceBlinkUntil || this.idlePhase && now % 4200 > 3880;
+    X.fillStyle = css("--lens"); X.beginPath(); X.roundRect(-radius * .43, -radius * .33, radius * .86, radius * .62, radius * .24); X.fill();
+    X.fillStyle = "#fff";
+    for (const side of [-1, 1]) {
+      X.beginPath(); X.ellipse(side * radius * .17 + facing * radius * .035, -radius * .12, radius * .075, blink ? radius * .018 : radius * (sleepy ? .055 : .105), 0, 0, Math.PI * 2); X.fill();
+    }
+    X.strokeStyle = "rgba(255,255,255,.9)"; X.lineWidth = 1.4; X.lineCap = "round"; X.beginPath();
+    if (mood === "happy") X.arc(0, radius * .02, radius * .16, .15, Math.PI - .15);
+    else { X.moveTo(-radius * .1, radius * .1); X.lineTo(radius * .1, radius * .1); }
+    X.stroke();
     X.strokeStyle = "rgba(255,255,255,.85)"; X.lineWidth = 1.5; X.beginPath();
     X.moveTo(-orientation * radius * .2, radius * .42); X.lineTo(orientation * radius * .28, radius * .42); X.lineTo(orientation * radius * .16, radius * .3); X.stroke();
     X.restore();
@@ -166,20 +210,89 @@ export class Renderer {
     X.fillStyle = "#fff"; X.beginPath(); X.arc(-radius * .19, -radius * .01, radius * .09, 0, Math.PI * 2); X.arc(radius * .19, -radius * .01, radius * .09, 0, Math.PI * 2); X.fill(); X.restore();
   }
 
+  drawSeamFlash(w, animation, progress) {
+    if (!animation.wrapped) return;
+    const X = this.x, fade = Math.sin(progress * Math.PI), left = MARGIN, top = MARGIN;
+    const right = left + w.W * this.cell, bottom = top + w.H * this.cell;
+    X.save(); X.strokeStyle = animation.flipped ? css("--violet") : css("--cyan");
+    X.shadowColor = X.strokeStyle; X.shadowBlur = 22; X.globalAlpha = fade * .9; X.lineWidth = 5;
+    const drawBoundary = (dx, dy, arrival = false) => {
+      X.beginPath();
+      if (dx < 0) { X.moveTo(left, top); X.lineTo(left, bottom); }
+      else if (dx > 0) { X.moveTo(right, top); X.lineTo(right, bottom); }
+      else if (dy < 0) { X.moveTo(left, top); X.lineTo(right, top); }
+      else { X.moveTo(left, bottom); X.lineTo(right, bottom); }
+      X.globalAlpha = fade * (arrival ? .58 : .9); X.stroke();
+    };
+    drawBoundary(animation.dx, animation.dy);
+    drawBoundary(-animation.dx, -animation.dy, true);
+    const sourceX = this.p(animation.fx), sourceY = this.p(animation.fy), targetX = this.p(animation.tx), targetY = this.p(animation.ty);
+    X.globalAlpha = fade * .8; X.lineWidth = 2;
+    X.beginPath(); X.arc(sourceX, sourceY, this.cell * (.32 + progress * .3), 0, Math.PI * 2); X.stroke();
+    X.globalAlpha = fade * .55; X.beginPath(); X.arc(targetX, targetY, this.cell * (.18 + progress * .38), 0, Math.PI * 2); X.stroke();
+    X.restore();
+  }
+
+  drawHoverSeam(w, now) {
+    if (!this.hoverSeam) return;
+    const X = this.x, { side, flipped } = this.hoverSeam, opposite = { L: "R", R: "L", T: "B", B: "T" }[side];
+    const left = MARGIN, top = MARGIN, right = left + w.W * this.cell, bottom = top + w.H * this.cell;
+    const line = which => {
+      X.beginPath();
+      if (which === "L") { X.moveTo(left, top); X.lineTo(left, bottom); }
+      else if (which === "R") { X.moveTo(right, top); X.lineTo(right, bottom); }
+      else if (which === "T") { X.moveTo(left, top); X.lineTo(right, top); }
+      else { X.moveTo(left, bottom); X.lineTo(right, bottom); }
+      X.stroke();
+    };
+    X.save(); X.strokeStyle = flipped ? css("--violet") : css("--cyan"); X.shadowColor = X.strokeStyle; X.shadowBlur = 16; X.lineWidth = 4; X.globalAlpha = .78; X.setLineDash([18, 12]); X.lineDashOffset = -now / 28; line(side);
+    X.globalAlpha = .36; X.lineWidth = 3; X.lineDashOffset = now / 35; line(opposite); X.restore();
+  }
+
   draw(s, now) {
     const { w } = s, X = this.x, cell = this.cell;
     X.clearRect(0, 0, this.cssWidth, this.cssHeight);
     for (const side of "LRTB") this.edge(w, side, s.revealed, s);
+    this.drawHoverSeam(w, now);
+    if (this.idlePhase >= 3) {
+      X.save(); X.strokeStyle = css("--violet"); X.globalAlpha = .12 + .08 * Math.sin(now / 700); X.lineWidth = 3; X.shadowColor = css("--violet"); X.shadowBlur = 14;
+      X.strokeRect(MARGIN - 3, MARGIN - 3, w.W * cell + 6, w.H * cell + 6); X.restore();
+    }
 
     const floor = X.createLinearGradient(MARGIN, MARGIN, MARGIN + w.W * cell, MARGIN + w.H * cell);
     floor.addColorStop(0, css("--floor2")); floor.addColorStop(1, css("--floor"));
     const wall = X.createLinearGradient(MARGIN, MARGIN, MARGIN + w.W * cell, MARGIN + w.H * cell);
     wall.addColorStop(0, css("--wall2")); wall.addColorStop(1, css("--wall"));
     for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) {
-      const blocked = w.grid[y][x] === "#", left = MARGIN + x * cell + 1.5, top = MARGIN + y * cell + 1.5;
-      X.fillStyle = blocked ? wall : floor; X.beginPath(); X.roundRect(left, top, cell - 3, cell - 3, blocked ? 6 : 9); X.fill();
+      const blocked = w.grid[y][x] === "#", hovered = !blocked && this.hover?.x === x && this.hover?.y === y;
+      const left = MARGIN + x * cell + 1.5, top = MARGIN + y * cell + 1.5, visualTop = top - (hovered ? 2.5 : 0);
+      X.save();
+      if (hovered) { X.shadowColor = css("--cyan"); X.shadowBlur = 13; X.shadowOffsetY = 4; }
+      X.fillStyle = blocked ? wall : floor; X.beginPath(); X.roundRect(left, visualTop, cell - 3, cell - 3, blocked ? 6 : 9); X.fill();
       X.strokeStyle = css("--gridline"); X.lineWidth = .8; X.stroke();
-      if (!blocked) { X.fillStyle = css("--grid-dot"); X.beginPath(); X.arc(this.p(x), this.p(y), 1, 0, Math.PI * 2); X.fill(); }
+      X.restore();
+      if (!blocked) { X.fillStyle = css("--grid-dot"); X.beginPath(); X.arc(this.p(x), this.p(y) - (hovered ? 2.5 : 0), 1, 0, Math.PI * 2); X.fill(); }
+      if (hovered) {
+        const pulse = .2 + .08 * Math.sin(now / 220);
+        X.fillStyle = css("--cyan"); X.globalAlpha = .1; X.beginPath(); X.roundRect(left + 2, visualTop + 2, cell - 7, cell - 7, 8); X.fill();
+        X.strokeStyle = css("--cyan"); X.globalAlpha = .5; X.lineWidth = 1.5; X.stroke();
+        X.globalAlpha = pulse; X.beginPath(); X.arc(this.p(x), this.p(y) - 2.5, cell * (.22 + .05 * Math.sin(now / 260)), 0, Math.PI * 2); X.stroke(); X.globalAlpha = 1;
+      }
+      if (!blocked && s.predicting) {
+        X.strokeStyle = css("--violet"); X.globalAlpha = .2; X.lineWidth = 1; X.setLineDash([2, 5]); X.strokeRect(left + 4, top + 4, cell - 8, cell - 8); X.setLineDash([]); X.globalAlpha = 1;
+      }
+    }
+
+    if (this.ripple) {
+      const elapsed = now - this.ripple.time, q = elapsed / 420;
+      if (q >= 1) this.ripple = null;
+      else { X.strokeStyle = css("--cyan"); X.globalAlpha = (1 - q) * .7; X.lineWidth = 2; X.beginPath(); X.arc(this.p(this.ripple.x), this.p(this.ripple.y), cell * (.16 + q * .55), 0, Math.PI * 2); X.stroke(); X.globalAlpha = 1; }
+    }
+    if (this.idlePhase >= 3 && this.idleVariant === "star") {
+      const pulse = .25 + .65 * Math.max(0, Math.sin(now / 430)); X.save(); X.translate(this.cssWidth * .72, this.cssHeight * .2); X.rotate(now / 1800); X.strokeStyle = css("--gold"); X.globalAlpha = pulse; X.lineWidth = 1.6; X.beginPath(); X.moveTo(-8, 0); X.lineTo(8, 0); X.moveTo(0, -8); X.lineTo(0, 8); X.stroke(); X.restore();
+    }
+    if (this.idlePhase >= 3 && this.idleVariant === "ripple") {
+      const q = (now % 2200) / 2200; X.strokeStyle = css("--violet"); X.globalAlpha = (1 - q) * .22; X.lineWidth = 2; X.beginPath(); X.arc(this.p(s.pos.x), this.p(s.pos.y), cell * (.5 + q * 2.2), 0, Math.PI * 2); X.stroke(); X.globalAlpha = 1;
     }
 
     this.drawStart(w, now); this.drawBeacon(w, goalSatisfied(w, s), now);
@@ -192,6 +305,11 @@ export class Renderer {
     for (const enemy of s.enemies) this.drawEnemy(enemy, now);
 
     X.save(); X.beginPath(); X.rect(MARGIN, MARGIN, w.W * cell, w.H * cell); X.clip();
+    if (this.idlePhase >= 2 && !s.anim && !s.won) {
+      const elapsed = Math.max(0, now - this.idleStarted), angle = elapsed / 900, vertical = s.pos.y < 2 ? 1 : -1;
+      const fx = this.p(s.pos.x) + (.8 + Math.cos(angle) * .25) * cell, fy = this.p(s.pos.y) + vertical * cell * .72 + Math.sin(angle * 1.7) * cell * .2;
+      const glow = X.createRadialGradient(fx, fy, 0, fx, fy, cell * .28); glow.addColorStop(0, "rgba(255,244,178,.95)"); glow.addColorStop(.25, "rgba(85,221,210,.62)"); glow.addColorStop(1, "rgba(85,221,210,0)"); X.fillStyle = glow; X.globalAlpha = .45 + .4 * Math.sin(now / 280) ** 2; X.beginPath(); X.arc(fx, fy, cell * .28, 0, Math.PI * 2); X.fill(); X.globalAlpha = 1; X.fillStyle = "#fff3a8"; X.beginPath(); X.arc(fx, fy, Math.max(2, cell * .045), 0, Math.PI * 2); X.fill(); X.strokeStyle = "#fff3a8"; X.globalAlpha = .72; X.lineWidth = 1; X.beginPath(); X.moveTo(fx - 6, fy); X.lineTo(fx + 6, fy); X.moveTo(fx, fy - 6); X.lineTo(fx, fy + 6); X.stroke(); X.globalAlpha = 1;
+    }
     s.trail.forEach((point, index) => {
       X.globalAlpha = .08 + .3 * (index + 1) / Math.max(1, s.trail.length); X.fillStyle = css("--acc");
       X.beginPath(); X.arc(this.p(point.x), this.p(point.y), cell * .085, 0, Math.PI * 2); X.fill();
@@ -206,15 +324,24 @@ export class Renderer {
     let offsetX = 0, offsetY = 0;
     if (s.bump) { const q = (now - s.bump.t) / 180; if (q >= 1) s.bump = null; else { const amount = Math.sin(q * Math.PI) * cell * .14; offsetX = s.bump.dx * amount; offsetY = s.bump.dy * amount; } }
     const animation = s.anim;
+    if (this.seamPreview) {
+      const elapsed = now - this.seamPreview.time;
+      if (elapsed > 900) this.seamPreview = null;
+      else { const q = .25 + .45 * (.5 + .5 * Math.sin(elapsed / 150)); this.drawSeamFlash(w, { fx: s.pos.x, fy: s.pos.y, tx: w.W - 1, ty: s.pos.y, dx: -1, dy: 0, wrapped: true, flipped: this.seamPreview.flipped }, q); }
+    }
     if (animation) {
-      const q = Math.min(1, (now - animation.t) / 180), ease = q * q * (3 - 2 * q);
-      if (!animation.wrapped) this.token(this.p(animation.fx + (animation.tx - animation.fx) * ease), this.p(animation.fy + (animation.ty - animation.fy) * ease), 1, Math.sin(q * Math.PI) * .14, s.orientation, now);
+      const duration = this.reducedMotion ? 1 : animation.wrapped ? 420 : 180, q = Math.min(1, (now - animation.t) / duration), ease = q * q * (3 - 2 * q);
+      this.drawSeamFlash(w, animation, q);
+      if (!animation.wrapped) this.token(this.p(animation.fx + (animation.tx - animation.fx) * ease), this.p(animation.fy + (animation.ty - animation.fy) * ease), 1, Math.sin(q * Math.PI) * .14, s.orientation, now, animation.dx || animation.dy);
       else {
-        this.token(this.p(animation.fx + animation.dx * ease), this.p(animation.fy + animation.dy * ease), 1 - ease, 0, s.orientation, now);
-        this.token(this.p(animation.tx - animation.dx * (1 - ease)), this.p(animation.ty - animation.dy * (1 - ease)), ease, 0, s.orientation, now);
+        this.token(this.p(animation.fx + animation.dx * ease), this.p(animation.fy + animation.dy * ease), 1 - ease, Math.sin(q * Math.PI) * .42, s.orientation, now, animation.dx || animation.dy, "surprised", animation.flipped ? q : 0);
+        this.token(this.p(animation.tx - animation.dx * (1 - ease)), this.p(animation.ty - animation.dy * (1 - ease)), ease, Math.sin(q * Math.PI) * .3, s.orientation, now, animation.dx || animation.dy, "surprised", animation.flipped ? q - 1 : 0);
       }
-      if (q >= 1) s.anim = null;
-    } else this.token(this.p(s.pos.x) + offsetX, this.p(s.pos.y) + offsetY, 1, 0, s.orientation, now);
+      if (q >= 1) { s.anim = null; s.landedAt = now; }
+    } else {
+      if (s.landedAt && now - s.landedAt < 420) { const q = (now - s.landedAt) / 420; X.strokeStyle = s.won ? css("--gold") : css("--cyan"); X.globalAlpha = (1 - q) * .55; X.lineWidth = 2; X.beginPath(); X.ellipse(this.p(s.pos.x), this.p(s.pos.y) + cell * .23, cell * (.18 + q * .35), cell * (.07 + q * .1), 0, 0, Math.PI * 2); X.stroke(); X.globalAlpha = 1; }
+      this.token(this.p(s.pos.x) + offsetX, this.p(s.pos.y) + offsetY, 1, 0, s.orientation, now, 0, s.won ? "happy" : "");
+    }
     X.restore();
   }
 }

@@ -3,6 +3,8 @@ import { advanceState, DIRS, goalSatisfied, initialState, parse, rate, requireme
 import { Renderer } from "./render.js";
 import { initLabs } from "./labs.js";
 import { sfx, setMuted } from "./audio.js";
+import { createMagic } from "./magic.js";
+import { setupSky, drawLinks } from "./sky.js";
 
 const $ = id => document.getElementById(id);
 const SAVE_KEY = "wrapworld.v2";
@@ -27,8 +29,11 @@ function showScreen(name) {
   screen = name;
   if (name !== "game") $("animationLab").hidden = true;
   for (const id of ["home", "map", "game"]) $(id + "Screen").hidden = id !== name;
+  magic.mount(name);
   if (name === "map") {
     renderNavigation();
+    const node = $("worldMap").querySelector('[aria-current="step"]');
+    if (node) magic.lookAt((Array.from(node.parentElement.children).indexOf(node) - .5) / 4);
     $("mapScreen").querySelector("h1").focus();
   }
   if (name === "game") {
@@ -65,6 +70,8 @@ let lastInteraction = performance.now(), idlePhase = 0;
 const stage = document.querySelector(".stage"), cursor = $("stageCursor"), trailRoot = $("cursorTrail");
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const magic = createMagic({ save, persist, renderer, systemMotion: reducedMotion, finePointer });
+setupSky(CHAPTERS, magic.calm);
 const trailDots = Array.from({ length: 6 }, () => {
   const dot = document.createElement("i"); trailRoot.append(dot); return dot;
 });
@@ -78,7 +85,7 @@ function markActivity() {
 }
 
 setInterval(() => {
-  if (document.hidden || reducedMotion.matches || modalOpen() || s?.anim || s?.won) return;
+  if (document.hidden || magic.calm() || document.body.dataset.ambient === "false" || modalOpen() || s?.anim || s?.won) return;
   const elapsed = performance.now() - lastInteraction;
   const next = elapsed >= 25000 ? 3 : elapsed >= 15000 ? 2 : elapsed >= 8000 ? 1 : 0;
   if (next !== idlePhase) {
@@ -105,7 +112,7 @@ function animateCursor(time) {
 }
 
 function clickBurst(x, y) {
-  if (!finePointer.matches || reducedMotion.matches) return;
+  if (!finePointer.matches || magic.calm()) return;
   for (let index = 0; index < 4; index++) {
     const spark = document.createElement("b"), angle = index * Math.PI / 2 + Math.PI / 4;
     spark.className = "click-spark"; spark.style.left = `${x}px`; spark.style.top = `${y}px`;
@@ -116,7 +123,7 @@ function clickBurst(x, y) {
 
 stage.addEventListener("pointerleave", () => { renderer.setHover(null); renderer.hoverSeam = null; stage.classList.remove("cursor-active"); cursorRunning = false; cancelAnimationFrame(cursorFrame); });
 stage.addEventListener("pointermove", event => {
-  if (!finePointer.matches || reducedMotion.matches) return;
+  if (!finePointer.matches || magic.calm()) return;
   markActivity();
   const rect = stage.getBoundingClientRect(), x = event.clientX - rect.left, y = event.clientY - rect.top;
   if (s) renderer.setPointer(event.clientX, event.clientY, s);
@@ -134,6 +141,9 @@ function closeResult() {
   if ($("ov").open) $("ov").close();
   document.body.classList.remove("celebrating");
 }
+$("ov").addEventListener("close", () => {
+  if (!$("ov").open) magic.mount(screen);
+});
 
 function openResult() {
   if (!$("ov").open) $("ov").showModal();
@@ -143,7 +153,7 @@ function openResult() {
 
 function animateRewardXp() {
   const node = document.querySelector(".xp-gain"), match = node?.textContent.match(/\+(\d+) XP/);
-  if (!match || reducedMotion.matches) return;
+  if (!match || magic.calm()) return;
   const target = Number(match[1]), start = performance.now();
   const tick = now => {
     const q = Math.min(1, (now - start) / 700), eased = 1 - Math.pow(1 - q, 3);
@@ -210,12 +220,14 @@ function renderNavigation() {
     region.dataset.chapter = chapter.id;
     const levels = LEVELS.filter(level => level.chapter === chapter.id);
     const solved = levels.filter(level => save.stars[level.id]).length;
+    region.classList.toggle("mastered", solved === levels.length);
     const title = document.createElement("h2");
     title.textContent = chapter.name;
     const progress = document.createElement("p");
     progress.textContent = `${solved} of ${levels.length} solved · ${levels.reduce((sum, level) => sum + (save.stars[level.id] || 0), 0)} stars`;
     const path = document.createElement("div");
     path.className = "map-path";
+    path.append(drawLinks(levels, save.stars));
     levels.forEach((level, position) => {
       const index = LEVELS.indexOf(level);
       const button = document.createElement("button");
@@ -223,12 +235,15 @@ function renderNavigation() {
       button.className = "map-node";
       button.classList.toggle("boss-node", position === levels.length - 1);
       button.classList.toggle("cleared", stars > 0);
-      if (index === s.i) button.setAttribute("aria-current", "step");
-      button.innerHTML = `<span class="node-token">${index + 1}</span><strong>${level.name}</strong><span class="node-stars" aria-label="${stars} stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>`;
+      button.classList.toggle("perfect", stars === 3);
+      if (index === (s.won ? resumeIndex() : s.i)) button.setAttribute("aria-current", "step");
+      button.innerHTML = `<span class="node-token" aria-hidden="true">${position === levels.length - 1 ? "✷" : "✦"}</span><strong>${level.name}</strong><span class="node-stars" aria-label="${stars} stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>`;
       button.title = level.objective;
       button.onclick = () => {
         $("previewTitle").textContent = level.name;
         $("previewObjective").textContent = level.objective;
+        const difficulty = position === levels.length - 1 ? "Boss" : chapter.id < 3 ? "Explorer" : chapter.id < 5 ? "Advanced" : "Expert";
+        $("previewStatus").textContent = `${chapter.name} · ${difficulty} · ${stars ? `Cleared, ${stars}/3 stars` : "Unsolved"}`;
         $("playLevel").onclick = () => {
           $("levelPreview").close();
           play(index);
@@ -350,7 +365,14 @@ function go(dx, dy) {
 
   s.hist.push(previous); s.trail.push({ ...s.pos }); s.scanTargets = [];
   s.pendingCross = null;
-  s.anim = { fx: s.pos.x, fy: s.pos.y, tx: next.pos.x, ty: next.pos.y, dx, dy, wrapped: geometric.wrapped, flipped: geometric.flipped, t: performance.now() };
+  const surprise = geometric.wrapped && magic.portalSurprise(!tutorialActive && !s.w.predict && !s.w.race && !s.w.enemies?.length && (next.pos.x !== s.w.goal.x || next.pos.y !== s.w.goal.y));
+  s.anim = {
+    fx: s.pos.x, fy: s.pos.y, tx: next.pos.x, ty: next.pos.y, dx, dy,
+    wrapped: geometric.wrapped, flipped: geometric.flipped, oldOrientation: s.orientation, surprise,
+    reaction: s.w.predict && previous.prediction ? (predictionConfirmed ? "HAPPY" : "CONFUSED") : surprise ? "SURPRISED" : "PORTAL_EXIT",
+    t: performance.now()
+  };
+  if (geometric.wrapped) magic.react("PORTAL_ENTER");
   const newItem = next.collected.find(id => !s.collected.includes(id));
   applyModel(next); s.steps++;
   if (tutorialActive && geometric.wrapped) stopTutorial();
@@ -446,11 +468,18 @@ function finishWin() {
   document.body.classList.add("celebrating"); s.celebrateAt = performance.now();
   $("next").style.display = !s.custom && s.i < LEVELS.length - 1 ? "" : "none"; ui();
   $("nextWorld").textContent = !s.custom && LEVELS[s.i + 1] ? `Next world · ${LEVELS[s.i + 1].name}` : "";
+  const completedRun = s;
   setTimeout(() => {
+    if (s !== completedRun) return;
     document.body.classList.remove("celebrating");
     if (!s?.won || screen !== "game") return;
-    openResult(); animateRewardXp(); document.body.classList.remove("celebrating");
-  }, reducedMotion.matches ? 0 : 620);
+    openResult();
+    const accessory = boss ? "hat" : stars === 3 ? "crown" : undefined;
+    if (accessory && !s.custom) magic.discover(accessory);
+    magic.mount("game", true);
+    magic.react("CELEBRATE", accessory);
+    animateRewardXp();
+  }, magic.calm() ? 0 : 620);
 }
 
 $("predictBtn").onclick = () => {
@@ -623,7 +652,17 @@ if (developmentHost) {
   if (playtest) setTimeout(() => savedBeforePlaytest == null ? localStorage.removeItem(SAVE_KEY) : localStorage.setItem(SAVE_KEY, savedBeforePlaytest), 4200);
 }
 (function loop(time) {
-  if (!document.hidden && screen === "game") { renderer.draw(s, time); if (s.won && !s.anim && !s.shown) finishWin(); }
+  if (!document.hidden) {
+    const blocked = modalOpen();
+    renderer.effectsPaused = blocked || tutorialActive || document.body.dataset.ambient === "false";
+    if (!blocked && screen === "game") {
+      const animation = s.anim;
+      renderer.draw(s, time);
+      if (animation?.wrapped && !s.anim && !s.won) magic.react(animation.reaction);
+      if (s.won && !s.anim && !s.shown) finishWin();
+    }
+    magic.frame(time, { blocked, focused: screen === "game" && (tutorialActive || s.predicting) });
+  }
   requestAnimationFrame(loop);
 })(0);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

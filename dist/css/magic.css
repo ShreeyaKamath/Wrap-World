@@ -1,0 +1,77 @@
+.magic-lane { position: relative; min-height: 64px; overflow: hidden; }
+#homeMagic { grid-column: 1 / -1; align-self: start; margin-top: -2rem; }
+#gameMagic { min-height: 55px; margin-top: -.5rem; }
+#victoryMagic { width: 124px; margin-inline: auto; }
+.magic-lane:empty, .magic-lane:has(.mochi[hidden]):not(:has(button:not([hidden]):not(.mochi button))) { display: none; }
+.mochi { position: absolute; bottom: 0; left: 0; width: 96px; height: 62px; pointer-events: none; will-change: transform; }
+.mochi svg { width: 100%; height: 100%; overflow: visible; scale: var(--face, 1) 1; transition: scale .23s ease; transform-origin: 50% 85%; }
+.mochi :is(g,path) { transform-box: fill-box; transform-origin: center; }
+.mochi button { position: absolute; min-height: 0; height: 44px; padding: 0; background: transparent; border: 0; pointer-events: auto; }
+.mochi .pet-hit { left: 28%; top: 8%; width: 65%; }
+.mochi .tail-hit { left: 0; top: 20%; width: 28%; }
+.mochi[data-passive] button, #gameMagic .mochi button, #victoryMagic .mochi button { display: none; }
+.mochi-crown, .mochi-boss { display: none; }
+.mochi[data-accessory="crown"] .mochi-crown, .mochi[data-accessory="hat"] .mochi-boss { display: initial; }
+.mochi[data-pose="BLINK"] .mochi-eyes { animation: mouse-blink .4s ease; }
+.mochi[data-pose="SLEEP"] .mochi-eyes { scale: 1 .17; }
+.mochi[data-pose="SLEEP"] svg { transform: translateY(6px) scaleY(.85); }
+.mochi[data-pose="SIT"] svg { transform: scale(.9, 1.08); }
+.mochi:is([data-pose="SNIFF"],[data-pose="CURIOUS"],[data-pose="CONFUSED"]) .mochi-head { animation: snuffle .55s ease-in-out 2; }
+.mochi:is([data-pose="WALK"],[data-pose="RUN"]) .mochi-feet { animation: scamper .2s ease-in-out infinite alternate; }
+.mochi[data-pose="WALK"] .mochi-feet { animation-duration: .36s; }
+.mochi:is([data-pose="RUN"],[data-pose="SNIFF"],[data-pose="TURN"]) .mochi-tail { animation: tail-wiggle .28s ease-in-out infinite alternate; }
+.mochi:is([data-pose="WAKE"],[data-pose="SURPRISED"],[data-pose="HAPPY"],[data-pose="CELEBRATE"],[data-pose="PORTAL_EXIT"]) svg { animation: mouse-hop .54s ease; }
+.mochi[data-pose="PORTAL_ENTER"] svg { transform: rotate(-8deg) scale(.93,1.08); }
+.mochi[data-pose="CELEBRATE"] svg { animation: mouse-hop .55s ease 2; }
+.mochi:is([data-pose="HAPPY"],[data-pose="CELEBRATE"])::before { content: "✧ ✦ ✧"; position: absolute; left: 20%; color: #ffd478; animation: mouse-hop .8s ease both; }
+@keyframes mouse-blink { 50% { transform: scaleY(.15); } }
+@keyframes snuffle { 50% { transform: rotate(10deg) translate(2px,2px); } }
+@keyframes scamper { to { transform: skewX(24deg) translateY(-2px); } }
+@keyframes tail-wiggle { to { transform: rotate(17deg); } }
+@keyframes mouse-hop { 30% { transform: translateY(-12px) scale(.94,1.1); } 70% { transform: scale(1.12,.88); } }
+.hidden-cheese, #shootingStar { position: absolute; right: 0; bottom: 0; min-width: 44px; min-height: 44px; background: transparent; border-color: transparent; color: #ffd478; z-index: 1; }
+.hidden-cheese { opacity: .56; }
+.hidden-cheese svg { width: 19px; display: block; }
+#discoveryList { list-style: none; padding: 0; display: grid; gap: .5rem; }
+#discoveryList li { display: flex; align-items: center; gap: .65rem; padding: .6rem; background: var(--panel); border-radius: 10px; }
+#discoveryList svg { width: 58px; flex: none; }
+#discoveryList polyline { fill: none; stroke: var(--violet); }
+#discoveryList circle { fill: #fff1ce; }
+#shootingStar { animation: shoot 5s linear both; }
+@keyframes shoot { from { translate: calc(50px - var(--lane-width, 400px)) -10px; opacity: .45; } 60% { opacity: 1; } to { translate: 0 8px; opacity: .45; } }
+.map-screen { isolation: isolate; background: radial-gradient(ellipse at 20% 15%, #34306488, transparent 65%), radial-gradient(ellipse at 80% 70%, #19425c66, transparent 60%); border-radius: 24px; }
+.sky-controls, #chapters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .4rem; }
+.sky-controls button { min-height: 44px; }
+#chapters { flex: 1 1 420px; }
+#skyViewport { max-width: 100%; overflow: auto; border-radius: 20px; }
+#skyViewport[data-zoomed] { max-height: 75svh; cursor: grab; }
+#skyViewport[data-dragging] { cursor: grabbing; user-select: none; }
+.world-map { width: var(--sky-width, 100%); }
+.map-region { position: relative; background: radial-gradient(ellipse at 65% 30%, color-mix(in srgb,var(--region) 15%,#141c39), #10182e 76%); }
+.map-region::before { content: ""; position: absolute; inset: 0; opacity: .55; pointer-events: none; border-radius: inherit; background-image: radial-gradient(circle at 15% 24%, #efeaff 1px, transparent 2px), radial-gradient(circle at 75% 21%, #bfafff 1px, transparent 2px), radial-gradient(circle at 82% 76%, #a2e0f8 1px, transparent 2px); background-size: 133px 113px; animation: starlight 5s ease-in-out infinite alternate; }
+.map-path::before { border-top-style: solid; border-top-color: color-mix(in srgb,var(--region) 35%,transparent); }
+.constellation-links { position: absolute; top: 25px; left: 12.5%; width: 75%; height: 22px; pointer-events: none; overflow: visible; }
+.constellation-links line { stroke: var(--region); stroke-width: 2; stroke-dasharray: 1; animation: reveal-link .8s ease both; }
+@keyframes reveal-link { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.node-token { border: 0; background: transparent; color: #d7d2f5; font-size: 1.7rem; text-shadow: 0 0 14px var(--region); }
+.map-node[aria-current] .node-token { color: #fff; background: #ffffff13; outline: 1px solid var(--region); animation: starlight 2s ease-in-out infinite alternate; }
+.cleared .node-token { color: var(--region); box-shadow: none; }
+.map-node.perfect .node-token { color: #ffd478; text-shadow: 0 0 18px #ffd478; }
+.boss-node .node-token { font-size: 2.25rem; }
+.map-region.mastered { outline: 1px solid var(--region); animation: starlight .7s ease 2 alternate; }
+@keyframes starlight { to { opacity: .67; } }
+.magic-settings { display: grid; gap: .65rem; border: 0; margin: 1rem 0 0; padding: 0; }
+.magic-settings input { accent-color: var(--cyan); width: 1.15em; height: 1.15em; vertical-align: middle; }
+body[data-ambient="false"] :is(.map-region,.map-region::before,.node-token,.orbit,.mini-board,.mini-traveller,.home-copy h1 span) { animation: none !important; }
+body[data-calm="true"] *, body[data-calm="true"] *::before, body[data-calm="true"] *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+body:has(dialog[open]) :is(.home-screen,.map-screen,.game-layout) * { animation-play-state: paused !important; }
+@media(max-width: 760px) {
+  #homeMagic { margin-top: 0; }
+  #gameMagic { min-height: 23px; }
+  #gameMagic .mochi { scale: .57; transform-origin: left bottom; }
+  #skyViewport[data-zoomed] { max-height: none; }
+  .game-layout { gap: .4rem; }
+  .stage-frame { height: clamp(190px, 34svh, 420px); }
+  .status-card .toast:empty, .advanced-actions:not(:has(button:not([hidden]):not(#submitGuess), #detectiveTools[style*="flex"])) { display: none; }
+  .control-card .section-heading { display: none; }
+}

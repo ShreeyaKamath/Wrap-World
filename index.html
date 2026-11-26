@@ -10,6 +10,7 @@
   <link rel="icon" href="icons/icon.svg">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/adventure.css">
+  <link rel="stylesheet" href="css/magic.css">
 </head>
 <body>
   <header class="topbar">
@@ -36,17 +37,21 @@
         <button id="chooseBtn">Choose Level</button>
       </div>
       <button id="howBtn" class="quiet">How to play</button>
+      <button id="discoveriesBtn" class="quiet">Discoveries</button>
     </div>
     <div class="mini-world" aria-hidden="true">
       <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
       <div class="mini-board"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
       <div class="mini-traveller"><i></i><i></i></div>
     </div>
+    <div id="homeMagic" class="magic-lane"></div>
   </main>
 
   <main id="mapScreen" class="map-screen" hidden>
     <h1 tabindex="-1">World map</h1>
-    <div id="worldMap" class="world-map"></div>
+    <div class="sky-controls"><div id="chapters"></div><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="resetSky">Reset view</button></div>
+    <div id="mapMagic" class="magic-lane"><button id="shootingStar" hidden aria-label="Catch shooting star">✦</button></div>
+    <div id="skyViewport"><div id="worldMap" class="world-map"></div></div>
   </main>
 
   <main id="gameScreen" class="game-layout" hidden>
@@ -62,6 +67,7 @@
         <span id="tutorialText" aria-live="polite"></span>
         <button id="tutorialSkip">Skip</button>
       </aside>
+      <div id="gameMagic" class="magic-lane"></div>
 
       <div class="edge-legend" aria-label="Edge colour legend">
         <div class="legend-example">
@@ -156,6 +162,7 @@
   <dialog id="levelPreview" aria-labelledby="previewTitle">
     <div class="dialog-head"><h2 id="previewTitle"></h2><button id="closePreview">Close</button></div>
     <p id="previewObjective"></p>
+    <p id="previewStatus"></p>
     <button id="playLevel" class="primary">Play level</button>
   </dialog>
   <dialog id="settingsDialog" aria-labelledby="settingsTitle">
@@ -165,6 +172,16 @@
       <button id="replayTutorial">Replay tutorial</button>
       <button id="debugToggle" hidden>Animation previews</button>
     </div>
+    <fieldset class="magic-settings"><legend>Visual effects</legend>
+      <label><input id="showMochi" type="checkbox"> Show Mochi</label>
+      <label><input id="ambientMagic" type="checkbox"> Ambient effects</label>
+      <label><input id="calmMotion" type="checkbox"> Reduce motion</label>
+      <label>Portal intensity <select id="portalIntensity"><option value="full">Full</option><option value="soft">Soft</option><option value="off">Static</option></select></label>
+    </fieldset>
+  </dialog>
+  <dialog id="discoveriesDialog" aria-labelledby="discoveriesTitle">
+    <div class="dialog-head"><h2 id="discoveriesTitle">Discoveries</h2><button id="closeDiscoveries">Close</button></div>
+    <p id="discoverySummary"></p><ul id="discoveryList"></ul>
   </dialog>
 
   <dialog id="ov" class="result-dialog" aria-labelledby="resultTitle">
@@ -172,6 +189,7 @@
       <button id="closeResult" class="modal-close" aria-label="Close results">×</button>
       <div class="star-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="stars" id="stars"></div>
+      <div id="victoryMagic" class="magic-lane"></div>
       <p class="eyebrow">World mapped</p>
       <h2 id="resultTitle"></h2>
       <p id="res" class="result-score"></p>

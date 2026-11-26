@@ -8,6 +8,7 @@ export class Renderer {
     this.c = canvas; this.x = canvas.getContext("2d");
     this.hover = null; this.hoverSeam = null; this.ripple = null; this.idlePhase = 0; this.idleVariant = "seam"; this.seamPreview = null; this.idleStarted = 0; this.forceBlinkUntil = 0;
     this.reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.portalIntensity = "full";
   }
 
   setHover(cell) { this.hover = cell; }
@@ -58,7 +59,7 @@ export class Renderer {
     return x >= 0 && y >= 0 && x < w.W && y < w.H ? { x, y } : null;
   }
 
-  edge(w, side, revealed, state) {
+  edge(w, side, revealed, state, now, active) {
     const topology = topologyFor(w, state), X = this.x, vertical = side === "L" || side === "R", mode = vertical ? topology.x : topology.y;
     const breadth = MARGIN - 9, length = (vertical ? w.H : w.W) * this.cell;
     const [x, y, width, height] = side === "L" ? [3, MARGIN, breadth, length]
@@ -82,10 +83,27 @@ export class Renderer {
       const q = flip ? 1 - i / 10 : i / 10;
       gradient.addColorStop(i / 10, `hsl(${Math.round(q * 280 + 170)},86%,58%)`);
     }
-    X.fillStyle = gradient; X.shadowColor = css("--cyan"); X.shadowBlur = 10;
+    X.fillStyle = gradient; X.shadowColor = css(vertical ? "--cyan" : "--violet");
+    X.shadowBlur = this.portalIntensity === "off" ? 0 : active ? 13 : 5;
+    X.globalAlpha = active ? .94 : .68;
     X.beginPath(); X.roundRect(x, y, width, height, 5); X.fill();
     X.shadowBlur = 0; X.strokeStyle = "rgba(255,255,255,.58)"; X.lineWidth = 1;
-    X.beginPath(); X.roundRect(x + .5, y + .5, width - 1, height - 1, 4); X.stroke(); X.restore();
+    X.beginPath(); X.roundRect(x + .5, y + .5, width - 1, height - 1, 4); X.stroke();
+    if (this.portalIntensity !== "off" && !this.reducedMotion && (!this.effectsPaused || active)) {
+      const count = this.portalIntensity === "soft" ? 3 : 6;
+      X.fillStyle = "#f3ecff";
+      X.globalAlpha = active ? .85 : .31;
+      for (let i = 0; i < count; i++) {
+        const offset = ((now / (active ? 1450 : 2900) + i / count) % 1) * length;
+        const flow = flip ? length - offset : offset;
+        const strand = Math.sin(i + now / 470) * 3;
+        X.beginPath();
+        X.ellipse(vertical ? x + width / 2 + strand : x + flow, vertical ? y + flow : y + height / 2 + strand,
+          vertical ? 1.5 : 3.4, vertical ? 3.4 : 1.5, 0, 0, Math.PI * 2);
+        X.fill();
+      }
+    }
+    X.restore();
   }
 
   token(px, py, alpha = 1, squash = 0, orientation = 1, now = 0, direction = 0, mood = "", flip = 0) {
@@ -211,18 +229,19 @@ export class Renderer {
   }
 
   drawSeamFlash(w, animation, progress) {
-    if (!animation.wrapped) return;
+    if (!animation.wrapped || this.portalIntensity === "off" || this.reducedMotion) return;
     const X = this.x, fade = Math.sin(progress * Math.PI), left = MARGIN, top = MARGIN;
     const right = left + w.W * this.cell, bottom = top + w.H * this.cell;
     X.save(); X.strokeStyle = animation.flipped ? css("--violet") : css("--cyan");
-    X.shadowColor = X.strokeStyle; X.shadowBlur = 22; X.globalAlpha = fade * .9; X.lineWidth = 5;
+    X.shadowColor = X.strokeStyle; X.shadowBlur = this.portalIntensity === "soft" ? 7 : 18; X.globalAlpha = fade * .9; X.lineWidth = 4;
     const drawBoundary = (dx, dy, arrival = false) => {
       X.beginPath();
       if (dx < 0) { X.moveTo(left, top); X.lineTo(left, bottom); }
       else if (dx > 0) { X.moveTo(right, top); X.lineTo(right, bottom); }
       else if (dy < 0) { X.moveTo(left, top); X.lineTo(right, top); }
       else { X.moveTo(left, bottom); X.lineTo(right, bottom); }
-      X.globalAlpha = fade * (arrival ? .58 : .9); X.stroke();
+      const pulse = arrival ? Math.max(0, (progress - .35) / .65) : Math.min(1, (1 - progress) * 2);
+      X.globalAlpha = fade * pulse; X.stroke();
     };
     drawBoundary(animation.dx, animation.dy);
     drawBoundary(-animation.dx, -animation.dy, true);
@@ -230,6 +249,13 @@ export class Renderer {
     X.globalAlpha = fade * .8; X.lineWidth = 2;
     X.beginPath(); X.arc(sourceX, sourceY, this.cell * (.32 + progress * .3), 0, Math.PI * 2); X.stroke();
     X.globalAlpha = fade * .55; X.beginPath(); X.arc(targetX, targetY, this.cell * (.18 + progress * .38), 0, Math.PI * 2); X.stroke();
+    if (animation.surprise && progress > .45) {
+      X.globalAlpha = fade;
+      X.fillStyle = "#ffe6a4";
+      X.font = `${this.cell * .44}px system-ui`;
+      X.textAlign = "center";
+      X.fillText("✦", targetX - animation.dx * progress * 16, targetY - 8 - progress * 12);
+    }
     X.restore();
   }
 
@@ -246,22 +272,37 @@ export class Renderer {
       X.stroke();
     };
     X.save(); X.strokeStyle = flipped ? css("--violet") : css("--cyan"); X.shadowColor = X.strokeStyle; X.shadowBlur = 16; X.lineWidth = 4; X.globalAlpha = .78; X.setLineDash([18, 12]); X.lineDashOffset = -now / 28; line(side);
-    X.globalAlpha = .36; X.lineWidth = 3; X.lineDashOffset = now / 35; line(opposite); X.restore();
+    X.globalAlpha = .45; X.lineWidth = 3; X.lineDashOffset = (flipped ? 1 : -1) * now / 35; line(opposite);
+    if (seam.x !== undefined) {
+      const direction = { L: [-1, 0], R: [1, 0], T: [0, -1], B: [0, 1] }[side];
+      const [dx, dy] = direction;
+      const px = dx < 0 ? left - 10 : dx > 0 ? right + 10 : this.p(seam.departure.x);
+      const py = dy < 0 ? top - 10 : dy > 0 ? bottom + 10 : this.p(seam.departure.y);
+      X.globalAlpha = .92; X.setLineDash([]); X.shadowBlur = 0;
+      X.beginPath();
+      X.moveTo(px - dx * 4 + dy * 5, py - dy * 4 - dx * 5);
+      X.lineTo(px + dx * 3, py + dy * 3);
+      X.lineTo(px - dx * 4 - dy * 5, py - dy * 4 + dx * 5);
+      X.stroke();
+    }
+    X.restore();
   }
 
   draw(s, now) {
     const { w } = s, X = this.x, cell = this.cell;
     X.clearRect(0, 0, this.cssWidth, this.cssHeight);
-    for (const side of "LRTB") this.edge(w, side, s.revealed, s);
     const candidates = [["L", -1, 0], ["R", 1, 0], ["T", 0, -1], ["B", 0, 1]];
     const adjacentSeams = s.revealed && !s.anim && !s.won
       ? candidates.flatMap(([side, dx, dy]) => {
           const move = step(w, s.pos.x, s.pos.y, dx, dy, s);
-          return move?.wrapped ? [{ ...move, side }] : [];
+          return move?.wrapped ? [{ ...move, side, departure: s.pos }] : [];
         })
       : [];
-    const activeSeam = this.hoverSeam || adjacentSeams[0];
-    this.drawHoverSeam(w, this.reducedMotion ? 0 : now, activeSeam);
+    const activeSeams = this.hoverSeam ? [this.hoverSeam] : adjacentSeams;
+    const pair = { L: "R", R: "L", T: "B", B: "T" };
+    for (const side of "LRTB") this.edge(w, side, s.revealed, s, now, activeSeams.some(seam => seam.side === side || pair[seam.side] === side));
+    const portalTime = this.reducedMotion || this.portalIntensity !== "full" ? 0 : now;
+    for (const seam of activeSeams) this.drawHoverSeam(w, portalTime, seam);
     if (this.idlePhase >= 3) {
       X.save(); X.strokeStyle = css("--violet"); X.globalAlpha = .12 + .08 * Math.sin(now / 700); X.lineWidth = 3; X.shadowColor = css("--violet"); X.shadowBlur = 14;
       X.strokeRect(MARGIN - 3, MARGIN - 3, w.W * cell + 6, w.H * cell + 6); X.restore();
@@ -355,12 +396,14 @@ export class Renderer {
       else { const q = .25 + .45 * (.5 + .5 * Math.sin(elapsed / 150)); this.drawSeamFlash(w, { fx: s.pos.x, fy: s.pos.y, tx: w.W - 1, ty: s.pos.y, dx: -1, dy: 0, wrapped: true, flipped: this.seamPreview.flipped }, q); }
     }
     if (animation) {
-      const duration = this.reducedMotion ? 1 : animation.wrapped ? 420 : 180, q = Math.min(1, (now - animation.t) / duration), ease = q * q * (3 - 2 * q);
+      const duration = this.reducedMotion ? 1 : animation.wrapped ? this.portalIntensity === "off" ? 180 : 480 : 180;
+      const q = Math.max(0, Math.min(1, (now - animation.t) / duration)), ease = q * q * (3 - 2 * q);
       this.drawSeamFlash(w, animation, q);
       if (!animation.wrapped) this.token(this.p(animation.fx + (animation.tx - animation.fx) * ease), this.p(animation.fy + (animation.ty - animation.fy) * ease), 1, Math.sin(q * Math.PI) * .14, s.orientation, now, animation.dx || animation.dy);
       else {
-        this.token(this.p(animation.fx + animation.dx * ease), this.p(animation.fy + animation.dy * ease), 1 - ease, Math.sin(q * Math.PI) * .42, s.orientation, now, animation.dx || animation.dy, "surprised", animation.flipped ? q : 0);
-        this.token(this.p(animation.tx - animation.dx * (1 - ease)), this.p(animation.ty - animation.dy * (1 - ease)), ease, Math.sin(q * Math.PI) * .3, s.orientation, now, animation.dx || animation.dy, "surprised", animation.flipped ? q - 1 : 0);
+        const departure = Math.min(1, ease / .57), arrival = Math.max(0, (ease - .38) / .62);
+        this.token(this.p(animation.fx + animation.dx * departure), this.p(animation.fy + animation.dy * departure), 1 - departure, Math.sin(departure * Math.PI) * .42, animation.oldOrientation ?? s.orientation, now, animation.dx || animation.dy, "surprised", animation.flipped ? departure : 0);
+        this.token(this.p(animation.tx - animation.dx * (1 - arrival)), this.p(animation.ty - animation.dy * (1 - arrival)), arrival, Math.sin(arrival * Math.PI) * .3, s.orientation, now, animation.dx || animation.dy, "surprised", animation.flipped ? arrival - 1 : 0);
       }
       if (q >= 1) { s.anim = null; s.landedAt = now; }
     } else {

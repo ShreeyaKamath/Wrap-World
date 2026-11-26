@@ -1,0 +1,82 @@
+const svgNS = "http://www.w3.org/2000/svg";
+
+export function drawLinks(levels, stars) {
+  const links = document.createElementNS(svgNS, "svg");
+  links.setAttribute("class", "constellation-links");
+  links.setAttribute("viewBox", "0 0 300 22");
+  links.setAttribute("preserveAspectRatio", "none");
+  links.setAttribute("aria-hidden", "true");
+  for (let index = 0; index < levels.length - 1; index++) {
+    if (!stars[levels[index].id]) continue;
+    const line = document.createElementNS(svgNS, "line");
+    line.setAttribute("x1", index * 100);
+    line.setAttribute("x2", (index + 1) * 100);
+    line.setAttribute("y1", 11);
+    line.setAttribute("y2", 11);
+    line.setAttribute("pathLength", 1);
+    links.append(line);
+  }
+  return links;
+}
+
+export function setupSky(chapters, calm) {
+  const get = id => document.getElementById(id);
+  const viewport = get("skyViewport");
+  let zoom = 1, drag = null, suppressClick = false;
+  function changeZoom(next) {
+    zoom = Math.max(1, Math.min(1.8, next));
+    viewport.toggleAttribute("data-zoomed", zoom > 1);
+    get("worldMap").style.setProperty("--sky-width", `${zoom * 100}%`);
+    get("zoomIn").disabled = zoom >= 1.8;
+    get("zoomOut").disabled = zoom <= 1;
+  }
+  get("zoomIn").onclick = () => changeZoom(zoom + .2);
+  get("zoomOut").onclick = () => changeZoom(zoom - .2);
+  get("resetSky").onclick = () => {
+    changeZoom(1);
+    viewport.scrollTo(0, 0);
+    get("mapScreen").querySelector("h1").focus();
+  };
+  viewport.addEventListener("wheel", event => {
+    if (!event.altKey) return;
+    event.preventDefault();
+    changeZoom(zoom + (event.deltaY > 0 ? -.1 : .1));
+  }, { passive: false });
+  viewport.addEventListener("pointerdown", event => {
+    if (zoom <= 1 || event.button !== 0 || event.pointerType === "touch") return;
+    suppressClick = false;
+    drag = { x: event.clientX, y: event.clientY, top: viewport.scrollTop, left: viewport.scrollLeft };
+  });
+  viewport.addEventListener("pointermove", event => {
+    if (!drag || !event.buttons) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (Math.hypot(dx, dy) < 6 && !suppressClick) return;
+    suppressClick = true;
+    viewport.toggleAttribute("data-dragging", true);
+    viewport.scrollTo(drag.left - dx, drag.top - dy);
+  });
+  function endDrag() {
+    drag = null;
+    viewport.removeAttribute("data-dragging");
+    setTimeout(() => { suppressClick = false; }, 0);
+  }
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointerleave", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+  viewport.addEventListener("click", event => {
+    if (!suppressClick) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  for (const chapter of chapters) {
+    const button = document.createElement("button");
+    button.textContent = chapter.name;
+    button.onclick = () => {
+      const region = viewport.querySelector(`[data-chapter="${chapter.id}"]`);
+      region?.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "nearest", inline: "nearest" });
+      region?.querySelector("button")?.focus({ preventScroll: true });
+    };
+    get("chapters").append(button);
+  }
+  changeZoom(1);
+}

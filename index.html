@@ -9,24 +9,47 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/adventure.css">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Wrap World home">
       <span class="brand-mark" aria-hidden="true"><i></i></span>
-      <span><strong>Wrap World</strong><small>Topology puzzle lab</small></span>
+      <span><strong>Wrap World</strong></span>
     </a>
     <div class="top-progress" aria-label="Campaign progress">
       <span id="progressText">0 / 20 solved</span>
       <div class="progress-track"><span id="progressBar"></span></div>
     </div>
     <nav class="top-actions" aria-label="Game menu">
-      <button id="levelsBtn" class="mobile-levels">Levels</button>
-      <button id="howBtn">How to play</button>
+      <button id="levelsBtn">Level map</button>
+      <button id="settingsBtn">Settings</button>
     </nav>
   </header>
 
-  <main class="game-layout">
+  <main id="homeScreen" class="home-screen">
+    <div class="home-copy">
+      <h1>Wrap<br>World<span>.</span></h1>
+      <p>Find your way around worlds that fold back on themselves.</p>
+      <div class="home-actions">
+        <button id="continueBtn" class="primary">Continue Adventure</button>
+        <button id="chooseBtn">Choose Level</button>
+      </div>
+      <button id="howBtn" class="quiet">How to play</button>
+    </div>
+    <div class="mini-world" aria-hidden="true">
+      <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+      <div class="mini-board"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
+      <div class="mini-traveller"><i></i><i></i></div>
+    </div>
+  </main>
+
+  <main id="mapScreen" class="map-screen" hidden>
+    <h1 tabindex="-1">World map</h1>
+    <div id="worldMap" class="world-map"></div>
+  </main>
+
+  <main id="gameScreen" class="game-layout" hidden>
     <section class="board-column" aria-label="Puzzle board">
       <div class="stage-frame">
         <div class="stage">
@@ -35,6 +58,10 @@
           <div id="cursorTrail" class="cursor-trail" aria-hidden="true"></div>
         </div>
       </div>
+      <aside id="tutorial" class="tutorial" aria-label="Tutorial" hidden>
+        <span id="tutorialText" aria-live="polite"></span>
+        <button id="tutorialSkip">Skip</button>
+      </aside>
 
       <div class="edge-legend" aria-label="Edge colour legend">
         <div class="legend-example">
@@ -62,7 +89,7 @@
           <h1 id="levelTitle">Loading world…</h1>
           <div class="world-chip" id="worldChip">world: ?</div>
         </div>
-        <p id="hint" class="level-hint"></p>
+        <p id="hint" class="level-hint" hidden></p>
         <div class="objective">
           <strong>Mission</strong>
           <div class="mission-copy"><span id="objective"></span><div id="bonusTrack" class="bonus-track"></div></div>
@@ -72,7 +99,7 @@
       <section class="status-card panel">
         <div class="section-heading"><p class="eyebrow">Run status</p><span id="streakText">No streak</span></div>
         <div class="metrics" aria-label="Game statistics">
-          <span class="primary-metric">Steps <b id="st">0</b></span><span class="primary-metric">Par <b id="par">0</b></span>
+          <span class="primary-metric">Moves <b id="st">0</b></span><span class="primary-metric">Par <b id="par">0</b></span>
           <span>Insight <b id="insight">0</b></span><span>Keys <b id="keys">0</b></span>
           <span>Orientation <b id="orientation">→</b></span><span>Wind <b id="wind">0,0</b></span>
           <span id="phaseMetric">Phase <b id="phase">1/1</b></span>
@@ -107,36 +134,38 @@
           <button id="hintBtn" title="Hint (H)">Hint</button>
           <button id="reset" title="Restart (R)">Restart</button>
         </div>
-        <button id="mute" class="sound-button" aria-label="Toggle sound">Sound on</button>
       </section>
 
-      <details class="campaign-panel" id="campaignPanel" open>
-        <summary>
-          <span><small class="eyebrow">Select a world</small><strong id="campaignSummary">Chapter 1 · Edgewalker</strong></span>
-          <span class="drawer-handle" aria-hidden="true"></span>
-        </summary>
-        <div class="campaign-body">
-          <button id="closeLevels" class="drawer-close" aria-label="Close level selector">Close</button>
-          <div id="chapterNav" class="chapter-nav" aria-label="Chapters"></div>
-          <div id="levelNav" class="level-nav" aria-label="Levels"></div>
-        </div>
-      </details>
-
-      <section class="utility-panel panel">
+      <details class="utility-panel panel">
+        <summary>Field tools</summary>
         <div class="rank-pill" title="Earn XP from mission bonuses">
           <span class="rank-orb" id="rankOrb">I</span><span><small>Topology rank</small><strong id="rankName">Explorer</strong></span><b id="xpText">0 XP</b>
         </div>
         <div class="utility-actions"><button id="journalBtn">Journal</button><button id="forgeBtn">Forge</button><button id="eulerBtn">Euler Lab</button></div>
-      </section>
+      </details>
     </aside>
 
     <section class="learning-dock" aria-label="Learning tools">
-      <details class="concept-card" id="conceptPanel" open><summary>Math lens</summary><h2 id="conceptTitle">Quotient space</h2><p id="conceptText"></p></details>
+      <details class="concept-card" id="conceptPanel"><summary>Math lens</summary><h2 id="conceptTitle">Quotient space</h2><p id="conceptText"></p></details>
       <details class="evidence-card" id="evidencePanel"><summary>Experiment log</summary><div id="evidence"><p class="muted">Seam crossings will leave evidence here.</p></div></details>
       <div class="legend-card"><span><i class="key-dot"></i> key</span><span><i class="crystal-dot"></i> orientation crystal</span><span><i class="enemy-dot"></i> patrol</span><span><i class="ghost-dot"></i> solver ghost</span><span><i class="phase-dot"></i> phase switch</span></div>
     </section>
     <p id="gameAnnouncements" class="sr-only" aria-live="polite"></p>
   </main>
+
+  <dialog id="levelPreview" aria-labelledby="previewTitle">
+    <div class="dialog-head"><h2 id="previewTitle"></h2><button id="closePreview">Close</button></div>
+    <p id="previewObjective"></p>
+    <button id="playLevel" class="primary">Play level</button>
+  </dialog>
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="dialog-head"><h2 id="settingsTitle">Settings</h2><button id="closeSettings">Close</button></div>
+    <div class="home-actions">
+      <button id="mute" aria-label="Toggle sound">Sound on</button>
+      <button id="replayTutorial">Replay tutorial</button>
+      <button id="debugToggle" hidden>Animation previews</button>
+    </div>
+  </dialog>
 
   <dialog id="ov" class="result-dialog" aria-labelledby="resultTitle">
     <div class="result-card">
@@ -149,6 +178,7 @@
       <div class="victory-summary"><span>World <b id="victoryLevel">—</b></span><span>Rank <b id="victoryRank">—</b></span></div>
       <div class="victory-progress" aria-label="Campaign completion"><span id="victoryProgress"></span></div>
       <div id="rewards" class="rewards"></div>
+      <p id="nextWorld"></p>
       <aside class="math-result"><strong>Why this works</strong><p id="why"></p></aside>
       <div class="button-row"><button id="resultLevels">Level select</button><button id="again">Replay level</button><button id="next" class="primary">Next level</button></div>
     </div>

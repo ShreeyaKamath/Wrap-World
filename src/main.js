@@ -21,6 +21,46 @@ const currentRank = () => [...RANKS].reverse().find(rank => save.xp >= rank.min)
 
 const renderer = new Renderer($("c"));
 let s, toastTimer;
+let screen = "home", tutorialActive = false, tutorialStart = 0;
+const resumeIndex = () => Math.max(0, LEVELS.findIndex(level => !save.stars[level.id]));
+function showScreen(name) {
+  screen = name;
+  if (name !== "game") $("animationLab").hidden = true;
+  for (const id of ["home", "map", "game"]) $(id + "Screen").hidden = id !== name;
+  if (name === "map") {
+    renderNavigation();
+    $("mapScreen").querySelector("h1").focus();
+  }
+  if (name === "game") {
+    renderer.resize(s.w);
+    $("c").focus({ preventScroll: true });
+  }
+  window.scrollTo(0, 0);
+}
+
+function startTutorial() {
+  tutorialActive = true;
+  tutorialStart = s.steps;
+  updateTutorial();
+}
+
+function stopTutorial() {
+  tutorialActive = false;
+  $("tutorial").hidden = true;
+  save.tutorialSeen = true;
+  persist();
+}
+
+function updateTutorial() {
+  $("tutorial").hidden = !tutorialActive;
+  if (!tutorialActive) return;
+  const topology = topologyFor(s.w, s);
+  $("tutorialText").textContent = topology.x || topology.y
+    ? "Matching edges connect. Step through a glowing edge to reach the other side."
+    : s.steps === tutorialStart
+    ? "You’re the little traveller. Move with arrows, WASD, or the pad."
+    : "Reach the glowing beacon. The next world connects its edges.";
+}
 let lastInteraction = performance.now(), idlePhase = 0;
 const stage = document.querySelector(".stage"), cursor = $("stageCursor"), trailRoot = $("cursorTrail");
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
@@ -153,8 +193,9 @@ function load(target) {
     enemies: (w.enemies || []).map(enemy => ({ ...enemy, routeIndex: 0 })),
     ghostPositions: w.race ? buildGhostPositions(w, solved.path) : [], ghostIndex: 0, ghostPos: w.race ? { ...w.start } : null
   };
-  closeResult(); $("surfaceGuess").value = "";
-  $("conceptPanel").open = !w.detective; $("evidencePanel").open = Boolean(w.detective);
+  closeResult(); $("surfaceGuess").value = ""; $("hint").hidden = true;
+  $("conceptPanel").open = false; $("evidencePanel").open = Boolean(w.detective);
+  renderer.setHover(null); renderer.hoverSeam = null;
   renderer.resize(w); ui();
 }
 
@@ -162,23 +203,42 @@ function renderNavigation() {
   const completed = LEVELS.filter(level => save.stars[level.id]).length;
   $("progressBar").style.width = `${completed / LEVELS.length * 100}%`;
   $("progressText").textContent = `${completed} / ${LEVELS.length} levels solved`;
-  const activeChapter = s.w.chapter || 5;
-  const activeChapterData = CHAPTERS.find(chapter => chapter.id === activeChapter) || CHAPTERS.at(-1);
-  $("campaignSummary").textContent = s.custom ? "Custom Seam Forge world" : `Chapter ${activeChapter} · ${activeChapterData.name}`;
-  const chooseLevel = index => {
-    if (innerWidth < 901) $("campaignPanel").open = false;
-    load(index);
-  };
-  $("chapterNav").replaceChildren(...CHAPTERS.map(chapter => {
-    const button = document.createElement("button"); button.className = chapter.id === activeChapter ? "on" : "";
-    button.innerHTML = `<strong>${chapter.id}. ${chapter.name}</strong><small>${chapter.concept}</small>`;
-    button.onclick = () => chooseLevel(LEVELS.findIndex(level => level.chapter === chapter.id)); return button;
-  }));
-  $("levelNav").replaceChildren(...LEVELS.map(level => {
-    const index = LEVELS.indexOf(level), button = document.createElement("button"), stars = save.stars[level.id];
-    button.innerHTML = `<span class="level-number">${String(index + 1).padStart(2, "0")}</span><span class="level-name">${level.name}</span><span class="level-stars" aria-label="${stars || 0} stars">${"★".repeat(stars || 0)}${"☆".repeat(3 - (stars || 0))}</span>`;
-    button.title = `${level.name}${stars ? ` — ${stars} stars` : " — not yet completed"}`;
-    button.className = `${index === s.i ? "on " : ""}${stars ? "done" : ""}`; button.onclick = () => chooseLevel(index); return button;
+  if (screen !== "map") return;
+  $("worldMap").replaceChildren(...CHAPTERS.map(chapter => {
+    const region = document.createElement("section");
+    region.className = "map-region";
+    region.dataset.chapter = chapter.id;
+    const levels = LEVELS.filter(level => level.chapter === chapter.id);
+    const solved = levels.filter(level => save.stars[level.id]).length;
+    const title = document.createElement("h2");
+    title.textContent = chapter.name;
+    const progress = document.createElement("p");
+    progress.textContent = `${solved} of ${levels.length} solved · ${levels.reduce((sum, level) => sum + (save.stars[level.id] || 0), 0)} stars`;
+    const path = document.createElement("div");
+    path.className = "map-path";
+    levels.forEach((level, position) => {
+      const index = LEVELS.indexOf(level);
+      const button = document.createElement("button");
+      const stars = save.stars[level.id] || 0;
+      button.className = "map-node";
+      button.classList.toggle("boss-node", position === levels.length - 1);
+      button.classList.toggle("cleared", stars > 0);
+      if (index === s.i) button.setAttribute("aria-current", "step");
+      button.innerHTML = `<span class="node-token">${index + 1}</span><strong>${level.name}</strong><span class="node-stars" aria-label="${stars} stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>`;
+      button.title = level.objective;
+      button.onclick = () => {
+        $("previewTitle").textContent = level.name;
+        $("previewObjective").textContent = level.objective;
+        $("playLevel").onclick = () => {
+          $("levelPreview").close();
+          play(index);
+        };
+        $("levelPreview").showModal();
+      };
+      path.append(button);
+    });
+    region.append(title, progress, path);
+    return region;
   }));
 }
 
@@ -198,7 +258,9 @@ function ui() {
   $("chapterName").textContent = s.custom ? "Seam Forge experiment" : `Chapter ${chapter.id} · ${chapter.name}`;
   $("levelTitle").textContent = s.w.name; $("worldChip").textContent = `${s.w.phases ? `phase ${s.phase + 1} · ` : ""}world: ${visibleWorld}`;
   $("bossBadge").style.display = boss ? "inline-flex" : "none";
-  $("hint").textContent = s.w.hint; $("objective").textContent = `${s.w.objective} Goal lock: ${requirementText(s.w.goalRule)}.`;
+  $("hint").textContent = s.w.hint;
+  $("objective").textContent = s.i === 0 ? "Reach the glowing beacon." : s.w.objective;
+  $("objective").title = requirementText(s.w.goalRule);
   const bonuses = [
     ["Par route", s.steps <= s.par], ["No hints", !s.hinted],
     ...(s.w.predict ? [["Perfect predictions", s.mistakes === 0]] : []),
@@ -212,12 +274,24 @@ function ui() {
   $("phaseMetric").style.display = s.w.phases ? "grid" : "none"; $("phase").textContent = `${s.phase + 1}/${s.w.phases?.length || 1}`;
   $("chargeText").textContent = `${s.charge} / 3`; $("chargeBar").style.width = `${s.charge / 3 * 100}%`;
   $("scanBtn").disabled = s.charge < 2; $("streakText").textContent = s.streak ? `${s.streak}× prediction streak` : "No streak";
+  $("scanBtn").title = s.charge < 2 ? "Requires two charges. Cross seams to recharge." : "Reveal nearby seam landings";
+  $("scanBtn").hidden = !s.w.predict && !s.w.detective;
+  document.querySelector(".charge-panel").hidden = $("scanBtn").hidden;
+  for (const [id, visible] of [
+    ["keys", s.keys || s.w.items.some(item => item.kind === "key")],
+    ["orientation", s.orientation < 0 || s.w.doubleCover],
+    ["wind", s.wind.x || s.wind.y],
+    ["insight", s.w.predict]
+  ]) $(id).parentElement.hidden = !visible;
   $("rankName").textContent = rank.name; $("rankOrb").textContent = rank.mark; $("xpText").textContent = `${save.xp} XP`;
   $("mute").textContent = save.muted ? "Sound off" : "Sound on";
   $("predictBtn").style.display = s.w.predict ? "" : "none";
   document.body.classList.toggle("predicting", Boolean(s.predicting));
   $("predictBtn").classList.toggle("active", s.predicting); $("predictBtn").setAttribute("aria-pressed", String(s.predicting));
-  $("predictBtn").textContent = s.predicting ? "Select a board cell" : s.prediction ? `Predicted ${s.prediction.x + 1},${s.prediction.y + 1}` : "Predict landing";
+  $("predictBtn").textContent = s.predicting
+    ? s.predictionDraft ? "Confirm prediction" : "Choose a cell"
+    : s.pendingCross && s.prediction ? "Cross seam"
+      : s.prediction ? "Change prediction" : "Predict landing";
   $("detectiveTools").style.display = s.w.detective ? "flex" : "none";
   $("coverViz").style.display = s.w.doubleCover ? "grid" : "none";
   $("sheetA").classList.toggle("active", s.sheet === 0); $("sheetB").classList.toggle("active", s.sheet === 1);
@@ -225,7 +299,7 @@ function ui() {
   $("conceptTitle").textContent = s.revealed ? world : "Inference from experiments";
   $("conceptText").textContent = s.revealed ? (fact?.fact || s.w.why) : "The seam colours are hidden. Compare departure, landing, and orientation after each experiment before naming the world.";
   $("gameAnnouncements").textContent = `${s.w.name}. ${s.steps} steps, par ${s.par}.`;
-  renderEvidence(); renderNavigation();
+  renderEvidence(); renderNavigation(); updateTutorial();
 }
 
 function addEvidence(text) { s.evidence.push(text); renderEvidence(); }
@@ -243,36 +317,47 @@ function lose(message) {
   if (s.won || s.lost) return; s.lost = true; s.shown = true; sfx.lose();
   $("stars").textContent = ""; $("resultTitle").textContent = "Topology collision"; $("res").textContent = message;
   $("rewards").replaceChildren();
+  $("nextWorld").textContent = "";
   $("why").textContent = "Patrols obey exactly the same seam rules. Use undo, change your timing, or take a different homotopy class.";
   $("ov").className = "result-dialog loss"; $("again").style.display = "";
   $("next").style.display = "none"; $("again").textContent = "Retry level"; openResult();
 }
 
 function go(dx, dy) {
-  if (s.won || s.lost || s.anim) return;
+  if (s.won || s.lost || s.anim || s.predicting) return;
   s.hintDir = null;
   const geometric = step(s.w, s.pos.x, s.pos.y, dx, dy, s);
   if (!geometric) { s.bump = { dx, dy, t: performance.now() }; sfx.bump(); showToast("That route is blocked."); return; }
-  if (geometric.wrapped && s.w.predictionRequired && !s.prediction) { sfx.bump(); showToast("Predict the landing cell before crossing this seam."); return; }
+  if (geometric.wrapped && s.w.predictionRequired && !s.prediction) {
+    s.pendingCross = [dx, dy]; sfx.bump();
+    showToast("Predict the landing cell before crossing this seam."); ui(); return;
+  }
 
   const previous = snapshot(), base = model();
   let predictionConfirmed = false;
   if (geometric.wrapped && s.w.predict && s.prediction) {
     const correct = s.prediction.x === geometric.x && s.prediction.y === geometric.y;
     if (correct) { base.insight++; s.streak++; s.charge = Math.min(3, s.charge + 1); predictionConfirmed = true; showToast(`Prediction confirmed — ${s.streak}× streak.`); }
-    else { s.mistakes++; s.streak = 0; showToast(`Prediction missed. The landing was ${geometric.x + 1},${geometric.y + 1}.`); }
+    else {
+      s.mistakes++; s.streak = 0;
+      s.missedLanding = { ...s.prediction, until: performance.now() + 950 };
+      showToast(`Prediction missed. Watch where the traveller lands: column ${geometric.x + 1}, row ${geometric.y + 1}.`);
+    }
     s.prediction = null; s.predicting = false;
   }
   const next = advanceState(s.w, base, dx, dy);
   if (!next) { s.bump = { dx, dy, t: performance.now() }; sfx.bump(); showToast("A topology lock blocks that cell."); return; }
 
   s.hist.push(previous); s.trail.push({ ...s.pos }); s.scanTargets = [];
+  s.pendingCross = null;
   s.anim = { fx: s.pos.x, fy: s.pos.y, tx: next.pos.x, ty: next.pos.y, dx, dy, wrapped: geometric.wrapped, flipped: geometric.flipped, t: performance.now() };
   const newItem = next.collected.find(id => !s.collected.includes(id));
   applyModel(next); s.steps++;
+  if (tutorialActive && geometric.wrapped) stopTutorial();
   if (next.phaseChanged) { addEvidence(`Phase switch activated: topology changed to ${shapeName(topologyFor(s.w, next))}.`); sfx.phase(); showToast("World phase changed — every seam has been recalculated."); }
   if (geometric.wrapped) s.charge = Math.min(3, s.charge + 1);
   if (geometric.flipped) s.sheet = 1 - s.sheet;
+  if (geometric.flipped && !s.w.predict) showToast("Twisted seam · Your orientation flipped.");
   if (geometric.wrapped) {
     const axisName = geometric.axis === "x" ? "horizontal" : "vertical";
     addEvidence(`${axisName} seam: (${previous.model.pos.x + 1},${previous.model.pos.y + 1}) → (${s.pos.x + 1},${s.pos.y + 1})${geometric.flipped ? "; orientation reversed" : "; orientation preserved"}.`);
@@ -303,6 +388,7 @@ function undo() {
 }
 
 function hint() {
+  $("hint").hidden = false;
   const result = solve(s.w, s.pos, model());
   if (result?.first) { s.hintDir = result.first; s.hinted = true; showToast("The gold marker shows one optimal next move."); }
   else showToast("No solver route from this state. Undo or restart.");
@@ -320,6 +406,7 @@ function scan() {
 }
 
 function finishWin() {
+  if (tutorialActive && s.i !== 0) stopTutorial();
   s.shown = true; const stars = rate(s.steps, s.par, s.hinted, s.mistakes);
   const boss = !s.custom && (s.i + 1) % 4 === 0;
   const medals = [
@@ -358,19 +445,32 @@ function finishWin() {
   document.querySelectorAll("#rewards .reward-chip").forEach((badge, index) => badge.style.setProperty("--reward-index", index));
   document.body.classList.add("celebrating"); s.celebrateAt = performance.now();
   $("next").style.display = !s.custom && s.i < LEVELS.length - 1 ? "" : "none"; ui();
+  $("nextWorld").textContent = !s.custom && LEVELS[s.i + 1] ? `Next world · ${LEVELS[s.i + 1].name}` : "";
   setTimeout(() => {
-    if (!s?.won) return;
+    document.body.classList.remove("celebrating");
+    if (!s?.won || screen !== "game") return;
     openResult(); animateRewardXp(); document.body.classList.remove("celebrating");
   }, reducedMotion.matches ? 0 : 620);
 }
 
 $("predictBtn").onclick = () => {
-  s.predicting = !s.predicting; if (s.predicting) { s.prediction = null; showToast("Choose the cell where the seam will land.", 3200); }
+  if (s.won || s.lost || s.anim) return;
+  if (s.predicting && s.predictionDraft) {
+    s.prediction = s.predictionDraft;
+    s.predictionDraft = null; s.predicting = false;
+    showToast("Prediction set. Cross the seam to test it.");
+  } else if (!s.predicting && s.pendingCross && s.prediction) {
+    go(...s.pendingCross);
+  } else {
+    s.predicting = true; s.prediction = null;
+    showToast("Choose a landing cell, or use the arrows and Enter.", 3500);
+    $("c").focus({ preventScroll: true });
+  }
   ui();
 };
 $("c").addEventListener("click", event => {
   if (!s.predicting) return; const cell = renderer.cellAt(event.clientX, event.clientY, s.w); if (!cell) return;
-  s.prediction = cell; s.predicting = false; showToast(`Landing prediction set to ${cell.x + 1},${cell.y + 1}.`); ui();
+  s.predictionDraft = cell; showToast(`Selected column ${cell.x + 1}, row ${cell.y + 1}.`); ui();
 });
 $("submitGuess").onclick = () => {
   if (!s.w.detective || s.detectiveSolved) return;
@@ -383,24 +483,66 @@ $("submitGuess").onclick = () => {
   ui();
 };
 
-$("next").onclick = () => load(s.i + 1); $("again").onclick = () => load(s.custom ? s.w : s.i);
+$("next").onclick = () => {
+  const teachSeam = tutorialActive && s.i === 0;
+  play(s.i + 1);
+  if (teachSeam) startTutorial();
+};
+$("again").onclick = () => load(s.custom ? s.w : s.i);
 $("reset").onclick = () => load(s.custom ? s.w : s.i); $("undo").onclick = undo; $("hintBtn").onclick = hint;
 $("scanBtn").onclick = scan;
 $("closeResult").onclick = closeResult;
 $("resultLevels").onclick = () => {
-  closeResult(); $("campaignPanel").open = true;
-  requestAnimationFrame(() => $("campaignPanel").scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "nearest" }));
+  closeResult(); showScreen("map");
+};
+function play(index) {
+  tutorialActive = false;
+  load(index);
+  showScreen("game");
+  if (index === 0 && !save.tutorialSeen) startTutorial();
+}
+document.querySelector(".brand").onclick = event => {
+  event.preventDefault(); showScreen("home");
+};
+$("continueBtn").onclick = () => {
+  if (s.custom || s.won || s.lost || !s.steps) play(resumeIndex());
+  else showScreen("game");
+};
+$("chooseBtn").onclick = $("levelsBtn").onclick = () => showScreen("map");
+$("closePreview").onclick = () => $("levelPreview").close();
+$("settingsBtn").onclick = () => $("settingsDialog").showModal();
+$("closeSettings").onclick = () => $("settingsDialog").close();
+$("tutorialSkip").onclick = stopTutorial;
+$("replayTutorial").onclick = () => {
+  $("settingsDialog").close();
+  play(0);
+  startTutorial();
 };
 $("howBtn").onclick = () => $("howDialog").showModal();
 $("closeHow").onclick = () => $("howDialog").close();
-$("levelsBtn").onclick = () => { $("campaignPanel").open = true; $("campaignPanel").scrollIntoView({ block: "end" }); };
-$("closeLevels").onclick = event => { event.preventDefault(); $("campaignPanel").open = false; };
 $("mute").onclick = () => { save.muted = !save.muted; setMuted(save.muted); persist(); ui(); };
 document.querySelectorAll("[data-d]").forEach(button => button.onclick = () => go(...button.dataset.d.split(",").map(Number)));
 
 addEventListener("keydown", event => {
-  if ($("labDialog").open || $("howDialog").open || $("ov").open) return;
+  if (screen !== "game" || modalOpen() || event.target.closest?.("select, input, textarea")) return;
   const key = event.key.toLowerCase(), direction = { arrowup: [0,-1], w: [0,-1], arrowdown: [0,1], s: [0,1], arrowleft: [-1,0], a: [-1,0], arrowright: [1,0], d: [1,0] }[key];
+  if (s.predicting) {
+    if (direction) {
+      event.preventDefault();
+      const { x, y } = s.predictionDraft || s.pos;
+      s.predictionDraft = {
+        x: Math.max(0, Math.min(s.w.W - 1, x + direction[0])),
+        y: Math.max(0, Math.min(s.w.H - 1, y + direction[1]))
+      };
+      showToast(`Selected column ${s.predictionDraft.x + 1}, row ${s.predictionDraft.y + 1}.`);
+      ui();
+    } else if (key === "enter" && event.target === $("c")) {
+      event.preventDefault(); $("predictBtn").click();
+    } else if (key === "escape") {
+      s.predicting = false; s.predictionDraft = null; ui();
+    }
+    return;
+  }
   if (direction) { event.preventDefault(); go(...direction); }
   else if (key === "z") undo(); else if (key === "r") load(s.custom ? s.w : s.i); else if (key === "h") hint(); else if (key === "q") scan();
   else if (key === "enter" && s.won && s.i < LEVELS.length - 1) load(s.i + 1);
@@ -422,23 +564,28 @@ const refit = () => {
 addEventListener("resize", refit);
 addEventListener("orientationchange", refit);
 new ResizeObserver(refit).observe(document.querySelector(".stage"));
-initLabs({ save, persist, onPlay: level => load(level) });
-const desktopLevels = matchMedia("(min-width: 901px)");
-const syncLevelPanel = event => { $("campaignPanel").open = event.matches; };
-$("campaignPanel").open = desktopLevels.matches;
-desktopLevels.addEventListener("change", syncLevelPanel);
+initLabs({ save, persist, onPlay: play });
 const first = LEVELS.findIndex(level => !save.stars[level.id]); load(first < 0 ? 0 : first);
 
 // Localhost-only animation previews never call movement, scoring, or persistence code.
 const animationLab = $("animationLab"), developmentHost = ["localhost", "127.0.0.1"].includes(location.hostname);
 if (developmentHost) {
-  animationLab.hidden = false;
+  $("debugToggle").hidden = false;
+  const openDebug = () => {
+    $("settingsDialog").close();
+    showScreen("game");
+    animationLab.hidden = false;
+    animationLab.open = true;
+    animationLab.scrollIntoView({ block: "nearest" });
+  };
+  $("debugToggle").onclick = openDebug;
   const clearIdlePreview = () => { renderer.setIdlePhase(0); stage.classList.remove("idle-two", "idle-three"); };
   const previewVictory = kind => {
     const titles = { victory: "World Conquered!", perfect: "Flawless Crossing!", boss: "Chapter Conquered!" }, starCount = kind === "victory" ? 1 : 3;
     $("ov").className = `result-dialog ${kind === "victory" ? "clear" : kind}`; $("stars").textContent = "★".repeat(starCount) + "☆".repeat(3 - starCount);
     $("resultTitle").textContent = titles[kind]; $("res").textContent = "Animation preview · gameplay and saved progress are unchanged";
     $("victoryLevel").textContent = s.w.name; $("victoryRank").textContent = currentRank().name; $("victoryProgress").style.width = "0";
+    $("nextWorld").textContent = "";
     $("rewards").innerHTML = '<span class="reward-chip">Visual preview only</span>'; $("why").textContent = s.w.why;
     $("next").style.display = "none"; $("again").style.display = "none"; openResult();
   };
@@ -455,8 +602,12 @@ if (developmentHost) {
     else previewVictory(action);
   });
   const requestedPreview = new URLSearchParams(location.search).get("preview");
-  if (requestedPreview) setTimeout(() => animationLab.querySelector(`[data-preview="${CSS.escape(requestedPreview)}"]`)?.click(), 180);
+  if (requestedPreview) setTimeout(() => {
+    openDebug();
+    animationLab.querySelector(`[data-preview="${CSS.escape(requestedPreview)}"]`)?.click();
+  }, 180);
   const playtest = new URLSearchParams(location.search).get("playtest"), savedBeforePlaytest = localStorage.getItem(SAVE_KEY);
+  if (playtest) showScreen("game");
   if (playtest === "seam" || playtest === "victory") {
     setTimeout(() => load(1), 180); setTimeout(() => go(1, 0), 430);
   } else if (playtest === "twist") {
@@ -472,7 +623,7 @@ if (developmentHost) {
   if (playtest) setTimeout(() => savedBeforePlaytest == null ? localStorage.removeItem(SAVE_KEY) : localStorage.setItem(SAVE_KEY, savedBeforePlaytest), 4200);
 }
 (function loop(time) {
-  if (!document.hidden) { renderer.draw(s, time); if (s.won && !s.anim && !s.shown) finishWin(); }
+  if (!document.hidden && screen === "game") { renderer.draw(s, time); if (s.won && !s.anim && !s.shown) finishWin(); }
   requestAnimationFrame(loop);
 })(0);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

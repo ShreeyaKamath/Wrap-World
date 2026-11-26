@@ -1,4 +1,4 @@
-import { goalSatisfied, ruleSatisfied, topologyFor } from "./engine.js";
+import { goalSatisfied, ruleSatisfied, step, topologyFor } from "./engine.js";
 
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 export const MARGIN = 24;
@@ -27,18 +27,18 @@ export class Renderer {
     else if (localY >= 0 && localY < MARGIN && localX >= MARGIN && localX <= right) side = "T";
     else if (localY > bottom && localY <= this.cssHeight && localX >= MARGIN && localX <= right) side = "B";
     const topology = topologyFor(w, state), mode = side && (side === "L" || side === "R" ? topology.x : topology.y);
-    this.hoverSeam = mode ? { side, flipped: mode === 2 } : null;
+    this.hoverSeam = mode && state.revealed ? { side, flipped: mode === 2 } : null;
     this.hover = this.cellAt(clientX, clientY, w);
     return this.hover;
   }
 
   resize(w) {
     const stage = this.c.closest(".stage");
-    const availableWidth = Math.max(240, (stage?.clientWidth || innerWidth) - 18 - 2 * MARGIN);
-    const availableHeight = Math.max(240, (stage?.clientHeight || innerHeight) - 18 - 2 * MARGIN);
+    const availableWidth = (stage?.clientWidth || innerWidth) - 2 * MARGIN;
+    const availableHeight = (stage?.clientHeight || innerHeight) - 2 * MARGIN;
     const widthCell = Math.floor(availableWidth / w.W);
     const heightCell = Math.floor(availableHeight / w.H);
-    const nextCell = Math.max(24, Math.min(68, widthCell, heightCell));
+    const nextCell = Math.max(15, Math.min(76, widthCell, heightCell));
     const nextWidth = w.W * nextCell + 2 * MARGIN, nextHeight = w.H * nextCell + 2 * MARGIN;
     const density = Math.min(3, devicePixelRatio || 1);
     if (this.cell === nextCell && this.cssWidth === nextWidth && this.cssHeight === nextHeight && this.c.width === Math.round(nextWidth * density)) return;
@@ -233,9 +233,9 @@ export class Renderer {
     X.restore();
   }
 
-  drawHoverSeam(w, now) {
-    if (!this.hoverSeam) return;
-    const X = this.x, { side, flipped } = this.hoverSeam, opposite = { L: "R", R: "L", T: "B", B: "T" }[side];
+  drawHoverSeam(w, now, seam) {
+    if (!seam) return;
+    const X = this.x, { side, flipped } = seam, opposite = { L: "R", R: "L", T: "B", B: "T" }[side];
     const left = MARGIN, top = MARGIN, right = left + w.W * this.cell, bottom = top + w.H * this.cell;
     const line = which => {
       X.beginPath();
@@ -253,7 +253,15 @@ export class Renderer {
     const { w } = s, X = this.x, cell = this.cell;
     X.clearRect(0, 0, this.cssWidth, this.cssHeight);
     for (const side of "LRTB") this.edge(w, side, s.revealed, s);
-    this.drawHoverSeam(w, now);
+    const candidates = [["L", -1, 0], ["R", 1, 0], ["T", 0, -1], ["B", 0, 1]];
+    const adjacentSeams = s.revealed && !s.anim && !s.won
+      ? candidates.flatMap(([side, dx, dy]) => {
+          const move = step(w, s.pos.x, s.pos.y, dx, dy, s);
+          return move?.wrapped ? [{ ...move, side }] : [];
+        })
+      : [];
+    const activeSeam = this.hoverSeam || adjacentSeams[0];
+    this.drawHoverSeam(w, this.reducedMotion ? 0 : now, activeSeam);
     if (this.idlePhase >= 3) {
       X.save(); X.strokeStyle = css("--violet"); X.globalAlpha = .12 + .08 * Math.sin(now / 700); X.lineWidth = 3; X.shadowColor = css("--violet"); X.shadowBlur = 14;
       X.strokeRect(MARGIN - 3, MARGIN - 3, w.W * cell + 6, w.H * cell + 6); X.restore();
@@ -299,7 +307,24 @@ export class Renderer {
     for (const item of w.items) if (!s.collected.includes(item.id)) item.kind === "key" ? this.drawKey(item) : this.drawCrystal(item, now);
     for (const door of w.doors) this.drawDoor(door, ruleSatisfied(door.rule, s));
     for (const phaseSwitch of w.switches) this.drawPhaseSwitch(phaseSwitch, s.phase || 0, now);
-    if (s.prediction) this.drawPrediction(s.prediction, now);
+    if (s.predictionDraft || s.prediction) this.drawPrediction(s.predictionDraft || s.prediction, now);
+    if (s.missedLanding?.until > now) {
+      const x = this.p(s.missedLanding.x), y = this.p(s.missedLanding.y), radius = cell * .2;
+      X.save(); X.strokeStyle = "#ff8c91"; X.lineWidth = 3; X.beginPath();
+      X.moveTo(x - radius, y - radius); X.lineTo(x + radius, y + radius);
+      X.moveTo(x + radius, y - radius); X.lineTo(x - radius, y + radius);
+      X.stroke(); X.restore();
+    }
+    if (!w.predict && !s.predicting) {
+      for (const seam of adjacentSeams) {
+        X.save();
+        X.strokeStyle = css(seam.flipped ? "--violet" : "--cyan");
+        X.globalAlpha = .55;
+        X.setLineDash([3, 4]);
+        X.strokeRect(this.p(seam.x) - cell * .36, this.p(seam.y) - cell * .36, cell * .72, cell * .72);
+        X.restore();
+      }
+    }
     for (const target of s.scanTargets || []) this.drawScanTarget(target, now);
     if (s.ghostPos) this.drawGhost(s.ghostPos, now);
     for (const enemy of s.enemies) this.drawEnemy(enemy, now);

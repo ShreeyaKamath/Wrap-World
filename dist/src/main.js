@@ -232,12 +232,14 @@ topologyButton.onclick = async () => {
     topologyView = mountTopology(host, () => ({
       id: s.w.id ?? s.w.name, title: s.w.name,
       boards: [legacyBoard(s, renderer.moveDuration(s.anim?.wrapped))]
-    }), { compareTarget: host.parentElement, onFold: () => magic.onGame("pulse"), onClose() {
+    }), { onFold: () => magic.onGame("pulse"), onClose() {
       topologyView = undefined; topologyButton.textContent = "View in 3D";
+      if (screen === "game") topologyButton.focus({ preventScroll: true });
     } });
     topologyButton.textContent = "Close 3D view";
     sfx.menu(true);
     host.scrollIntoView({ block: "nearest" });
+    host.querySelector('canvas')?.focus({ preventScroll: true });
   } catch {
     showToast("The topology viewer could not load. The board is still playable.");
   } finally { topologyOpening = false; topologyButton.disabled = false; }
@@ -262,7 +264,7 @@ $("topologyExplorer").addEventListener("close", () => {
   explorerView = undefined;
   $("topologyExplorerContent").replaceChildren();
 });
-setupSky(CAMPAIGN_CHAPTERS, magic.calm);
+const syncAtlas = setupSky(CAMPAIGN_CHAPTERS);
 let activeExpansion;
 const advanced = initAdvancedLab({
   clear(id, moves, hinted) {
@@ -372,7 +374,10 @@ $("ov").addEventListener("close", () => {
 });
 
 function openResult() {
-  if (!$("ov").open) showGameDialog($("ov"), renderer.x ? $("c") : $("boardFallback"));
+  if (!$("ov").open) {
+    $("ov").querySelector(".math-result").open = false;
+    showGameDialog($("ov"), renderer.x ? $("c") : $("boardFallback"));
+  }
   requestAnimationFrame(() => { $("victoryProgress").style.width = `${CAMPAIGN_LEVELS.filter(level => save.stars[level.id]).length / CAMPAIGN_LEVELS.length * 100}%`; });
   requestAnimationFrame(() => ($("next").offsetParent ? $("next") : $("again")).focus());
 }
@@ -462,11 +467,12 @@ function renderNavigation() {
     progress.textContent = `${solved} of ${levels.length} solved · ${levels.reduce((sum, level) => sum + (save.stars[level.id] || 0), 0)} stars`;
     const path = document.createElement("div");
     path.className = "map-path";
+    const circuit = chapter.circuit || [[0, -4, 4, -3], [-4, 2, -3, 5], [4, -5, 2, 0]][(chapter.id - 1) % 3];
     if (chapter.circuit) {
       region.classList.add("expansion-region");
       region.style.setProperty("--region", chapter.accent);
     }
-    path.append(drawLinks(levels, save.stars, chapter.circuit));
+    path.append(drawLinks(levels, save.stars, circuit));
     levels.forEach((level, position) => {
       const index = levelIndex(level.id);
       const access = index < 0 ? expansionAccess(level.id, save.stars) : { unlocked: true };
@@ -475,12 +481,24 @@ function renderNavigation() {
       button.className = "map-node";
       button.dataset.levelId = level.id;
       if (!access.unlocked) button.classList.add("locked-node");
-      if (chapter.circuit) button.style.setProperty("--star-offset", `${chapter.circuit[position]}px`);
+      button.style.setProperty("--star-offset", `${circuit[position]}px`);
       button.classList.toggle("boss-node", position === levels.length - 1);
       button.classList.toggle("cleared", stars > 0);
       button.classList.toggle("perfect", stars === 3);
       if ((index >= 0 && index === (s.won ? resumeIndex() : s.i) && !activeExpansion) || activeExpansion === level.id) button.setAttribute("aria-current", "step");
       button.innerHTML = `<span class="node-token" aria-hidden="true">${position === levels.length - 1 ? "✷" : "✦"}</span><strong>${level.name}</strong><span class="node-stars" aria-label="${stars} stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>`;
+      const stateLabel = !access.unlocked ? "Locked" : stars === 3 ? "Perfect clear" : stars ? "Completed" : "Available";
+      const marker = document.createElement("small");
+      marker.className = "atlas-node-state";
+      marker.textContent = stateLabel + (position === levels.length - 1 ? " · Boss" : "");
+      button.append(marker);
+      button.onkeydown = event => {
+        const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const sibling = step < 0 ? button.previousElementSibling : button.nextElementSibling;
+        if (sibling?.matches(".map-node")) sibling.focus();
+      };
       button.title = level.objective;
       button.onclick = () => {
         $("previewTitle").textContent = level.name;
@@ -503,6 +521,7 @@ function renderNavigation() {
     region.append(title, progress, path);
     return region;
   }));
+  syncAtlas();
 }
 
 function renderEvidence() {
@@ -760,7 +779,7 @@ function finishWin() {
   }));
   $("resultTitle").textContent = s.custom ? "World Verified!" : boss ? "Chapter Conquered!" : stars === 3 ? "Flawless Crossing!" : "World Conquered!";
   const predictionResult = s.w.predict ? `${s.insight} confirmed, ${s.mistakes} missed` : "not required";
-  $("res").textContent = `${s.steps} steps · par ${s.par} · predictions ${predictionResult} · hints ${s.hinted ? "used" : "none"}`;
+  $("res").textContent = `${s.steps} ${s.steps === 1 ? "step" : "steps"} · par ${s.par}${s.w.predict ? ` · predictions ${predictionResult}` : ""}${s.hinted ? " · Hint used" : ""}`;
   $("victoryLevel").textContent = s.w.name; $("victoryRank").textContent = currentRank().name; $("victoryProgress").style.width = "0";
   $("rewards").innerHTML = s.custom ? '<span class="reward-chip">Solver verified</span>'
     : `<div class="xp-gain">${gainedXp ? `+${gainedXp} XP` : "Best reward already earned"}</div>${medals.map(medal => `<span class="reward-chip">${medal.label}</span>`).join("")}${newAchievements.map(label => `<span class="reward-chip achievement">${label}</span>`).join("")}`;

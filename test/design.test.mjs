@@ -18,7 +18,7 @@ for (const method of ["drawBeacon", "drawKey", "drawCrystal", "drawDoor", "drawP
 }
 assert.ok(css.includes("prefers-reduced-motion"), "refined motion must respect reduced-motion preferences");
 assert.ok(page.includes('id="mapScreen"') && page.includes('id="levelPreview"'), "campaign navigation must have a dedicated map and level preview");
-assert.ok(page.includes('class="learning-dock"'), "learning content must be separated from the gameplay cockpit");
+assert.ok(page.includes('<details class="learning-dock"'), "learning content must be in a collapsible drawer");
 assert.ok(page.includes('id="scanBtn"'), "tactical topology scanning must be available");
 assert.ok(page.includes('id="rankName"'), "persistent player rank must be visible");
 

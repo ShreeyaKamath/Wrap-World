@@ -4,22 +4,37 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08101f">
-  <meta name="description" content="A topology puzzle adventure about wrapped, twisted, and hidden worlds.">
-  <title>Wrap World · Topology Puzzle</title>
+  <meta name="description" content="Explore 48 topology puzzles, create and share worlds, and take on daily challenges with Mochi.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Wrap World · A Topology Puzzle Adventure">
+  <meta property="og:description" content="Fold space, cross glowing seams, and follow Mochi through 48 topology puzzles.">
+  <meta name="twitter:card" content="summary">
+  <title>Wrap World · A Topology Puzzle Adventure</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/adventure.css">
   <link rel="stylesheet" href="css/magic.css">
+  <link rel="stylesheet" href="css/polish.css">
+  <link rel="preload" href="css/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/identity.css">
+  <link rel="stylesheet" href="css/cinematic.css">
+  <link rel="stylesheet" href="css/advanced.css">
+  <link rel="stylesheet" href="css/topology.css">
+  <link rel="stylesheet" href="css/creator.css">
+  <link rel="stylesheet" href="css/observatory.css">
+  <link rel="stylesheet" href="css/challenges.css">
+  <link rel="stylesheet" href="css/release.css">
 </head>
 <body>
+  <a class="skip-link" href="#homeTitle">Skip to main content</a>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Wrap World home">
       <span class="brand-mark" aria-hidden="true"><i></i></span>
       <span><strong>Wrap World</strong></span>
     </a>
     <div class="top-progress" aria-label="Campaign progress">
-      <span id="progressText">0 / 20 solved</span>
+      <span id="progressText">0 / 48 levels solved</span>
       <div class="progress-track"><span id="progressBar"></span></div>
     </div>
     <nav class="top-actions" aria-label="Game menu">
@@ -27,24 +42,48 @@
       <button id="settingsBtn">Settings</button>
     </nav>
   </header>
+  <p id="platformNotice" class="platform-notice" role="status" hidden>This browser cannot open game dialogs. Update it to use settings, guides, and level previews.</p>
+  <p id="saveNotice" class="platform-notice" role="status" hidden>Campaign changes could not be saved. You can keep playing in this tab.</p>
 
   <main id="homeScreen" class="home-screen">
     <div class="home-copy">
-      <h1>Wrap<br>World<span>.</span></h1>
+      <h1 id="homeTitle" tabindex="-1">Wrap World<span>.</span></h1>
       <p>Find your way around worlds that fold back on themselves.</p>
       <div class="home-actions">
-        <button id="continueBtn" class="primary">Continue Adventure</button>
-        <button id="chooseBtn">Choose Level</button>
+        <button id="continueBtn" class="primary">Play Adventure</button>
+        <button id="chooseBtn">Level map</button>
       </div>
-      <button id="howBtn" class="quiet">How to play</button>
-      <button id="discoveriesBtn" class="quiet">Discoveries</button>
+      <nav class="home-destinations" aria-label="Explore Wrap World">
+        <button id="challengeLaunch">Challenge Constellations</button>
+        <button id="observatoryLaunch">Mochi’s Observatory</button>
+        <details id="homeTools"><summary>Creative tools and field guide</summary>
+          <div>
+            <button id="creatorLaunch" class="quiet">Create a World</button>
+            <button id="topologyExplorerLaunch" class="quiet">Topology Explorer</button>
+            <button id="advancedLaunch" class="quiet">Advanced Mechanics Lab</button>
+            <button id="howBtn" class="quiet">How to play</button>
+            <button id="discoveriesBtn" class="quiet">Discoveries</button>
+          </div>
+        </details>
+      </nav>
     </div>
     <div class="mini-world" aria-hidden="true">
+      <div class="mini-sky"></div>
       <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
       <div class="mini-board"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
       <div class="mini-traveller"><i></i><i></i></div>
     </div>
     <div id="homeMagic" class="magic-lane"></div>
+  </main>
+
+  <main id="observatoryScreen" class="observatory-screen" hidden></main>
+  <main id="challengeScreen" class="challenge-screen" hidden>
+    <div id="challengeRoot"></div>
+    <div id="challengeMagic" class="magic-lane"></div>
+  </main>
+  <main id="creatorScreen" class="creator-screen" hidden>
+    <div id="creatorRoot"></div>
+    <div id="creatorMagic" class="magic-lane"></div>
   </main>
 
   <main id="mapScreen" class="map-screen" hidden>
@@ -55,29 +94,46 @@
   </main>
 
   <main id="gameScreen" class="game-layout" hidden>
+    <div class="world-atmosphere" aria-hidden="true"></div>
+    <header class="game-brief">
+      <div class="level-overview">
+        <p class="eyebrow" id="chapterName"></p>
+        <div class="title-row"><h1 id="levelTitle">Loading world…</h1><span id="bossBadge" class="boss-badge">Chapter boss</span></div>
+      </div>
+      <div class="brief-mission">
+        <span class="mission-label">Mission</span>
+        <p id="objective"></p>
+        <span id="missionComplete" role="status" hidden>✓ Mission complete</span>
+      </div>
+      <div class="run-counts" aria-label="Run progress">
+        <span>Moves <b id="st">0</b></span><span>Par <b id="par">0</b></span>
+        <div class="par-track" aria-hidden="true"><span id="parFill"></span></div>
+      </div>
+    </header>
     <section class="board-column" aria-label="Puzzle board">
-      <div class="stage-frame">
+      <div class="world-platform">
+       <div class="stage-frame">
         <div class="stage">
-          <canvas id="c" aria-label="Wrap World puzzle board" tabindex="0"></canvas>
+          <canvas id="c" aria-label="Wrap World puzzle board" aria-describedby="objective boardKeys" tabindex="0"></canvas>
+          <p id="boardFallback" class="board-fallback" hidden tabindex="0"></p>
           <div id="stageCursor" class="stage-cursor" aria-hidden="true"><i></i></div>
           <div id="cursorTrail" class="cursor-trail" aria-hidden="true"></div>
         </div>
+       </div>
+       <div id="gameMagic" class="magic-lane"></div>
+       <div id="worldTransit" class="world-transit" hidden>
+         <div aria-hidden="true">✦</div><p id="transitTitle"></p><button id="skipTransit">Skip transition</button>
+       </div>
+       <section id="bossScene" class="boss-scene" aria-labelledby="bossSceneTitle" hidden>
+         <svg viewBox="0 0 240 100" aria-hidden="true">
+           <path pathLength="1" d="M12 69 67 35 104 64 146 13 197 48 225 32"/>
+           <circle cx="12" cy="69" r="3"/><circle cx="67" cy="35" r="4"/><circle cx="104" cy="64" r="3"/><circle cx="146" cy="13" r="5"/><circle cx="197" cy="48" r="4"/><circle cx="225" cy="32" r="3"/>
+         </svg>
+         <p id="bossSceneChapter"></p><h2 id="bossSceneTitle"></h2>
+         <button id="skipBossScene">Skip intro</button>
+       </section>
       </div>
-      <aside id="tutorial" class="tutorial" aria-label="Tutorial" hidden>
-        <span id="tutorialText" aria-live="polite"></span>
-        <button id="tutorialSkip">Skip</button>
-      </aside>
-      <div id="gameMagic" class="magic-lane"></div>
-
-      <div class="edge-legend" aria-label="Edge colour legend">
-        <div class="legend-example">
-          <span class="edge-swatch"></span><span class="edge-link" aria-hidden="true">↔</span><span class="edge-swatch"></span>
-        </div>
-        <p><strong>Matching colours are glued.</strong> Cross one edge and emerge from its match.</p>
-        <div class="twist-example"><span></span><b>Twist</b><span></span></div>
-        <p>A reversed gradient flips your orientation.</p>
-      </div>
-
+      <section id="liveTopology" aria-label="Live topology view" hidden></section>
       <div id="coverViz" class="cover-viz" aria-label="Orientation double cover">
         <div id="sheetA" class="sheet"><strong>Sheet A</strong><span>● traveller</span></div>
         <div class="cover-link">flipped seam swaps sheets</div>
@@ -85,38 +141,32 @@
       </div>
     </section>
 
-    <aside class="game-rail" aria-label="Level information and controls">
-      <section class="level-overview panel">
-        <div class="level-kicker">
-          <p class="eyebrow" id="chapterName"></p>
-          <span id="bossBadge" class="boss-badge">Chapter boss</span>
-        </div>
-        <div class="title-row">
-          <h1 id="levelTitle">Loading world…</h1>
-          <div class="world-chip" id="worldChip">world: ?</div>
-        </div>
-        <p id="hint" class="level-hint" hidden></p>
-        <div class="objective">
-          <strong>Mission</strong>
-          <div class="mission-copy"><span id="objective"></span><div id="bonusTrack" class="bonus-track"></div></div>
+    <aside class="game-rail" aria-label="Gameplay controls">
+      <section id="mechanicCard" class="mechanic-card" aria-label="Level action">
+        <div id="primaryMechanic" class="primary-mechanic">
+          <button id="predictBtn" aria-pressed="false">Predict landing</button>
+          <button id="worldPulse" aria-pressed="false" title="Preview known seam pairs">World pulse</button>
         </div>
       </section>
 
-      <section class="status-card panel">
-        <div class="section-heading"><p class="eyebrow">Run status</p><span id="streakText">No streak</span></div>
-        <div class="metrics" aria-label="Game statistics">
-          <span class="primary-metric">Moves <b id="st">0</b></span><span class="primary-metric">Par <b id="par">0</b></span>
-          <span>Insight <b id="insight">0</b></span><span>Keys <b id="keys">0</b></span>
-          <span>Orientation <b id="orientation">→</b></span><span>Wind <b id="wind">0,0</b></span>
-          <span id="phaseMetric">Phase <b id="phase">1/1</b></span>
+      <section class="control-card" aria-label="Move and manage this run">
+        <p id="boardKeys" class="control-note">Move with arrows, WASD, or the pad.</p>
+        <div class="pad" aria-label="Movement controls">
+          <span></span><button data-d="0,-1" aria-label="Move up">↑</button><span></span>
+          <button data-d="-1,0" aria-label="Move left">←</button><button data-d="0,1" aria-label="Move down">↓</button><button data-d="1,0" aria-label="Move right">→</button>
         </div>
-        <div class="charge-panel">
-          <div><span>Topology charge</span><b id="chargeText">1 / 3</b></div>
-          <div class="charge-track"><span id="chargeBar"></span></div>
+        <div class="action-row">
+          <button id="undo" title="Undo (Z)" aria-describedby="undoReason">Undo <kbd>Z</kbd></button>
+          <button id="hintBtn" title="Hint (H)">Hint <kbd>H</kbd></button>
+          <button id="reset" title="Restart (R)">Restart <kbd>R</kbd></button>
         </div>
-        <div class="advanced-actions">
-          <button id="scanBtn">Scan edge landings</button>
-          <button id="predictBtn" aria-pressed="false">Predict landing</button>
+        <p id="undoReason" class="control-note">Make a move to enable Undo.</p>
+      </section>
+      <details id="mechanicMore" class="mechanic-more">
+        <summary>More actions</summary>
+        <div id="secondaryMechanics">
+          <button id="scanBtn" aria-describedby="scanReason">Scan edge landings</button>
+          <p id="scanReason" class="control-note"></p>
           <div id="detectiveTools" class="detective-tools">
             <label for="surfaceGuess">Surface hypothesis</label>
             <select id="surfaceGuess">
@@ -126,36 +176,45 @@
             <button id="submitGuess">Test hypothesis</button>
           </div>
         </div>
-        <p id="toast" class="toast" aria-live="polite"></p>
-      </section>
+      </details>
+      <p id="toast" class="toast" aria-live="polite"></p>
+      <p id="hint" class="level-hint" hidden></p>
+      <aside id="tutorial" class="tutorial" aria-label="Quick guide" hidden>
+        <span id="tutorialText" aria-live="polite"></span>
+        <button id="tutorialSkip" type="button">Skip guide</button>
+      </aside>
+    </aside>
 
-      <section class="control-card panel">
-        <div class="section-heading"><p class="eyebrow">Navigator</p><span>Arrows / WASD</span></div>
-        <div class="pad" aria-label="Movement controls">
-          <span></span><button data-d="0,-1" aria-label="Move up">↑</button><span></span>
-          <button data-d="-1,0" aria-label="Move left">←</button><button data-d="0,1" aria-label="Move down">↓</button><button data-d="1,0" aria-label="Move right">→</button>
-        </div>
-        <div class="action-row">
-          <button id="undo" title="Undo (Z)">Undo</button>
-          <button id="hintBtn" title="Hint (H)">Hint</button>
-          <button id="reset" title="Restart (R)">Restart</button>
-        </div>
-      </section>
-
-      <details class="utility-panel panel">
+    <details class="utility-panel panel game-extras">
         <summary>Field tools</summary>
         <div class="rank-pill" title="Earn XP from mission bonuses">
           <span class="rank-orb" id="rankOrb">I</span><span><small>Topology rank</small><strong id="rankName">Explorer</strong></span><b id="xpText">0 XP</b>
         </div>
         <div class="utility-actions"><button id="journalBtn">Journal</button><button id="forgeBtn">Forge</button><button id="eulerBtn">Euler Lab</button></div>
-      </details>
-    </aside>
+    </details>
 
-    <section class="learning-dock" aria-label="Learning tools">
+    <details class="learning-dock" aria-label="Learning tools">
+      <summary>Field notes <span>World rules and run details</span></summary>
+      <div class="field-notes">
+        <button id="viewTopology" type="button">View in 3D</button>
+        <div class="status-card">
+          <div class="world-chip" id="worldChip"></div><p id="missionDetail"></p>
+          <div class="metrics" aria-label="Additional game statistics">
+            <span>Insight <b id="insight">0</b></span><span>Keys <b id="keys">0</b></span>
+            <span>Orientation <b id="orientation">→</b></span><span>Wind <b id="wind">0,0</b></span>
+            <span id="phaseMetric">Phase <b id="phase">1/1</b></span>
+          </div>
+          <div class="charge-panel">
+            <div><span>Topology charge</span><b id="chargeText">1 / 3</b></div>
+            <div class="charge-track"><span id="chargeBar"></span></div>
+          </div>
+          <div id="bonusTrack" class="bonus-track"></div><span id="streakText"></span>
+        </div>
       <details class="concept-card" id="conceptPanel"><summary>Math lens</summary><h2 id="conceptTitle">Quotient space</h2><p id="conceptText"></p></details>
       <details class="evidence-card" id="evidencePanel"><summary>Experiment log</summary><div id="evidence"><p class="muted">Seam crossings will leave evidence here.</p></div></details>
       <div class="legend-card"><span><i class="key-dot"></i> key</span><span><i class="crystal-dot"></i> orientation crystal</span><span><i class="enemy-dot"></i> patrol</span><span><i class="ghost-dot"></i> solver ghost</span><span><i class="phase-dot"></i> phase switch</span></div>
-    </section>
+      </div>
+    </details>
     <p id="gameAnnouncements" class="sr-only" aria-live="polite"></p>
   </main>
 
@@ -168,10 +227,18 @@
   <dialog id="settingsDialog" aria-labelledby="settingsTitle">
     <div class="dialog-head"><h2 id="settingsTitle">Settings</h2><button id="closeSettings">Close</button></div>
     <div class="home-actions">
-      <button id="mute" aria-label="Toggle sound">Sound on</button>
       <button id="replayTutorial">Replay tutorial</button>
       <button id="debugToggle" hidden>Animation previews</button>
     </div>
+    <fieldset class="audio-settings"><legend>Audio</legend>
+      <button id="mute" aria-pressed="false">Mute all audio</button>
+      <label><span>Master</span><input id="vol-master" type="range" min="0" max="100" value="72"><output for="vol-master"></output></label>
+      <label><span>Sound effects</span><input id="vol-effects" type="range" min="0" max="100" value="70"><output for="vol-effects"></output></label>
+      <label><span>Ambience</span><input id="vol-ambient" type="range" min="0" max="100" value="22"><output for="vol-ambient"></output></label>
+      <label><span>Mochi</span><input id="vol-mochi" type="range" min="0" max="100" value="35"><output for="vol-mochi"></output></label>
+      <label class="audio-toggle"><input id="playAmbience" type="checkbox"> Enable cosmic ambience</label>
+      <label class="audio-toggle"><input id="gentleAudio" type="checkbox"> Gentle audio</label>
+    </fieldset>
     <fieldset class="magic-settings"><legend>Visual effects</legend>
       <label><input id="showMochi" type="checkbox"> Show Mochi</label>
       <label><input id="ambientMagic" type="checkbox"> Ambient effects</label>
@@ -188,7 +255,7 @@
     <div class="result-card">
       <button id="closeResult" class="modal-close" aria-label="Close results">×</button>
       <div class="star-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="stars" id="stars"></div>
+      <div class="stars" id="stars" role="img"></div>
       <div id="victoryMagic" class="magic-lane"></div>
       <p class="eyebrow">World mapped</p>
       <h2 id="resultTitle"></h2>
@@ -198,7 +265,7 @@
       <div id="rewards" class="rewards"></div>
       <p id="nextWorld"></p>
       <aside class="math-result"><strong>Why this works</strong><p id="why"></p></aside>
-      <div class="button-row"><button id="resultLevels">Level select</button><button id="again">Replay level</button><button id="next" class="primary">Next level</button></div>
+      <div class="button-row"><button id="next" class="primary">Next level</button><button id="again">Replay level</button><button id="resultLevels">Level select</button></div>
     </div>
   </dialog>
 
@@ -212,7 +279,7 @@
     <p class="shortcut-note"><strong>Shortcuts:</strong> Z undo · R restart · H hint · Q scan · Enter next</p>
   </dialog>
 
-  <dialog id="labDialog">
+  <dialog id="labDialog" aria-labelledby="labTitle">
     <div class="dialog-head"><div><p class="eyebrow">Wrap World Lab</p><h2 id="labTitle"></h2></div><button id="closeLab" aria-label="Close lab">Close</button></div>
     <div id="labContent"></div>
   </dialog>
@@ -223,6 +290,41 @@
     <small>Development previews only · save data is never changed</small>
   </details>
 
+  <dialog id="advancedLab" aria-labelledby="advancedTitle">
+    <div class="dialog-head"><h2 id="advancedTitle">Advanced Mechanics Lab</h2><button id="advancedClose">Close</button></div>
+    <label id="advancedPickerLabel" class="advanced-picker">Experiment <select id="advancedPicker"></select></label>
+    <p id="expeditionChapter" class="eyebrow" hidden></p>
+    <p id="advancedInstruction"></p>
+    <details id="expeditionHint" hidden>
+      <summary>Hint</summary><p id="expeditionHintText"></p>
+      <button id="expeditionHintMove">Show next move</button><p id="expeditionHintStatus" role="status"></p>
+    </details>
+    <div id="expeditionIntro" hidden>
+      <p id="expeditionIntroTitle"></p><button id="expeditionSkip">Skip intro</button>
+    </div>
+    <div id="advancedBoards"></div>
+    <button id="advancedViewTopology" type="button">View in 3D</button>
+    <section id="advancedTopology" aria-label="Advanced topology view" hidden></section>
+    <div id="customPrediction" hidden><p id="customPredictionText"></p><button id="customCommitPrediction">Confirm crossing</button><button id="customCancelPrediction">Cancel</button></div>
+    <p id="advancedStatus" role="status"></p>
+    <div id="advancedControls" class="advanced-controls" aria-label="Experiment controls"></div>
+    <div class="button-row advanced-actions-row">
+      <button id="advancedUndo">Undo</button><button id="advancedRestart">Restart</button><button id="advancedReplay">Replay moves</button>
+    </div>
+    <div id="customPlayback" class="button-row advanced-actions-row" hidden>
+      <button id="customSolution">Replay verified solution</button><button id="customPause">Pause replay</button>
+      <button id="customStep">Step forward</button><button id="customReplayRestart">Restart replay</button>
+    </div>
+    <section id="expeditionResult" hidden aria-label="Level results">
+      <div id="expeditionMagic" class="magic-lane" hidden></div>
+      <p id="expeditionStars"></p><p id="expeditionUnlock"></p>
+      <button id="expeditionNext" class="primary">Next level</button>
+      <button id="expeditionMap">World map</button>
+    </section>
+  </dialog>
+  <dialog id="topologyExplorer" aria-label="Topology Explorer">
+    <div id="topologyExplorerContent"></div>
+  </dialog>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

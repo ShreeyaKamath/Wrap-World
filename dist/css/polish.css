@@ -1,0 +1,143 @@
+.game-layout {
+  --rim: clamp(52px, 4vw, 64px);
+  --foot: 49px;
+  position: relative;
+  isolation: isolate;
+  animation: none;
+  width: min(100%, 1500px);
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 305px);
+  gap: clamp(.6rem, 1.5vw, 1.4rem);
+}
+.world-atmosphere {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 38% 50%, #222e57, #0d1529 72%);
+}
+.world-atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: -5%;
+  opacity: .45;
+  background:
+    linear-gradient(28deg, transparent 49.5%, #b9aaff20 50%, transparent 50.5%) 29% 23% / 170px 104px no-repeat,
+    linear-gradient(128deg, transparent 49.6%, #75ebe62a 50%, transparent 50.4%) 17% 41% / 110px 134px no-repeat,
+    radial-gradient(circle at 24px 29px, #bfcaef 1px, transparent 2px) 0 0 / 149px 127px,
+    radial-gradient(circle at 66px 95px, #7daec8 1px, transparent 2px) 22px 23px / 217px 191px,
+    radial-gradient(ellipse at 48% 82%, #6257ba54, transparent 60%);
+  animation: atmosphere-drift 39s ease-in-out infinite alternate;
+}
+@keyframes atmosphere-drift { to { transform: translate3d(22px, -17px, 0); opacity: .7; } }
+.world-atmosphere::after {
+  content: "";
+  position: absolute;
+  top: 19%;
+  left: 12%;
+  width: 58px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #b9e9ff);
+  opacity: 0;
+  animation: atmosphere-meteor 54s linear 8s infinite;
+}
+@keyframes atmosphere-meteor {
+  0%, 95%, 100% { transform: translate3d(0,0,0) rotate(24deg); opacity: 0; }
+  96% { opacity: .55; }
+  98% { transform: translate3d(155px,69px,0) rotate(24deg); opacity: 0; }
+}
+.world-platform { position: relative; padding: 0 var(--rim) var(--foot); }
+.world-platform::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 8% calc(var(--rim) + 12px) 24px;
+  border-radius: 36px;
+  box-shadow: 0 24px 0 -8px #101831, 0 36px 25px -12px #030712, 0 0 60px #8674ff2b;
+  pointer-events: none;
+}
+.world-platform .stage-frame {
+  height: clamp(320px, calc(100svh - 215px), 810px);
+  background: linear-gradient(150deg, #3c5273, #1d2848 44%, #241e41);
+  box-shadow: 0 16px 29px #02071599, 0 0 28px #a899ff24;
+}
+.world-platform .stage {
+  background: radial-gradient(ellipse at 49% 40%, #223251, #11192e 77%);
+}
+#gameMagic {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#gameMagic .mochi { top: 0; bottom: auto; width: 51px; height: 33px; scale: none; }
+.frame-firefly {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff1ae;
+  box-shadow: 0 0 9px 3px #f7e29277;
+  pointer-events: none;
+}
+.world-transit {
+  position: absolute;
+  inset: 0 var(--rim) var(--foot);
+  z-index: 9;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: 24px;
+  background: radial-gradient(ellipse, #2c3557, #12192e 73%);
+}
+.world-transit > div { font-size: 3.5rem; color: #adfff3; text-shadow: 0 0 27px #39d6cc; }
+.world-transit > p { margin: .4rem 0 .8rem; font-weight: 800; }
+.world-transit button { min-height: 44px; }
+.game-rail { gap: .32rem; align-self: start; }
+.game-rail .panel { padding: .28rem .4rem; }
+.level-overview .title-row { gap: .35rem; }
+.level-overview h1 { font-size: clamp(1.45rem, 2.15vw, 2.15rem); margin: .25rem 0; }
+.level-overview .objective { display: block; margin: .5rem 0 0; padding: .78rem .85rem; background: #1b2a49; }
+.objective #objective { display: block; margin-top: .25rem; font-size: 1rem; line-height: 1.35; font-weight: 700; }
+.status-card .metrics { margin: 0 0 .4rem; }
+.status-card .primary-metric { display: inline-flex; gap: .5rem; align-items: baseline; padding: .4rem .6rem; }
+.primary-metric b { min-width: 2ch; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.status-card .metrics span { display: inline-flex; align-items: baseline; gap: .3rem; }
+.status-card .toast:empty { display: none; }
+.status-card .toast { margin: .35rem 0; text-align: left; }
+#worldPulse { background: #21334d; min-height: 44px; color: #a9f7ef; }
+#worldPulse[aria-pressed="true"] { border-color: #64eadb; background: #245257; }
+.control-card .section-heading { margin: 0; justify-content: center; }
+.control-card .section-heading .eyebrow { display: none; }
+.action-row button { background: #19243b; box-shadow: none; color: #e1e8fa; }
+.action-row button:hover { background: #25375c; }
+.reward-chip.achievement::before { content: "✦"; margin-inline-end: .35em; }
+.learning-dock { display: block; border: 1px solid #374967; background: #142039; border-radius: 16px; padding: .65rem .9rem; margin-top: 0; }
+.learning-dock > summary { cursor: pointer; font-weight: 800; min-height: 32px; line-height: 32px; }
+.learning-dock > summary span { margin-left: .45rem; color: var(--mut); font-size: .86rem; font-weight: 500; }
+.field-notes { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; padding-block: .5rem; }
+.field-notes > details { max-height: none; }
+body[data-ambient="false"] .world-atmosphere::before, body[data-ambient="false"] .world-atmosphere::after { animation: none; }
+body:has(dialog[open]) .world-atmosphere::before, body:has(dialog[open]) .world-atmosphere::after { animation-play-state: paused; }
+@media(max-width: 900px) {
+  .game-layout { --rim: 0px; --foot: 29px; }
+  .world-platform .stage-frame { height: clamp(195px, 35svh, 435px); }
+  #gameMagic .mochi { width: 43px; height: 28px; }
+  .game-rail .panel { padding: .2rem .35rem; }
+}
+@media(max-width: 760px) {
+  .game-layout { gap: .4rem; }
+  .level-overview .objective { margin-top: .2rem; padding: .55rem .7rem; }
+  .world-platform .stage-frame { height: clamp(190px, 32svh, 395px); }
+  .status-card .advanced-actions { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .status-card .advanced-actions > button { flex: 1 1 90px; min-height: 44px; padding: .3rem; line-height: 1.15; }
+  .status-card .detective-tools { flex: 1 0 100%; }
+  .status-card .charge-panel { margin: .2rem 0; }
+  .control-card .section-heading { display: none; }
+  .field-notes { grid-template-columns: 1fr; }
+}

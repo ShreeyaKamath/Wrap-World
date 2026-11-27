@@ -1,0 +1,44 @@
+.topology-viewer {
+  min-width: 0;
+  padding: clamp(.65rem, 1.5vw, 1rem);
+  border: 1px solid #475879;
+  border-radius: 17px;
+  background: radial-gradient(ellipse at 78% 10%, #253455, #121d36 69%);
+  box-shadow: 0 14px 36px #080e2290;
+}
+.topology-heading, .topology-tools, .topology-inspect {
+  display: flex; flex-wrap: wrap; gap: .4rem; align-items: center;
+}
+.topology-heading { justify-content: space-between; }
+.topology-heading h2 { margin: .15rem 0; font-size: clamp(1.2rem, 3vw, 1.65rem); }
+.topology-description { color: #ccdbf1; margin: .65rem 0; }
+.topology-tools button, .topology-heading button, .topology-inspect button { min-height: 40px; padding: .35rem .6rem; }
+.topology-tools label { display: inline-flex; align-items: center; gap: .25rem; min-height: 36px; padding-inline: .25rem; }
+.topology-tools input { appearance: auto; accent-color: #8ae8df; }
+.topology-canvases { display: flex; flex-wrap: wrap; gap: .65rem; margin: .6rem 0; }
+.topology-canvases figure { flex: 1 1 255px; min-width: 0; margin: 0; }
+.topology-canvases figcaption { color: #c1d8f0; font-size: .82rem; margin-bottom: .3rem; }
+.topology-canvases canvas {
+  display: block; width: 100%; height: clamp(200px, 37vh, 360px);
+  border-radius: 12px; touch-action: none; cursor: grab;
+}
+.topology-canvases canvas:active { cursor: grabbing; }
+.topology-canvases canvas:focus-visible { outline: 2px solid #8ef4eb; outline-offset: 3px; }
+.topology-canvases .topology-flat { height: 145px; margin-top: .45rem; cursor: auto; }
+.topology-state, .topology-seam-note { color: #d6e4f6; font-size: .83rem; margin: .35rem 0; }
+#topologyExplorer { width: min(880px, calc(100% - 1rem)); max-height: 94svh; overflow: auto; }
+#topologyExplorerContent > .topology-tools { margin-bottom: .6rem; }
+#topologyExplorerContent > .topology-tools p { width: 100%; margin: .35rem 0; color: #c6def2; }
+#advancedViewTopology { margin: .55rem 0; }
+#viewTopology { align-self: start; }
+@media (min-width: 1180px) {
+  .board-column.topology-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board-column.topology-compare .world-platform { padding-inline: 0; }
+  .board-column.topology-compare .world-platform .stage-frame { min-height: 300px; height: 51vh; }
+  .board-column.topology-compare #gameMagic { display: none; }
+}
+@media (max-width: 520px) {
+  #topologyExplorer { width: calc(100% - .5rem); max-height: 98svh; }
+  .topology-tools button, .topology-tools label { min-height: 44px; }
+  .topology-canvases canvas { height: 220px; }
+}

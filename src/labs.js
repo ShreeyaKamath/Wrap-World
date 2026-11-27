@@ -9,7 +9,7 @@ export function initLabs({ save, persist, onPlay }) {
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
 
   function open(title, render) {
-    $("labTitle").textContent = title; content.replaceChildren(); render(content); dialog.showModal();
+    $("labTitle").textContent = title; content.replaceChildren(); render(content); showGameDialog(dialog);
   }
 
   function renderJournal(root) {
@@ -112,3 +112,4 @@ export function initLabs({ save, persist, onPlay }) {
   $("forgeBtn").onclick = () => open("Seam Forge", renderForge);
   $("eulerBtn").onclick = () => open("Euler Workshop", renderEuler);
 }
+import { showGameDialog } from "./dialogs.js";

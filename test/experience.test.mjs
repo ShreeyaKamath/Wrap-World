@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { drawLinks } from "../src/sky.js";
+import { perchPoint } from "../src/mochi.js";
 
 const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
 const render = await readFile(new URL("../src/render.js", import.meta.url), "utf8");
@@ -33,3 +34,22 @@ try {
 }
 
 console.log("PASS cursor, idle-safety, seam feedback, and reduced-motion experience checks");
+
+for (const geometry of [
+  { width: 950, height: 630, rim: 72, foot: 65, petWidth: 62, petHeight: 47 },
+  { width: 370, height: 300, rim: 0, foot: 57, petWidth: 52, petHeight: 39 }
+]) {
+  const { vertical, horizontal } = perchPoint(0, geometry);
+  const end = vertical * 2 + horizontal;
+  for (let step = 0; step <= end; step++) {
+    const { x, y } = perchPoint(step, geometry);
+    const beside = x + geometry.petWidth <= geometry.rim || x >= geometry.width - geometry.rim;
+    const below = y >= geometry.height - geometry.foot;
+    assert.ok(beside || below, "Mochi stays outside the playable stage");
+    assert.ok(x >= 0 && x + geometry.petWidth <= geometry.width);
+    assert.ok(y >= 0 && y + geometry.petHeight <= geometry.height);
+  }
+  assert.deepEqual(perchPoint(-1, geometry), perchPoint(0, geometry));
+  assert.deepEqual(perchPoint(Infinity, geometry), perchPoint(end, geometry));
+}
+console.log("PASS continuous desktop and mobile companion lanes");

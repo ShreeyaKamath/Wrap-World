@@ -2,65 +2,57 @@
 
 **Fold the edges. Rewrite the rules. Find your way home.**
 
-Wrap World is a browser puzzle adventure about spaces that connect in unexpected ways. Walk off an edge, appear somewhere else, and learn to use the shape of the world to reach the beacon. The campaign spans **48 puzzles across ten chapters**, with experimental mechanics, a puzzle editor, and optional challenges.
+Take one step off the board and land on the other side. Twist the connection and your traveller comes back reversed. **Wrap World** is a browser puzzle adventure about learning the shape of a world by moving through it.
 
-![Wrap World home screen with a floating puzzle board and Mochi](release/screenshots/home.jpg)
+[Play locally](#play-locally) · [Watch the trailer](release/trailer/wrap-world-trailer.mp4) · [Explore the showcase](#showcase) · [Read the engineering case study](release/portfolio/case-study.md)
 
-[Portfolio showcase](showcase/) · [Case study](release/portfolio/case-study.md) · [Trailer and transcript](release/trailer/README.md) · [Local setup](#getting-started) · [Release preparation](release/deployment/README.md)
+![Wrap World home screen with floating puzzle tiles, a constellation trail, and Mochi](release/phase-12/after-home.jpg)
 
-## Gameplay preview
+**48 campaign puzzles · 10 chapters · 5 lab demos · 15 mastery trials**
 
-| Crossing a boundary | Exploring a surface |
-| --- | --- |
-| ![Cylinder Shortcut campaign board](release/screenshots/puzzle.jpg) | ![Torus visualization with grid and connection indicators](release/screenshots/torus.jpg) |
+## Play locally
 
-## What makes Wrap World different?
-
-- **Boundaries are routes.** Pair one set of edges to get a cylinder or both pairs to get a torus. Reverse an edge pairing on a Möbius strip and the crossing reverses the traveller’s local frame.
-- **The rules combine.** Portals can relay through several endpoints, gravity settles crates, and switches change which edges connect. Mirror puzzles send one command to two worlds that may move differently.
-- **Routes are verifiable.** Search includes relevant state such as position, orientation, keys, phase, and winding. Dedicated validators check campaign clears, patrol-safe routes, and mastery medal objectives.
-
-## Explore the universe
-
-| Mode | What you do |
-| --- | --- |
-| Campaign | Trace paths through ten chapters of increasingly unfamiliar geometry. |
-| Topology Explorer | Compare a flat board with a corresponding surface and inspect its seams. |
-| Advanced Mechanics Lab | Try five focused experiments in portals, gravity, switches, mirrored movement, and orientation. |
-| Puzzle Creator | Paint a board, configure mechanics, validate it in a worker, and share a WW1 code or link. |
-| Mochi’s Observatory | Restore constellations, inspect keepsakes, and customize Mochi’s room. |
-| Challenge Constellations | Play daily or weekly puzzles, earn medals in 15 mastery trials, and race personal ghosts on six time-trial courses. |
-
-## Technology and architecture
-
-Vanilla JavaScript ES modules, Canvas 2D, CSS, Web Audio, a Web Worker, and a service worker. The project has no npm dependencies. The build copies static files to `dist/`.
-
-The engine and simulator define movement and victory. Campaign, Creator, and challenge controllers build on these rules. Replay stores completed action traces and validates them by re-simulation. The topology viewer renders snapshots without affecting puzzle state. [Architecture diagram](release/portfolio/architecture.svg)
-
-## Getting started
-
-Use Node.js 22 or newer and npm.
+From the project directory, with **Node.js 22 or newer** and npm:
 
 ```sh
 npm start
 ```
 
-Open [the local game](http://localhost:8080/) or [the local showcase](http://localhost:8080/showcase/). To try the release build, run `npm run build` and open [the static preview](http://localhost:8080/dist/). Use an HTTP server so modules, workers, and share links resolve. The game artifact is `dist/`. The showcase and media are separate local deliverables.
+Open [localhost:8080](http://localhost:8080/) and choose **Play Adventure**. The optional quick guide teaches movement, seams, and predictions during play. You can skip it or replay it from Settings.
 
-### Controls
-
-| Input | Action |
+| Action | Controls |
 | --- | --- |
-| Arrow keys, WASD, on-screen pad, or board swipe | Move |
-| Z / R / H | Undo / restart / hint |
-| Mouse or touch | Select prediction tiles, paint in Creator, and drag or pinch the topology view |
-| Tab / Enter / Space / Escape | Navigate controls, activate a focused item, or dismiss a dialog |
+| Move | Arrow keys, WASD, on-screen arrows, or swipe on the board |
+| Undo, restart, hint | `Z`, `R`, `H` |
+| Predict a seam landing | Choose **Predict landing**, select a tile by pointer or arrow keys, and confirm before crossing |
+| Navigate controls | Tab to focus, Enter or Space to activate, Escape to dismiss dialogs |
 
-In prediction levels, choose and confirm a landing before attempting the crossing. Daily IDs follow UTC dates and weekly IDs follow ISO weeks. Resets appear in local time.
+## Explore Wrap World
 
-The campaign quick guide teaches movement, wrapping, and prediction during play. Skip it at any time, or replay it from Settings. Guide choices are stored separately from campaign progress.
+- **Campaign and Constellation Atlas** — reach the beacon across ten chapters. Browse connected chapter stars or switch to the compact level list.
+- **Topology Explorer and Mechanics Lab** — compare flat boards with cylinders, tori, and Möbius strips. Try five experiments covering portal chains, gravity, seam switches, mirrored movement, and orientation.
+- **Puzzle Creator** — paint tiles, configure seams and mechanics, validate a puzzle in a Web Worker, and share it by code or link.
+- **Mochi’s Observatory** — meet the storybook mouse, see constellations restored by your campaign clears, and collect keepsakes and accessories.
+- **Challenge Constellations** — play UTC daily puzzles and ISO-week trials, earn mastery medals, and compare replays or personal ghosts on six time-trial courses.
 
-## Testing and validation
+| Campaign | Topology viewer |
+| --- | --- |
+| ![Cylinder Shortcut with the mission above the board and movement controls beside it](release/phase-12/after-game.jpg) | ![The same board shown as a cylinder with its seam marked and camera tools grouped below](release/phase-12/after-topology.jpg) |
+
+## Under the hood
+
+Wrap World uses **native JavaScript modules, Canvas 2D, CSS, Web Audio, Web Workers, and a service worker**. It has no npm dependencies or backend.
+
+| System | Implementation |
+| --- | --- |
+| Movement and topology | [Engine](src/engine.js) and [simulator](src/simulation.js) resolve edge pairings, orientation, inventory, and goals. [Advanced rules](src/advanced.js) handle portals, gravity, switches, and mirrored boards. |
+| Verification | Breadth-first search treats position, orientation, and other relevant puzzle data as part of the state. The legacy validator also tracks patrol routes. Enemy Geometry and Anomaly Core use patrol-safe pars of **8** and **11**. |
+| Creator and replay | [Share codes](src/creator-share.js) validate version, size, schema, and checksum. [Challenge replays](src/challenge-records.js) re-simulate recorded actions before playback. Ghosts leave the current run untouched. |
+| Offline play | The [service worker](sw.js) caches the game and its feature modules as a scoped release. [Campaign saves](src/save.js), drafts, Observatory choices, and challenge records use separate browser storage keys. |
+
+[Architecture diagram](release/portfolio/architecture.svg) · [Case study](release/portfolio/case-study.md) · [Release QA notes](release/reports/qa.md)
+
+### Build and verify
 
 ```sh
 npm test
@@ -72,32 +64,22 @@ npm run validate:challenges
 git diff --check
 ```
 
-The legacy validator reports static distances alongside patrol-aware routes. Effective par is **8** for Enemy Geometry and **11** for Anomaly Core. A future qualifying clear can improve a score. Historical results receive no automatic upgrades. The challenge validator verifies distinct Bronze, Silver, and Gold routes across all 15 mastery trials.
+`npm run build` writes the static game to [`dist/`](dist/). With the local server running, open [localhost:8080/dist/](http://localhost:8080/dist/). The validators cover campaign routes, advanced demos, and all 45 mastery medal outcomes. See the [deployment guide](release/deployment/README.md) for HTTPS hosting and repository-subpath checks.
 
-## Project structure
+## Showcase
 
-```text
-src/       Rules, rendering, creator, viewer, challenges, and save modules
-css/       Game UI and local fonts
-test/      Engine, saves, replay, creator, offline, and UI regressions
-scripts/   Static server, build, and validators
-dist/      Static game build
-showcase/  Local portfolio page
-release/   Deployment instructions, captures, trailer, case study, and QA
-```
+With the local server running, open the [portfolio showcase](http://localhost:8080/showcase/) for the trailer, gallery, and engineering overview. The showcase and media live outside the game build.
 
-## Screenshots and demo
+[85-second trailer](release/trailer/wrap-world-trailer.mp4) · [Silent trailer](release/trailer/wrap-world-trailer-silent.mp4) · [Storyboard and transcript](release/trailer/README.md) · [Latest desktop and mobile screenshots](release/phase-12/README.md)
 
-[Screenshot collection](release/screenshots/README.md) · [Trailer storyboard and reproduction steps](release/trailer/README.md) · [Engineering case study](release/portfolio/case-study.md)
+## Saves, privacy, and limits
 
-## Storage, privacy, and limitations
-
-- Campaign progress, settings, creator drafts, Observatory choices, and challenge records live in separate browser storage keys. The game has no accounts, application analytics, or backend. Static hosts can have their own request logs.
-- A share code contains the puzzle configuration and any author-entered metadata. A shared link places that data in the URL fragment. Sharing can disclose that information to anyone who receives the link.
-- Offline play requires an initial successful visit over HTTPS or localhost. Close all game tabs to activate a waiting update. A different origin or browser profile starts with separate saves.
-- Local validation is bounded. A timed-out check reports an unknown result. Personal time-trial records are local and depend on the browser and device.
-- Browser review used Edge with emulated mobile viewports. Physical-device QA and a full screen-reader audit remain open.
+- Progress and preferences stay in the current browser profile and origin. The game has no accounts or application analytics. A static host may keep request logs.
+- Share links put the puzzle and any author-entered metadata in the URL fragment. Anyone who receives the link can read that information.
+- Offline play needs a successful first load over HTTPS or localhost. Close all game tabs to activate a waiting release.
+- Solver checks have time and state budgets. A timeout is reported as unknown. Speedrun records are local to the device and browser.
+- Mobile layouts were checked with Edge emulation. Physical-device performance and a full screen-reader audit remain open.
 
 ## Credits and licensing
 
-Wrap World is developed by Shreeya Kamath. Inter, Space Grotesk, and JetBrains Mono are bundled locally with their respective SIL Open Font License 1.1 notices in [the font directory](css/fonts/). The package metadata declares MIT. Confirm and include the project license text before public distribution.
+Developed by **Shreeya Kamath**. The [local font directory](css/fonts/) includes the SIL Open Font License notices for Inter, Space Grotesk, and JetBrains Mono. The package metadata declares MIT. A root license file has yet to be added.

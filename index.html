@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="css/observatory.css">
   <link rel="stylesheet" href="css/challenges.css">
   <link rel="stylesheet" href="css/release.css">
+  <link rel="stylesheet" href="css/atelier.css">
 </head>
 <body>
   <a class="skip-link" href="#homeTitle">Skip to main content</a>
@@ -54,12 +55,12 @@
         <button id="chooseBtn">Level map</button>
       </div>
       <nav class="home-destinations" aria-label="Explore Wrap World">
-        <button id="challengeLaunch">Challenge Constellations</button>
-        <button id="observatoryLaunch">Mochi’s Observatory</button>
+        <button id="challengeLaunch"><span aria-hidden="true">✦</span> Challenge Constellations</button>
+        <button id="observatoryLaunch"><span aria-hidden="true">☾</span> Mochi’s Observatory</button>
+        <button id="creatorLaunch"><span aria-hidden="true">◇</span> Puzzle Creator</button>
+        <button id="topologyExplorerLaunch"><span aria-hidden="true">◎</span> Topology Explorer</button>
         <details id="homeTools"><summary>Creative tools and field guide</summary>
           <div>
-            <button id="creatorLaunch" class="quiet">Create a World</button>
-            <button id="topologyExplorerLaunch" class="quiet">Topology Explorer</button>
             <button id="advancedLaunch" class="quiet">Advanced Mechanics Lab</button>
             <button id="howBtn" class="quiet">How to play</button>
             <button id="discoveriesBtn" class="quiet">Discoveries</button>
@@ -69,6 +70,7 @@
     </div>
     <div class="mini-world" aria-hidden="true">
       <div class="mini-sky"></div>
+      <svg class="mini-constellation" viewBox="0 0 500 500" fill="none"><path d="M36 306 100 212 70 130 158 86 228 111M318 375l65 20 58-60-31-52 36-91" /><g><circle cx="36" cy="306" r="3"/><circle cx="100" cy="212" r="4"/><circle cx="70" cy="130" r="3"/><circle cx="158" cy="86" r="5"/><circle cx="228" cy="111" r="3"/><circle cx="318" cy="375" r="3"/><circle cx="383" cy="395" r="5"/><circle cx="441" cy="335" r="3"/><circle cx="410" cy="283" r="4"/><circle cx="446" cy="192" r="3"/></g></svg>
       <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
       <div class="mini-board"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
       <div class="mini-traveller"><i></i><i></i></div>
@@ -87,8 +89,12 @@
   </main>
 
   <main id="mapScreen" class="map-screen" hidden>
-    <h1 tabindex="-1">World map</h1>
-    <div class="sky-controls"><div id="chapters"></div><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="resetSky">Reset view</button></div>
+    <h1 tabindex="-1">Constellation atlas</h1>
+    <div class="sky-controls">
+      <label>Chapter <select id="chapters"></select></label>
+      <button id="atlasMode" type="button" aria-pressed="false">List view</button>
+      <div id="atlasZoom" class="atlas-zoom"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="resetSky">Reset zoom</button></div>
+    </div>
     <div id="mapMagic" class="magic-lane"><button id="shootingStar" hidden aria-label="Catch shooting star">✦</button></div>
     <div id="skyViewport"><div id="worldMap" class="world-map"></div></div>
   </main>
@@ -185,19 +191,10 @@
       </aside>
     </aside>
 
-    <details class="utility-panel panel game-extras">
-        <summary>Field tools</summary>
-        <div class="rank-pill" title="Earn XP from mission bonuses">
-          <span class="rank-orb" id="rankOrb">I</span><span><small>Topology rank</small><strong id="rankName">Explorer</strong></span><b id="xpText">0 XP</b>
-        </div>
-        <div class="utility-actions"><button id="journalBtn">Journal</button><button id="forgeBtn">Forge</button><button id="eulerBtn">Euler Lab</button></div>
-    </details>
-
     <details class="learning-dock" aria-label="Learning tools">
-      <summary>Field notes <span>World rules and run details</span></summary>
+      <summary>Field notes and tools</summary>
       <div class="field-notes">
-        <button id="viewTopology" type="button">View in 3D</button>
-        <div class="status-card">
+        <details class="world-rules"><summary>World rules</summary>
           <div class="world-chip" id="worldChip"></div><p id="missionDetail"></p>
           <div class="metrics" aria-label="Additional game statistics">
             <span>Insight <b id="insight">0</b></span><span>Keys <b id="keys">0</b></span>
@@ -209,10 +206,18 @@
             <div class="charge-track"><span id="chargeBar"></span></div>
           </div>
           <div id="bonusTrack" class="bonus-track"></div><span id="streakText"></span>
-        </div>
+        </details>
+        <button id="viewTopology" type="button">View in 3D</button>
       <details class="concept-card" id="conceptPanel"><summary>Math lens</summary><h2 id="conceptTitle">Quotient space</h2><p id="conceptText"></p></details>
       <details class="evidence-card" id="evidencePanel"><summary>Experiment log</summary><div id="evidence"><p class="muted">Seam crossings will leave evidence here.</p></div></details>
       <div class="legend-card"><span><i class="key-dot"></i> key</span><span><i class="crystal-dot"></i> orientation crystal</span><span><i class="enemy-dot"></i> patrol</span><span><i class="ghost-dot"></i> solver ghost</span><span><i class="phase-dot"></i> phase switch</span></div>
+      <details class="game-extras">
+        <summary>Advanced tools</summary>
+        <div class="rank-pill" title="Earn XP from mission bonuses">
+          <span class="rank-orb" id="rankOrb">I</span><span><small>Topology rank</small><strong id="rankName">Explorer</strong></span><b id="xpText">0 XP</b>
+        </div>
+        <div class="utility-actions"><button id="journalBtn">Journal</button><button id="forgeBtn">Forge</button><button id="eulerBtn">Euler Lab</button></div>
+      </details>
       </div>
     </details>
     <p id="gameAnnouncements" class="sr-only" aria-live="polite"></p>
@@ -257,15 +262,14 @@
       <div class="star-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="stars" id="stars" role="img"></div>
       <div id="victoryMagic" class="magic-lane"></div>
-      <p class="eyebrow">World mapped</p>
       <h2 id="resultTitle"></h2>
       <p id="res" class="result-score"></p>
       <div class="victory-summary"><span>World <b id="victoryLevel">—</b></span><span>Rank <b id="victoryRank">—</b></span></div>
       <div class="victory-progress" aria-label="Campaign completion"><span id="victoryProgress"></span></div>
       <div id="rewards" class="rewards"></div>
       <p id="nextWorld"></p>
-      <aside class="math-result"><strong>Why this works</strong><p id="why"></p></aside>
-      <div class="button-row"><button id="next" class="primary">Next level</button><button id="again">Replay level</button><button id="resultLevels">Level select</button></div>
+      <div class="button-row"><button id="next" class="primary">Next level</button><button id="again">Replay</button><button id="resultLevels">Level map</button></div>
+      <details class="math-result"><summary>Why this works</summary><p id="why"></p></details>
     </div>
   </dialog>
 

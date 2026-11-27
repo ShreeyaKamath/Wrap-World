@@ -1,83 +1,103 @@
 # Wrap World
 
-Wrap World is a browser puzzle adventure about navigating spaces whose opposite edges are connected. Walking off one side of the board can return you from another side, reverse your orientation, or shift your landing position depending on the shape of the world.
+**Fold the edges. Rewrite the rules. Find your way home.**
 
-The game contains 24 levels across six chapters. Each puzzle introduces new ideas through movement, prediction, keys, patrols, winding paths, hidden surfaces, and changing seam rules. It is built with vanilla JavaScript, ES modules, CSS, and the Canvas API, with no third-party runtime dependencies.
+Wrap World is a browser puzzle adventure about spaces that connect in unexpected ways. Walk off an edge, appear somewhere else, and learn to use the shape of the world to reach the beacon. The campaign spans **48 puzzles across ten chapters**, with experimental mechanics, a puzzle editor, and optional challenges.
 
-## Running the game
+![Wrap World home screen with a floating puzzle board and Mochi](release/screenshots/home.jpg)
 
-You need a recent version of Node.js and npm.
+[Portfolio showcase](showcase/) · [Case study](release/portfolio/case-study.md) · [Trailer and transcript](release/trailer/README.md) · [Local setup](#getting-started) · [Release preparation](release/deployment/README.md)
 
-```bash
+## Gameplay preview
+
+| Crossing a boundary | Exploring a surface |
+| --- | --- |
+| ![Cylinder Shortcut campaign board](release/screenshots/puzzle.jpg) | ![Torus visualization with grid and connection indicators](release/screenshots/torus.jpg) |
+
+## What makes Wrap World different?
+
+- **Boundaries are routes.** Pair one set of edges to get a cylinder or both pairs to get a torus. Reverse an edge pairing on a Möbius strip and the crossing reverses the traveller’s local frame.
+- **The rules combine.** Portals can relay through several endpoints, gravity settles crates, and switches change which edges connect. Mirror puzzles send one command to two worlds that may move differently.
+- **Routes are verifiable.** Search includes relevant state such as position, orientation, keys, phase, and winding. Dedicated validators check campaign clears, patrol-safe routes, and mastery medal objectives.
+
+## Explore the universe
+
+| Mode | What you do |
+| --- | --- |
+| Campaign | Trace paths through ten chapters of increasingly unfamiliar geometry. |
+| Topology Explorer | Compare a flat board with a corresponding surface and inspect its seams. |
+| Advanced Mechanics Lab | Try five focused experiments in portals, gravity, switches, mirrored movement, and orientation. |
+| Puzzle Creator | Paint a board, configure mechanics, validate it in a worker, and share a WW1 code or link. |
+| Mochi’s Observatory | Restore constellations, inspect keepsakes, and customize Mochi’s room. |
+| Challenge Constellations | Play daily or weekly puzzles, earn medals in 15 mastery trials, and race personal ghosts on six time-trial courses. |
+
+## Technology and architecture
+
+Vanilla JavaScript ES modules, Canvas 2D, CSS, Web Audio, a Web Worker, and a service worker. The project has no npm dependencies. The build copies static files to `dist/`.
+
+The engine and simulator define movement and victory. Campaign, Creator, and challenge controllers build on these rules. Replay stores completed action traces and validates them by re-simulation. The topology viewer renders snapshots without affecting puzzle state. [Architecture diagram](release/portfolio/architecture.svg)
+
+## Getting started
+
+Use Node.js 22 or newer and npm.
+
+```sh
 npm start
 ```
 
-Open [http://localhost:8080](http://localhost:8080) in your browser. The game uses ES modules, so it should be opened through this local server rather than directly as a `file://` page.
+Open [the local game](http://localhost:8080/) or [the local showcase](http://localhost:8080/showcase/). To try the release build, run `npm run build` and open [the static preview](http://localhost:8080/dist/). Use an HTTP server so modules, workers, and share links resolve. The game artifact is `dist/`. The showcase and media are separate local deliverables.
 
-Run the automated checks with:
+### Controls
 
-```bash
+| Input | Action |
+| --- | --- |
+| Arrow keys, WASD, on-screen pad, or board swipe | Move |
+| Z / R / H | Undo / restart / hint |
+| Mouse or touch | Select prediction tiles, paint in Creator, and drag or pinch the topology view |
+| Tab / Enter / Space / Escape | Navigate controls, activate a focused item, or dismiss a dialog |
+
+In prediction levels, choose and confirm a landing before attempting the crossing. Daily IDs follow UTC dates and weekly IDs follow ISO weeks. Resets appear in local time.
+
+The campaign quick guide teaches movement, wrapping, and prediction during play. Skip it at any time, or replay it from Settings. Guide choices are stored separately from campaign progress.
+
+## Testing and validation
+
+```sh
 npm test
-```
-
-Create a deployable copy in `dist/` with:
-
-```bash
 npm run build
+npm run validate:legacy
+npm run validate:advanced
+npm run validate:campaign
+npm run validate:challenges
+git diff --check
 ```
 
-## The math and logic behind the game
-
-Wrap World turns ideas from **topology** into movement rules. Topology studies properties of spaces that remain meaningful when those spaces are stretched or bent without being torn.
-
-The puzzle board begins as a rectangle. Its boundary edges can then be identified, or “glued,” in different ways:
-
-- **Cylinder:** the left and right edges connect.
-- **Torus:** both pairs of opposite edges connect.
-- **Möbius strip:** one pair of edges connects with a flip, reversing orientation.
-- **Klein bottle:** one direction wraps normally while the other includes a twist.
-- **Projective plane:** opposite boundaries are identified with orientation-reversing rules.
-
-The movement engine applies these identifications whenever the player crosses a boundary. It tracks position, orientation, winding numbers, keys, changing seam states, and other level conditions. Patrols and solver ghosts follow the same topology rules as the player, so every challenge is governed by one consistent system.
-
-Some puzzles also use shortest-path logic. A breadth-first search explores valid game states to verify that levels are solvable and to calculate efficient routes. Because orientation, inventory, seam phases, and winding can change what moves are possible, these values form part of the search state rather than position alone.
-
-## Features
-
-- 24 topology puzzles across six chapters
-- Cylinder, torus, Möbius, Klein-bottle, projective-plane, and shifted-seam worlds
-- Predict-and-commit challenges for anticipating seam landings
-- Keys, locks, orientation crystals, artifacts, patrols, and phase-changing boundaries
-- Geodesic races against shortest-path ghosts
-- Hidden-surface investigations and an evidence log
-- Math Journal, Seam Forge, and Euler characteristic activities
-- Persistent progress, earned stars, XP, ranks, medals, and achievements
-- Animated canvas artwork, seam transitions, character reactions, and victory rewards
-- Keyboard, touch, swipe, and responsive desktop/mobile controls
-- Light and dark themes, reduced-motion support, sound controls, and accessible focus states
-- Installable PWA support with offline caching
+The legacy validator reports static distances alongside patrol-aware routes. Effective par is **8** for Enemy Geometry and **11** for Anomaly Core. A future qualifying clear can improve a score. Historical results receive no automatic upgrades. The challenge validator verifies distinct Bronze, Silver, and Gold routes across all 15 mastery trials.
 
 ## Project structure
 
 ```text
-Wrap-World/
-├── index.html              Main game interface and dialogs
-├── css/
-│   └── style.css           Responsive layout, themes, and UI animation
-├── src/
-│   ├── main.js             Game flow, controls, UI state, and persistence
-│   ├── engine.js           Movement rules, topology state, solver, and scoring
-│   ├── levels.js           Chapters and level definitions
-│   ├── render.js           Canvas rendering and board animation
-│   ├── labs.js             Math Journal, Seam Forge, and Euler Workshop
-│   └── audio.js            Procedural Web Audio effects
-├── test/                   Engine, level, design, audio, and UI regression tests
-├── scripts/
-│   ├── serve.mjs           Dependency-free local development server
-│   └── build.mjs           Production build script
-├── icons/                  Application icon assets
-├── manifest.webmanifest    PWA metadata
-├── sw.js                   Offline service worker
-├── package.json            Commands and project metadata
-└── dist/                   Generated deployable build
+src/       Rules, rendering, creator, viewer, challenges, and save modules
+css/       Game UI and local fonts
+test/      Engine, saves, replay, creator, offline, and UI regressions
+scripts/   Static server, build, and validators
+dist/      Static game build
+showcase/  Local portfolio page
+release/   Deployment instructions, captures, trailer, case study, and QA
 ```
+
+## Screenshots and demo
+
+[Screenshot collection](release/screenshots/README.md) · [Trailer storyboard and reproduction steps](release/trailer/README.md) · [Engineering case study](release/portfolio/case-study.md)
+
+## Storage, privacy, and limitations
+
+- Campaign progress, settings, creator drafts, Observatory choices, and challenge records live in separate browser storage keys. The game has no accounts, application analytics, or backend. Static hosts can have their own request logs.
+- A share code contains the puzzle configuration and any author-entered metadata. A shared link places that data in the URL fragment. Sharing can disclose that information to anyone who receives the link.
+- Offline play requires an initial successful visit over HTTPS or localhost. Close all game tabs to activate a waiting update. A different origin or browser profile starts with separate saves.
+- Local validation is bounded. A timed-out check reports an unknown result. Personal time-trial records are local and depend on the browser and device.
+- Browser review used Edge with emulated mobile viewports. Physical-device QA and a full screen-reader audit remain open.
+
+## Credits and licensing
+
+Wrap World is developed by Shreeya Kamath. Inter, Space Grotesk, and JetBrains Mono are bundled locally with their respective SIL Open Font License 1.1 notices in [the font directory](css/fonts/). The package metadata declares MIT. Confirm and include the project license text before public distribution.

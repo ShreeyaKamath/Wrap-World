@@ -4,7 +4,7 @@ const states = {
   IDLE: [0, 0], WALK: [0, 0], RUN: [0, 0], CLIMB: [0, 0], TURN: [1, 260],
   SNIFF: [1, 850], BLINK: [1, 420], SIT: [1, 1400], SLEEP: [0, 0],
   WAKE: [2, 540], CURIOUS: [2, 900], SURPRISED: [3, 600],
-  CONFUSED: [5, 1250], HAPPY: [5, 900], CELEBRATE: [4, 1550],
+  CONFUSED: [5, 1250], HAPPY: [5, 900], PETTED: [4, 1100], CELEBRATE: [4, 1550],
   PORTAL_ENTER: [6, 230], PORTAL_EXIT: [6, 470],
   JUMP: [3, 650], WAVE: [2, 880], PEEK: [1, 1050], SNEEZE: [1, 720], STRETCH: [2, 1040]
 };
@@ -175,7 +175,7 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
     taps = now - lastTap < 520 ? taps + 1 : 1;
     lastTap = now;
     if (taps >= 3) { taps = 0; discover("dance"); react("CELEBRATE"); }
-    else react("WAVE");
+    else react("PETTED");
   };
   tailButton.onclick = () => {
     if (screen === "observatory") { pet.dispatchEvent(new CustomEvent("room-pet", { bubbles: true, detail: "wave" })); return; }

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c1021">
+  <meta name="description" content="Gameplay, trailer, and engineering case study for Wrap World, a topology puzzle adventure.">
+  <title>Wrap World · The topology adventure</title>
+  <link rel="icon" href="../icons/icon.svg">
+  <link rel="stylesheet" href="showcase.css">
+  <script src="showcase.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="top"><a class="wordmark" href="#main"><img alt="" src="../icons/icon.svg" width="32" height="32"> Wrap World</a>
+    <nav aria-label="Showcase"><a href="#trailer">Trailer</a><a href="#gallery">Gallery</a><a href="#engineering">Engineering</a></nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy"><p class="label">A browser puzzle adventure</p><h1 id="title">Wrap<br>World<span>.</span></h1>
+        <p class="hook">Fold the edges. Rewrite the rules. Find your way home.</p>
+        <p>Trace a path across 48 handcrafted worlds where crossing an edge can turn the board inside out.</p>
+        <div class="actions"><a class="button primary" href="../dist/">Play local build</a><a class="hero-trailer" href="#trailer">Watch the trailer</a></div>
+      </div>
+      <figure class="hero-shot">
+        <div class="hero-preview">
+          <img src="../release/screenshots/puzzle.jpg" alt="Cylinder Shortcut showing the traveller, beacon, and matching side seams" width="1920" height="1080">
+          <video muted loop playsinline preload="none" data-clip="seam-loop.mp4" aria-hidden="true"></video>
+        </div>
+        <figcaption><span>From board to cylinder</span><button class="hero-motion" type="button" hidden>Play preview</button></figcaption>
+      </figure>
+    </section>
+    <section class="section watch" id="trailer">
+      <div class="heading"><p class="label">Gameplay trailer</p><h2>The edge is only the beginning.</h2></div>
+      <video controls playsinline preload="none" poster="../release/screenshots/campaign.jpg" aria-label="Wrap World gameplay trailer">
+        <source src="../release/trailer/wrap-world-trailer.mp4" type="video/mp4">
+      </video>
+      <p class="media-status" role="status" hidden>The trailer file is unavailable in this copy. The capture notes and scene transcript are available below.</p>
+      <details class="transcript"><summary>Read the scene transcript</summary>
+        <ol>
+          <li>0–8 seconds. A star map emerges. “What if the edge wasn’t the end?”</li>
+          <li>8–18 seconds. The traveller crosses a cylinder seam. The topology view folds the board. “Every edge hides another path.”</li>
+          <li>18–30 seconds. Cylinder, torus, and Möbius views show different connections. “Fold space. Change perspective.”</li>
+          <li>30–43 seconds. Portal relays, a gravity plate, seam switches, parallel mirror boards, and a reversed-frame gate. “One world. Endless possibilities.”</li>
+          <li>43–55 seconds. An editor builds, validates, plays, and shares a puzzle. “Create. Solve. Share.”</li>
+          <li>55–65 seconds. Mochi visits a telescope and curls up to sleep. “And find a little magic along the way.”</li>
+          <li>65–75 seconds. A daily route, mastery medal, and speedrun replay. “The universe is your puzzle.”</li>
+          <li>75–85 seconds. “Wrap World. Fold the edges. Rewrite the rules. Play in your browser.”</li>
+        </ol>
+        <p>The trailer uses a synthesized instrumental score and has no dialogue.</p>
+      </details>
+    </section>
+    <section class="section" id="gallery">
+      <div class="heading"><p class="label">Captured in Edge</p><h2>Follow the seams.</h2></div>
+      <div class="gallery">
+        <a href="../release/screenshots/campaign.jpg"><img loading="lazy" width="1920" height="1080" src="../release/screenshots/campaign.jpg" alt="Campaign map with connected level stars"><span>Campaign constellation</span></a>
+        <a href="../release/screenshots/torus.jpg"><img loading="lazy" width="1920" height="1080" src="../release/screenshots/torus.jpg" alt="Topology Explorer showing a torus and its seam markers"><span>Torus in the Explorer</span></a>
+        <a href="../release/screenshots/mobius.jpg"><img loading="lazy" width="1920" height="1080" src="../release/screenshots/mobius.jpg" alt="Möbius visualization showing a twisted surface"><span>Möbius strip</span></a>
+        <a href="../release/screenshots/advanced.jpg"><img loading="lazy" width="1920" height="1080" src="../release/screenshots/advanced.jpg" alt="Advanced Mechanics Lab displaying the Portal Relay experiment"><span>Portal Relay</span></a>
+        <a href="../release/screenshots/creator.jpg"><img loading="lazy" width="1920" height="1080" src="../release/screenshots/creator.jpg" alt="Puzzle Creator with a custom board and validation controls"><span>World workshop</span></a>
+        <a href="../release/screenshots/observatory.jpg"><img loading="lazy" width="1920" height="1080" src="../release/screenshots/observatory.jpg" alt="Mochi in an illustrated observatory with a telescope and round window"><span>Mochi’s Observatory</span></a>
+        <a href="../release/screenshots/challenges.jpg"><img loading="lazy" width="1920" height="1080" src="../release/screenshots/challenges.jpg" alt="Challenge Constellations hub with six destinations"><span>Challenge Constellations</span></a>
+        <a href="../release/screenshots/mastery.jpg"><img loading="lazy" width="1920" height="1080" src="../release/screenshots/mastery.jpg" alt="Gold medal result from a completed Portal Mastery trial"><span>Mastery Gold</span></a>
+      </div>
+    </section>
+    <section class="section engineering" id="engineering">
+      <div class="heading"><p class="label">Engineering case study</p><h2>One set of rules, many ways to play.</h2></div>
+      <div class="case">
+        <div><h3>The idea</h3><p>The boundary is part of the puzzle. Pair opposite edges to make a cylinder or pair both axes for a torus. Twist one pairing on a Möbius strip and a crossing reverses your orientation.</p>
+          <h3>The challenge</h3><p>A tile alone cannot describe a move. The rules also track orientation, portal chains, crate positions, seam phases, and simultaneous goals in mirrored worlds.</p>
+          <h3>The solution</h3><p>Deterministic simulation drives play, solver checks, and replay. The Creator’s background worker validates custom puzzles, while versioned local records and a scoped offline cache keep progress and release assets separate.</p>
+          <a class="quiet" href="../release/portfolio/case-study.md">Read the full case study</a>
+        </div>
+        <figure><img loading="lazy" src="../release/portfolio/architecture.svg" width="900" height="490" alt="Inputs reach the UI, simulation, and game state. Creator, challenges, solver, replay, persistence, and the viewer connect to those layers."></figure>
+      </div>
+    </section>
+  </main>
+  <footer class="top"><span>Wrap World · Shreeya Kamath</span><a href="../README.md">Project README</a><a href="https://github.com/ShreeyaKamath/Wrap-World">GitHub repository</a><span class="quiet">Public play link pending approval</span></footer>
+  <dialog class="lightbox" aria-labelledby="gallery-caption">
+    <div><p id="gallery-caption"></p><button type="button">Close image</button></div>
+    <img alt="">
+  </dialog>
+</body>
+</html>

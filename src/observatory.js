@@ -301,7 +301,7 @@ export function initObservatory(root, { save, home, roomAction, setRoomAudio, ca
     }
     if (action === "pet" || action === "wave") {
       const hat = state().accessory === "hat" && unlocked("hat") && action === "wave";
-      react(undefined, hat ? "CELEBRATE" : action === "wave" ? "WAVE" : "HAPPY",
+      react(undefined, hat ? "CELEBRATE" : action === "wave" ? "WAVE" : "PETTED",
         action === "wave" ? "Mochi waves back." : "Mochi leans into your hand.");
       if (hat) discover("hat");
       return;

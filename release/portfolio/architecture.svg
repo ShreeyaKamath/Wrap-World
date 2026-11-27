@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 490" role="img" aria-labelledby="title desc">
+  <title id="title">Wrap World architecture</title>
+  <desc id="desc">Input reaches UI controllers, which apply deterministic simulation to game state. The solver explores the same rules. Creator compiles drafts into playable boards, challenges use verified boards, and replay re-applies actions. The topology viewer reads state snapshots. Controllers save progress in separate local keys.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#92dcd6"/></marker>
+  </defs>
+  <rect width="900" height="490" rx="30" fill="#11192d"/>
+  <g stroke="#92dcd6" stroke-opacity=".8" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M450 73v37"/><path d="M450 166v55"/><path d="M450 282v50"/>
+    <path d="M234 136h92"/><path d="M666 136h-91"/><path d="M234 250h92"/><path d="M666 250h-91"/>
+    <path d="M575 364h91"/><path d="M326 365H232"/><path d="M348 166 213 333"/>
+  </g>
+  <g fill="#192742" stroke="#536a8a" stroke-width="1.5">
+    <rect x="326" y="22" width="249" height="51" rx="14"/><rect x="326" y="110" width="249" height="56" rx="14"/>
+    <rect x="326" y="221" width="249" height="61" rx="14" stroke="#91ded5"/><rect x="326" y="332" width="249" height="64" rx="14"/>
+    <rect x="36" y="108" width="198" height="56" rx="14"/><rect x="666" y="108" width="198" height="56" rx="14"/>
+    <rect x="36" y="222" width="198" height="56" rx="14"/><rect x="666" y="222" width="198" height="56" rx="14"/>
+    <rect x="36" y="333" width="198" height="65" rx="14"/><rect x="666" y="333" width="198" height="65" rx="14"/>
+  </g>
+  <g fill="#f4f7ff" font-family="sans-serif" font-size="19" font-weight="700" text-anchor="middle">
+    <text x="451" y="55">Keyboard · touch · mouse</text><text x="451" y="145">UI controllers</text>
+    <text x="451" y="248">Deterministic simulation</text><text x="451" y="363">Game state</text>
+    <text x="135" y="143">Puzzle Creator</text><text x="765" y="143">Challenges</text>
+    <text x="135" y="256">Solvers</text><text x="765" y="256">Replay</text>
+    <text x="135" y="362">Local persistence</text><text x="765" y="362">Topology viewer</text>
+  </g>
+  <g fill="#b4c4df" font-family="sans-serif" font-size="15" text-anchor="middle">
+    <text x="451" y="270">seams · mechanics · victory</text><text x="451" y="384">position · frame · objectives</text>
+    <text x="135" y="384">separate versioned keys</text><text x="765" y="384">read-only snapshots</text>
+    <text x="450" y="455">The service worker caches static modules and assets independently of player records.</text>
+  </g>
+</svg>

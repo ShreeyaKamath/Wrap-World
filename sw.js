@@ -1,4 +1,36 @@
-const V = "wrapworld-v13", FILES = ["./", "index.html", "css/style.css", "css/adventure.css", "css/magic.css", "src/main.js", "src/engine.js", "src/levels.js", "src/render.js", "src/audio.js", "src/labs.js", "src/magic.js", "src/sky.js", "icons/icon.svg", "manifest.webmanifest"];
-self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
-self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x))))));
-self.addEventListener("fetch", e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
+const scope = self.registration.scope;
+const prefix = `wrapworld:${scope}:`;
+const version = `${prefix}30`;
+const files = [
+  "index.html", "manifest.webmanifest", "icons/icon.svg",
+  ...["style", "adventure", "magic", "polish", "identity", "cinematic", "advanced", "topology",
+    "creator", "observatory", "challenges", "release"].map(name => `css/${name}.css`),
+  ...["inter", "jetbrains-mono", "space-grotesk"].map(name => `css/fonts/${name}.woff2`),
+  ...["main", "dialogs", "engine", "levels", "expansion", "campaign", "save", "simulation", "advanced", "advanced-ui",
+    "render", "audio", "labs", "magic", "mochi", "sky", "challenges", "challenge-catalog", "challenge-records",
+    "surfaces", "topology-state", "topology-draw", "topology-viewer", "creator-model", "creator-schema", "creator-ui",
+    "creator-validation", "creator-worker", "creator-store", "creator-share", "observatory", "observatory-state",
+    "observatory-art"].map(name => `src/${name}.js`)
+];
+const assets = new Set(files.map(path => new URL(path, scope).href));
+const entry = new URL("index.html", scope).href;
+
+self.addEventListener("install", event => {
+  // Stage a complete release before activation. Existing tabs keep their previous modules.
+  event.waitUntil(caches.open(version).then(cache => cache.addAll(
+    [...assets].map(url => new Request(url, { cache: "reload" }))
+  )));
+});
+self.addEventListener("activate", event => {
+  event.waitUntil(caches.keys().then(names => Promise.all(names
+    .filter(name => name.startsWith(prefix) && name !== version).map(name => caches.delete(name)))));
+});
+self.addEventListener("fetch", event => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  const entryRequest = request.mode === "navigate" && (url.pathname === new URL(scope).pathname || url.pathname === new URL(entry).pathname);
+  const target = entryRequest ? entry : request.url;
+  if (!assets.has(target) || url.origin !== self.location.origin) return;
+  event.respondWith(caches.open(version).then(async cache => (await cache.match(target)) || fetch(request)));
+});

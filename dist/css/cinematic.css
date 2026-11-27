@@ -1,0 +1,117 @@
+.game-layout { --rim: clamp(67px, 5vw, 78px); --foot: 65px; }
+.world-platform::after {
+  content: "";
+  position: absolute;
+  inset: auto max(calc(var(--rim) + 2%), 9%) 26px;
+  height: 12px;
+  border-radius: 45% 55% 50% 50%;
+  pointer-events: none;
+  background: linear-gradient(180deg, #516687, #283858 30%, #111a34);
+  box-shadow: inset 0 1px #d2c8fb4c, 0 5px 11px #050815aa;
+}
+#gameMagic { z-index: 2; }
+.mochi { width: 108px; height: 75px; }
+#gameMagic .mochi { width: 62px; height: 47px; --hop: -8px; }
+#victoryMagic { width: 150px; min-height: 79px; }
+#victoryMagic .mochi { width: 112px; height: 78px; left: 0; }
+.mochi svg { transform-origin: 50% 80%; }
+.mochi .mochi-rig, .mochi .mochi-body, .mochi .mochi-head, .mochi .mochi-foot, .mochi .mochi-ear, .mochi .mochi-tail { transform-box: fill-box; }
+.mochi .mochi-rig { transform-origin: 50% 85%; }
+.mochi .mochi-tail, .mochi .mochi-ear { transform-origin: 85% 85%; }
+.mochi .mochi-whiskers { transform-origin: 0 50%; }
+.mochi .mochi-expression { position: absolute; color: #fef0ae; font: 700 .85rem/1 var(--font-display); top: 4px; left: 68%; pointer-events: none; text-shadow: 0 0 7px #c89ff4; }
+.mochi[data-pose="IDLE"] .mochi-rig { animation: mochi-breathe 3.4s ease-in-out infinite; }
+.mochi:is([data-pose="IDLE"],[data-pose="SIT"]) .mochi-ear.near { animation: ear-twitch 4.4s ease-in-out infinite; }
+.mochi:is([data-pose="IDLE"],[data-pose="SIT"]) .mochi-eyes { animation: blink-natural 5.1s ease-in-out infinite; }
+.mochi:is([data-pose="IDLE"],[data-pose="SIT"]) .mochi-tail { animation: tail-wiggle 1.8s ease-in-out infinite alternate; }
+.mochi:is([data-pose="WALK"],[data-pose="RUN"],[data-pose="CLIMB"]) { --stride: .32s; }
+.mochi[data-pose="RUN"] { --stride: .16s; }
+.mochi[data-pose="CLIMB"] { --stride: .26s; }
+.mochi:is([data-pose="WALK"],[data-pose="RUN"],[data-pose="CLIMB"]) .mochi-foot { animation: paw-step var(--stride) ease-in-out infinite alternate; }
+.mochi:is([data-pose="WALK"],[data-pose="RUN"],[data-pose="CLIMB"]) :is(.mochi-foot.rear,.mochi-foot.front) { animation-delay: calc(var(--stride) * -1); }
+.mochi:is([data-pose="WALK"],[data-pose="RUN"],[data-pose="CLIMB"]) .mochi-head { animation: head-bob var(--stride) ease-in-out infinite alternate; }
+.mochi[data-pose="RUN"] .mochi-rig { transform: skewX(-8deg) scale(1.07,.94); }
+.mochi[data-pose="RUN"] .mochi-expression { left: 13%; top: 69%; animation: dust-off .35s ease-out infinite; }
+.mochi[data-pose="CLIMB"] .mochi-rig { transform: rotate(-24deg) scale(.9); }
+.mochi[data-pose="CLIMB"] .mochi-tail { animation: tail-wiggle .5s ease-in-out infinite alternate; }
+.mochi:is([data-pose="SNIFF"],[data-pose="SNEEZE"]) .mochi-whiskers { animation: whisker-sweep .15s 4 alternate; }
+.mochi[data-pose="PEEK"] .mochi-head { animation: mochi-peek 1.05s ease-in-out both; }
+.mochi[data-pose="WAVE"] .mochi-foot.front { animation: mochi-wave .42s ease-in-out 2; transform-origin: left center; }
+.mochi[data-pose="SIT"] .mochi-rig { transform: scale(.92,1.05); }
+.mochi[data-pose="SLEEP"] .mochi-rig { animation: mochi-curl 2.8s ease-in-out infinite alternate; }
+.mochi[data-pose="SLEEP"] .mochi-expression { animation: float-expression 2.4s ease-in-out infinite; }
+.mochi[data-pose="SURPRISED"] .mochi-eyes { scale: 1 1.18; }
+.mochi[data-pose="SURPRISED"] .mochi-ear { rotate: -10deg; }
+.mochi[data-pose="CONFUSED"] .mochi-foot.front { animation: mochi-scratch .32s ease-in-out 3 alternate; }
+.mochi[data-pose="HAPPY"] .mochi-tail { animation: tail-wiggle .25s 3 alternate; }
+.mochi:is([data-pose="JUMP"],[data-pose="HAPPY"],[data-pose="CELEBRATE"],[data-pose="SURPRISED"]) svg { animation: none; }
+.mochi:is([data-pose="JUMP"],[data-pose="HAPPY"],[data-pose="SURPRISED"]) .mochi-rig { animation: mochi-leap .66s ease both; }
+.mochi[data-pose="SURPRISED"] { --backstep: -5px; }
+.mochi[data-pose="CELEBRATE"] .mochi-rig { animation: mochi-turn-leap .75s ease-in-out 2; }
+.mochi[data-pose="CELEBRATE"][data-accessory="hat"] .mochi-rig { animation: mochi-turn-leap .52s ease-in-out 3; }
+.mochi[data-pose="CELEBRATE"] .mochi-expression { animation: float-expression .8s ease-in-out 2; }
+@keyframes mochi-breathe { 50% { transform: scale(1.025,.96); } }
+@keyframes ear-twitch { 6%, 14% { transform: rotate(-8deg); } 10%, 18% { transform: rotate(5deg); } }
+@keyframes blink-natural { 5%, 10% { transform: scaleY(.12); } 0%, 7%, 13%, 100% { transform: scaleY(1); } }
+@keyframes paw-step { to { transform: translate(5px,-2px) rotate(10deg); } }
+@keyframes head-bob { to { transform: translateY(-1.6px); } }
+@keyframes dust-off { to { opacity: 0; transform: translateX(-7px) scale(1.2); } }
+@keyframes whisker-sweep { to { transform: rotate(14deg); } }
+@keyframes mochi-peek { 38%,65% { transform: rotate(-10deg) translate(1px,-4px); } }
+@keyframes mochi-wave { 45%,65% { transform: translate(3px,-19px) rotate(-28deg); } }
+@keyframes mochi-scratch { to { transform: translate(-12px,-15px) rotate(20deg); } }
+@keyframes mochi-curl { from { transform: scale(.83,.77) translateY(3px); } to { transform: scale(.86,.81) translateY(2px); } }
+@keyframes float-expression { 0%,100% { opacity: 0; } 44% { opacity: 1; } 100% { transform: translateY(-8px); } }
+@keyframes mochi-leap {
+  18% { transform: scale(1.08,.83); }
+  46% { transform: translate(var(--backstep,0),var(--hop,-12px)) scale(.94,1.10); }
+  76% { transform: scale(1.13,.84); }
+  100% { transform: none; }
+}
+@keyframes mochi-turn-leap {
+  18% { transform: scale(1.13,.83); }
+  48% { transform: translateY(var(--hop,-13px)) scaleX(-.2); }
+  63% { transform: translateY(-4px) scaleX(-1); }
+  100% { transform: none; }
+}
+.boss-scene {
+  position: absolute;
+  inset: 0 var(--rim) var(--foot);
+  z-index: 8;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: .7rem;
+  text-align: center;
+  border-radius: 22px;
+  background: radial-gradient(ellipse, #20264ceb, #10162bec);
+}
+.boss-scene[data-scene="clear"] { background: radial-gradient(ellipse, #221d4ae6, #10162b6e); }
+.boss-scene > svg { width: clamp(115px, 26vw, 260px); overflow: visible; color: #eac68e; }
+.boss-scene path { fill: none; stroke: #c8adff; stroke-dasharray: 1; animation: trace-boss .8s ease both; }
+.boss-scene circle { fill: currentColor; filter: drop-shadow(0 0 4px #f7cb82); animation: constellation-light .55s ease both; }
+.boss-scene > p { color: #e0cefc; font-size: .84rem; margin: .15rem 0; }
+.boss-scene h2 { margin: .15rem 0 .8rem; font: 700 clamp(1.38rem,4vw,2.6rem)/1.03 var(--font-display); }
+.boss-scene button { min-height: 44px; background: #283756; border-color: #665d8b; }
+@keyframes trace-boss { from { stroke-dashoffset: 1; opacity: 0; } to { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes constellation-light { from { opacity: .07; } to { opacity: 1; } }
+[data-boss-world="true"] .stage-frame { border-color: #8469ad; box-shadow: 0 16px 30px #070a1ee6, 0 0 30px #b18ffb36; }
+[data-boss-world="true"] .world-atmosphere { background: radial-gradient(ellipse at 40% 45%, #30214e, #11162a 76%); }
+.result-dialog.clear .result-card, .result-dialog.par .result-card { border-color: #c898625c; }
+.result-dialog.perfect .result-card { border-color: #f4ca7eab; box-shadow: 0 16px 64px #d4a75240; }
+.result-dialog.boss .result-card { border-color: #aa92f0ba; box-shadow: 0 16px 76px #9270e850; }
+.result-dialog .result-card { max-height: 89svh; overflow: auto; }
+.result-dialog .button-row { justify-content: center; }
+body[data-ambient="false"] .mochi[data-pose="IDLE"] * { animation: none; }
+body:has(dialog[open]) #gameMagic .mochi * { animation-play-state: paused; }
+body[data-page-paused] :is(.mochi *, .boss-scene *),
+body[data-page-paused] .world-atmosphere::before,
+body[data-page-paused] .world-atmosphere::after { animation-play-state: paused !important; }
+@media (max-width: 900px) {
+  .game-layout { --rim: 0px; --foot: 57px; }
+  #gameMagic .mochi { width: 52px; height: 39px; }
+  .world-platform::after { bottom: 18px; }
+}
+@media (max-width: 600px) {
+  .world-platform .stage-frame { height: clamp(190px, 30svh, 390px); }
+}

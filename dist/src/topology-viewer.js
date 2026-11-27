@@ -9,7 +9,7 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const defaults = () => ({ yaw: .68, pitch: -.57, zoom: .98 });
 const reduced = () => document.body.dataset.calm === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function mountTopology(host, snapshot, { onClose, compareTarget, onFold } = {}) {
+export function mountTopology(host, snapshot, { onClose, onFold } = {}) {
   const abort = new AbortController(), { signal } = abort;
   host.hidden = false;
   host.classList.add("topology-viewer");
@@ -17,19 +17,25 @@ export function mountTopology(host, snapshot, { onClose, compareTarget, onFold }
     <button data-act="close">Close</button></div>
     <p class="topology-description"></p>
     <div class="topology-canvases"></div>
-    <div class="topology-tools">
-      <button data-act="left" aria-label="Orbit left">Rotate left</button><button data-act="right" aria-label="Orbit right">Rotate right</button>
-      <button data-act="in" aria-label="Zoom in">Zoom +</button><button data-act="out" aria-label="Zoom out">Zoom −</button><button data-act="reset">Reset camera</button>
-      <button data-act="fold">Fold world</button><button data-act="skip" hidden>Finish fold</button>
-      <label><input type="checkbox" data-check="grid" checked> Grid</label>
-      <label><input type="checkbox" data-check="seams" checked> Seams</label>
-      <label><input type="checkbox" data-check="orientation" checked> Orientation</label>
-      <label><input type="checkbox" data-check="compare"> Compare 2D / 3D</label>
-    </div>
-    <div class="topology-inspect">
-      <button data-act="x" hidden>Inspect left / right</button><button data-act="y" hidden>Inspect top / bottom</button>
-      <label class="topology-connections" hidden>Connection <select aria-label="Inspect a graph connection"></select></label>
-      <p class="topology-seam-note" aria-live="polite"></p>
+    <div class="surface-toolbar">
+      <div class="topology-tools" role="group" aria-label="Surface">
+        <button data-act="fold" title="Show the geometric fold or unfold">Fold world</button><button data-act="skip" hidden>Finish fold</button>
+        <label><input type="checkbox" data-check="compare"> Compare 2D / 3D</label>
+      </div>
+      <details><summary>Camera</summary><div class="topology-tools">
+        <button data-act="left" aria-label="Rotate left" title="Rotate left">↶ Left</button><button data-act="right" aria-label="Rotate right" title="Rotate right">↷ Right</button>
+        <button data-act="in" aria-label="Zoom in" title="Zoom in">Zoom +</button><button data-act="out" aria-label="Zoom out" title="Zoom out">Zoom −</button>
+        <button data-act="reset" title="Restore the starting camera">Reset camera</button></div></details>
+      <details><summary>Overlays</summary><div class="topology-tools">
+        <label><input type="checkbox" data-check="grid" checked> Grid</label>
+        <label><input type="checkbox" data-check="seams" checked> Seams</label>
+        <label><input type="checkbox" data-check="orientation" checked> Orientation</label>
+      </div></details>
+      <details><summary>Connections</summary><div class="topology-inspect">
+        <button data-act="x" hidden>Inspect left / right</button><button data-act="y" hidden>Inspect top / bottom</button>
+        <label class="topology-connections" hidden>Connection <select aria-label="Inspect a graph connection"></select></label>
+        <p class="topology-seam-note" aria-live="polite"></p>
+      </div></details>
     </div>
     <p class="topology-state" aria-live="polite"></p>`;
   const query = selector => host.querySelector(selector);
@@ -168,7 +174,7 @@ export function mountTopology(host, snapshot, { onClose, compareTarget, onFold }
     });
     while (canvases.length < boardList.length) addCanvas(canvases.length);
     while (canvases.length > boardList.length) {
-      const unused = canvases.pop(); observer.unobserve(unused.canvas); unused.figure.remove();
+      const unused = canvases.pop(); observer.unobserve?.(unused.canvas); unused.figure.remove();
     }
     const restricted = boardList.some(board => board.spec.restricted);
     query(".topology-heading h2").textContent = data.title;
@@ -179,6 +185,7 @@ export function mountTopology(host, snapshot, { onClose, compareTarget, onFold }
     boardList.forEach((board, i) => {
       canvases[i].caption.textContent = boardList.length > 1 ? `World ${i + 1} · ${SURFACE_INFO[board.spec.kind][0]}` : SURFACE_INFO[board.spec.kind][0];
     });
+    syncComparison();
     const stateText = boardList.map((board, i) => `World ${i + 1}: column ${board.pos.x + 1}, row ${board.pos.y + 1} · ${board.orientation < 0 ? "reversed" : "original"} frame${board.facing ? ` · Facing ${board.facing}` : ""}${board.gravity ? ` · Gravity ${board.gravity}, crates follow discrete rules` : ""}${board.goalOrientation ? ` · Goal requires ${board.goalOrientation < 0 ? "reversed" : "original"} frame` : ""}`).join(" / ");
     if (query(".topology-state").textContent !== stateText) query(".topology-state").textContent = stateText;
     const canFold = boardList.some(board => ["cylinder", "torus", "mobius"].includes(board.spec.kind));
@@ -222,21 +229,20 @@ export function mountTopology(host, snapshot, { onClose, compareTarget, onFold }
     const [board, id] = event.target.value.split("|");
     inspect(undefined, event.target.selectedOptions[0].textContent, { board: Number(board), id });
   });
-  listen(query('[data-check="compare"]'), "change", event => {
-    if (compareTarget) compareTarget.classList.toggle("topology-compare", event.target.checked);
-    else canvases.forEach(view => {
-      if (event.target.checked) {
+  function syncComparison() {
+    const enabled = query('[data-check="compare"]').checked;
+    for (const view of canvases) {
+      if (enabled && !view.compare) {
         view.compare = document.createElement("canvas"); view.compare.className = "topology-flat";
         view.compare.setAttribute("aria-label", "Flat comparison"); view.figure.append(view.compare);
-      } else { view.compare?.remove(); view.compare = undefined; }
-    });
-    invalidate();
-  });
+      } else if (!enabled && view.compare) { view.compare.remove(); view.compare = undefined; }
+    }
+  }
+  listen(query('[data-check="compare"]'), "change", () => { syncComparison(); invalidate(); });
   listen(document, "visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else invalidate(); });
   function close() {
     if (signal.aborted) return;
     abort.abort(); observer.disconnect(); cancelAnimationFrame(raf);
-    compareTarget?.classList.remove("topology-compare");
     host.replaceChildren(); host.hidden = true;
     onClose?.();
   }

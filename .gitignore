@@ -1,0 +1,6 @@
+node_modules/
+.env
+.env.*
+*.log
+release/trailer/*.mp4
+release/trailer/frames/

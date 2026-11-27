@@ -20,7 +20,7 @@ export function drawLinks(levels, stars, circuit) {
   return links;
 }
 
-export function setupSky(chapters, calm) {
+export function setupSky(chapters) {
   const get = id => document.getElementById(id);
   const viewport = get("skyViewport");
   let zoom = 1, drag = null, suppressClick = false;
@@ -69,15 +69,36 @@ export function setupSky(chapters, calm) {
     event.preventDefault();
     event.stopPropagation();
   }, true);
-  for (const chapter of chapters) {
-    const button = document.createElement("button");
-    button.textContent = chapter.name;
-    button.onclick = () => {
-      const region = viewport.querySelector(`[data-chapter="${chapter.id}"]`);
-      region?.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "nearest", inline: "nearest" });
-      region?.querySelector("button")?.focus({ preventScroll: true });
-    };
-    get("chapters").append(button);
+  const chaptersSelect = get("chapters"), mode = get("atlasMode");
+  let selectedManually = false;
+  chaptersSelect.replaceChildren(...chapters.map(chapter => new Option(`${chapter.id} · ${chapter.name}`, chapter.id)));
+  function update() {
+    const list = mode.getAttribute("aria-pressed") === "true";
+    get("worldMap").classList.toggle("atlas-list", list);
+    for (const region of viewport.querySelectorAll("[data-chapter]")) {
+      region.hidden = !list && region.dataset.chapter !== chaptersSelect.value;
+    }
   }
+  chaptersSelect.onchange = () => {
+    selectedManually = true;
+    if (mode.getAttribute("aria-pressed") === "true") {
+      viewport.querySelector(`[data-chapter="${chaptersSelect.value}"]`)?.scrollIntoView({ block: "nearest" });
+    }
+    update();
+  };
+  mode.onclick = () => {
+    const list = mode.getAttribute("aria-pressed") !== "true";
+    mode.setAttribute("aria-pressed", String(list));
+    get("atlasZoom").hidden = list;
+    changeZoom(1);
+    update();
+  };
   changeZoom(1);
+  return () => {
+    if (!selectedManually) {
+      const current = viewport.querySelector('[aria-current="step"]')?.closest("[data-chapter]");
+      if (current) chaptersSelect.value = current.dataset.chapter;
+    }
+    update();
+  };
 }

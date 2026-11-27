@@ -31,12 +31,6 @@
 #topologyExplorerContent > .topology-tools p { width: 100%; margin: .35rem 0; color: #c6def2; }
 #advancedViewTopology { margin: .55rem 0; }
 #viewTopology { align-self: start; }
-@media (min-width: 1180px) {
-  .board-column.topology-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .board-column.topology-compare .world-platform { padding-inline: 0; }
-  .board-column.topology-compare .world-platform .stage-frame { min-height: 300px; height: 51vh; }
-  .board-column.topology-compare #gameMagic { display: none; }
-}
 @media (max-width: 520px) {
   #topologyExplorer { width: calc(100% - .5rem); max-height: 98svh; }
   .topology-tools button, .topology-tools label { min-height: 44px; }

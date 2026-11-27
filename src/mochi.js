@@ -1,28 +1,34 @@
 export const mascot = `<svg viewBox="0 0 120 90" aria-hidden="true">
   <defs>
-    <radialGradient id="mochi-coat" cx=".65" cy=".28" r=".81"><stop stop-color="#fffdf5"/><stop offset=".62" stop-color="#fff1da"/><stop offset="1" stop-color="#cbb7d7"/></radialGradient>
-    <radialGradient id="mochi-pink"><stop stop-color="#efacc6"/><stop offset="1" stop-color="#ffaec0"/></radialGradient>
+    <radialGradient id="mochi-coat" cx=".65" cy=".20" r=".88"><stop stop-color="#f7e9d7"/><stop offset=".59" stop-color="#e3cbb4"/><stop offset="1" stop-color="#a88b86"/></radialGradient>
+    <radialGradient id="mochi-pink" cx=".48" cy=".22" r=".77"><stop stop-color="#eeb0a4"/><stop offset=".8" stop-color="#c07f7d"/><stop offset="1" stop-color="#8c555e"/></radialGradient>
+    <radialGradient id="mochi-cheek"><stop stop-color="#fff2df"/><stop offset="1" stop-color="#f8e7d2" stop-opacity="0"/></radialGradient>
+    <pattern id="mochi-fur" width="8" height="7" patternUnits="userSpaceOnUse"><path d="m1 4 2-1m2 4 2-2M4 1l2-1" fill="none" stroke="#6e4b42" stroke-opacity=".14" stroke-width=".46" stroke-linecap="round"/><path d="m-.5 6 2-1m4-2 2-1" stroke="#fff6df" stroke-opacity=".37" stroke-width=".55"/></pattern>
   </defs>
   <ellipse class="mochi-shadow" cx="60" cy="78" rx="33" ry="5" fill="#9a86cc" opacity=".3"/>
   <g class="mochi-rig">
-    <path class="mochi-tail" d="M44 63C29 72 16 74 9 66C4 60 9 52 15 54C19 55 20 59 17 61" fill="none" stroke="#eeb3cb" stroke-width="4.4" stroke-linecap="round"/>
+    <path class="mochi-tail" d="M40 65C29 74 14 76 8 69 3 64 6 56 13 56c4 0 7 3 5 7 0-4-3-6-6-5-5 1-6 7-2 10 6 6 17 2 27-6Z" fill="#c88d88" stroke="#9c6267" stroke-width=".7"/>
     <path class="mochi-wear cape" d="M53 47q-12 10-34 15l7 8 19 4 24-18Z" fill="#7656a6" stroke="#bba5e5"/>
-    <ellipse class="mochi-foot far" cx="59" cy="72" rx="10" ry="4" fill="#cfb2d0"/>
-    <ellipse class="mochi-foot rear" cx="43" cy="73" rx="11" ry="4.5" fill="#f0cccf"/>
+    <path class="mochi-foot far" d="M45 65q5 3 5 8l9 1q3 3-3 4H43q-3-4 2-13Z" fill="#a67572"/>
+    <path class="mochi-foot fore-far" d="M82 64q5 2 4 9l7 2q1 3-5 3H78l-1-4Z" fill="#ac7978"/>
     <g class="mochi-body">
-      <path d="M30 60C30 43 43 35 58 39C75 41 83 55 76 67C72 76 36 78 30 60Z" fill="url(#mochi-coat)" stroke="#f5dfe9" stroke-width=".8"/>
-      <path d="M40 55q-5 5-1 12m5-16q-5 4-4 8" stroke="#fffdf3" stroke-width="1" opacity=".65" fill="none" stroke-linecap="round"/>
+      <path d="M27 60c-1-14 9-28 26-29 10-1 18 5 23 11l10 14-8 13q-11 10-34 7-14-2-17-16Z" fill="url(#mochi-coat)" stroke="#a88980" stroke-width=".75"/>
+      <path d="M27 60c-1-14 9-28 26-29 10-1 18 5 23 11l10 14-8 13q-11 10-34 7-14-2-17-16Z" fill="url(#mochi-fur)"/>
+      <path d="M31 55q1-8 9-12m-5 8q3-6 10-7m-2-5 8-4m-2 35q10 3 20-1" fill="none" stroke="#fff1d9" stroke-linecap="round" opacity=".68"/>
     </g>
+    <path class="mochi-foot rear" d="M42 55q9-2 13 6 2 5-3 11l9 3q5 4-5 4H43q-8-3-9-10 1-9 8-14Z" fill="url(#mochi-coat)" stroke="#ad8d86" stroke-width=".7"/>
     <g class="mochi-wear backpack"><rect x="31" y="45" width="20" height="24" rx="7" fill="#8b73b1" stroke="#d9c4ee"/><path d="m41 49 2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z" fill="#ffe2a7"/></g>
     <g class="mochi-head">
-      <g class="mochi-ear far"><ellipse cx="86" cy="31" rx="14" ry="17" transform="rotate(17 86 31)" fill="#f6dfdb"/><ellipse cx="87" cy="31" rx="9" ry="11" fill="url(#mochi-pink)"/></g>
-      <g class="mochi-ear near"><ellipse cx="60" cy="28" rx="17" ry="20" transform="rotate(-17 60 28)" fill="url(#mochi-coat)" stroke="#f6e4f0"/><ellipse cx="60" cy="28" rx="11" ry="14" transform="rotate(-17 60 28)" fill="url(#mochi-pink)"/><path d="M55 22q-3 5 0 11" fill="none" stroke="#ffd8de" stroke-linecap="round"/></g>
-      <path d="M50 52C47 37 60 29 76 32C88 34 95 44 105 49C116 56 103 62 88 66C71 71 52 67 50 52Z" fill="url(#mochi-coat)" stroke="#fff2e3"/>
-      <ellipse cx="87" cy="57" rx="9" ry="4" fill="#f0a8bc" opacity=".49"/>
-      <g class="mochi-eyes" fill="#251f38"><ellipse cx="77" cy="49" rx="5.6" ry="7"/><ellipse cx="94" cy="47" rx="3.25" ry="5.5"/><circle cx="79" cy="46.8" r="1.8" fill="#fff"/><circle cx="95" cy="45" r="1.15" fill="#fff"/></g>
-      <g class="mochi-whiskers" fill="none" stroke="#a891b1" stroke-width=".9" stroke-linecap="round"><path d="M91 56l17-1m-18 3 19 4m-21-2 13 7"/></g>
-      <path d="M106 49q7-2 6 3q-3 5-6 1Z" fill="#ed8daf"/><circle cx="110" cy="50" r="1" fill="#ffeff3"/>
-      <path class="mochi-smile" d="M102 57q1 5 6 1" fill="none" stroke="#927481" stroke-width="1.3" stroke-linecap="round"/>
+      <g class="mochi-ear far"><path d="M75 34C73 23 79 14 87 16c12 2 13 14 3 23Z" fill="#c4a193" stroke="#9f7c75"/><path d="M80 32c0-9 5-13 9-10 5 4 1 10-4 14Z" fill="url(#mochi-pink)"/></g>
+      <g class="mochi-ear near"><path d="M61 43c-10-3-18-14-16-23 3-12 19-14 27-4 5 7 3 18-3 25Z" fill="url(#mochi-coat)" stroke="#b8998d"/><path d="M59 36c-8-5-12-16-6-20 8-5 18 1 17 10 0 4-3 10-6 12Z" fill="url(#mochi-pink)"/><path d="M55 19q-5 6 1 13m-6 4 4 3m2 2 4 2" fill="none" stroke="#f2cfbc" stroke-linecap="round"/></g>
+      <path d="M54 50c-1-11 10-21 24-18 12 2 16 12 24 17l12 6q-1 5-10 6c-7 6-17 10-28 9-10-1-22-7-22-20Z" fill="url(#mochi-coat)" stroke="#aa8d85" stroke-width=".7"/>
+      <path d="M54 50c-1-11 10-21 24-18 12 2 16 12 24 17l12 6q-1 5-10 6c-7 6-17 10-28 9-10-1-22-7-22-20Z" fill="url(#mochi-fur)"/>
+      <ellipse cx="89" cy="59" rx="22" ry="12" fill="url(#mochi-cheek)"/>
+      <g class="mochi-eyes" fill="#31272d"><path d="M73 47q4-8 9-1 1 7-5 8-4 0-4-7Z"/><circle cx="79" cy="46" r="1.12" fill="#f7ece0"/><path d="M93 46q2-4 4 0v4l-3-1Z" fill="#5d4146"/></g>
+      <path class="mochi-lids" d="M73 49q4 3 8-1m12 1 3 1" fill="none" stroke="#674953" stroke-width="1.15" stroke-linecap="round"/>
+      <g class="mochi-whiskers" fill="none" stroke="#b49a99" stroke-width=".67" stroke-linecap="round"><path d="M102 58q8-4 16-3m-17 4q8-1 17 2m-18-1q7 1 14 6m-15-4q5 4 7 7"/></g>
+      <path d="M108 53q4-1 7 2-2 4-6 2Z" fill="#9b646d"/>
+      <path class="mochi-smile" d="M107 59q-3 4-7 3" fill="none" stroke="#907070" stroke-width=".85" stroke-linecap="round"/>
       <path d="M51 60q8 6 18 3" fill="none" stroke="#60c7c1" stroke-width="3" stroke-linecap="round"/><circle cx="62" cy="65" r="2.5" fill="#c1ffec"/>
       <path class="mochi-wear scarf" d="M48 59q7 7 22 4l-3 5q-9 3-14-1l-7 8-5-3Z" fill="#79c7bd" stroke="#c5efe6"/>
       <g class="mochi-wear goggles" fill="#b6e9f2a0" stroke="#b18b75" stroke-width="2"><circle cx="77" cy="49" r="9"/><circle cx="94" cy="47" r="6.5"/><path d="M86 48h2m-20 2h-7"/></g>
@@ -34,7 +40,7 @@ export const mascot = `<svg viewBox="0 0 120 90" aria-hidden="true">
       <path class="mochi-crown" d="M58 23l-3-12 9 5 7-10 6 9 10-5-4 12Z" fill="#ffd078" stroke="#fff1ae" stroke-width="1.4"/>
       <path class="mochi-boss" d="M56 28L72 3l15 23-15 3Z" fill="#b6a2ee" stroke="#f1e1ff" stroke-width="1.4"/><circle class="mochi-boss" cx="72" cy="4" r="3" fill="#a8ffe9"/>
     </g>
-    <ellipse class="mochi-foot front" cx="72" cy="72" rx="9" ry="4.5" fill="#f5c9cb"/>
+    <path class="mochi-foot front" d="M71 61q6-3 9 3l1 9 8 3q2 3-4 3H73q-4-3-2-8Z" fill="#d5aa9b" stroke="#ac8680" stroke-width=".6"/>
   </g>
 </svg>`;
 

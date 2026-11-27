@@ -1,10 +1,10 @@
 const scope = self.registration.scope;
 const prefix = `wrapworld:${scope}:`;
-const version = `${prefix}30`;
+const version = `${prefix}31`;
 const files = [
   "index.html", "manifest.webmanifest", "icons/icon.svg",
   ...["style", "adventure", "magic", "polish", "identity", "cinematic", "advanced", "topology",
-    "creator", "observatory", "challenges", "release"].map(name => `css/${name}.css`),
+    "creator", "observatory", "challenges", "release", "atelier"].map(name => `css/${name}.css`),
   ...["inter", "jetbrains-mono", "space-grotesk"].map(name => `css/fonts/${name}.woff2`),
   ...["main", "dialogs", "engine", "levels", "expansion", "campaign", "save", "simulation", "advanced", "advanced-ui",
     "render", "audio", "labs", "magic", "mochi", "sky", "challenges", "challenge-catalog", "challenge-records",

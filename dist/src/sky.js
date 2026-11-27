@@ -1,18 +1,19 @@
 const svgNS = "http://www.w3.org/2000/svg";
 
-export function drawLinks(levels, stars) {
+export function drawLinks(levels, stars, circuit) {
   const links = document.createElementNS(svgNS, "svg");
   links.setAttribute("class", "constellation-links");
-  links.setAttribute("viewBox", "0 0 300 22");
+  links.setAttribute("viewBox", `0 0 ${(levels.length - 1) * 100} 22`);
   links.setAttribute("preserveAspectRatio", "none");
   links.setAttribute("aria-hidden", "true");
   for (let index = 0; index < levels.length - 1; index++) {
-    if (!stars[levels[index].id]) continue;
+    if (!stars[levels[index].id] && !circuit) continue;
     const line = document.createElementNS(svgNS, "line");
     line.setAttribute("x1", index * 100);
     line.setAttribute("x2", (index + 1) * 100);
-    line.setAttribute("y1", 11);
-    line.setAttribute("y2", 11);
+    line.setAttribute("y1", 11 + (circuit?.[index] ?? 0));
+    line.setAttribute("y2", 11 + (circuit?.[index + 1] ?? 0));
+    if (!stars[levels[index].id]) line.setAttribute("class", "undiscovered");
     line.setAttribute("pathLength", 1);
     links.append(line);
   }

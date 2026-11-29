@@ -5,6 +5,75 @@
 .magic-lane:empty, .magic-lane:has(.mochi[hidden]):not(:has(button:not([hidden]):not(.mochi button))) { display: none; }
 .mochi { position: absolute; bottom: 0; left: 0; width: 96px; height: 62px; pointer-events: none; will-change: transform; }
 .mochi svg { width: 100%; height: 100%; overflow: visible; scale: var(--face, 1) 1; transition: scale .23s ease; transform-origin: 50% 85%; }
+.mochi[data-follow] {
+  position: fixed;
+  z-index: 9;
+  inset: 0 auto auto 0;
+  width: var(--mochi-width, 104px);
+  height: calc(var(--mochi-width, 104px) * .66);
+  pointer-events: none;
+}
+.mochi[data-size="small"] { --mochi-width: 84px; }
+.mochi[data-size="large"] { --mochi-width: 124px; }
+.mochi[data-companion-wait], body:has(dialog[open]) > .mochi[data-follow] { visibility: hidden; }
+.mochi .mochi-picture { display: none; }
+.mochi[data-illustrated] .mochi-picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  scale: var(--face,1) 1;
+  transition: scale 190ms ease;
+  pointer-events: none;
+}
+.mochi[data-illustrated] > svg {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  transform: none;
+}
+.mochi[data-illustrated] > svg .mochi-rig > :not(.mochi-wear,.mochi-head),
+.mochi[data-illustrated] > svg .mochi-head > :not(.mochi-wear,.mochi-crown,.mochi-boss) { visibility: hidden; }
+.mochi[data-illustrated] > svg :is(.mochi-rig,.mochi-head) { animation: none; transform: none; }
+.mochi[data-illustrated] .mochi-shadow { opacity: .22; }
+.mochi .mochi-picture .mochi-live-tail { position: absolute; inset: 0; scale: none; transform: none; }
+.mochi-live-tail path { fill: none; stroke: #c99b94; stroke-linecap: round; stroke-width: 3.8; }
+.mochi-live-tail path:nth-child(2) { stroke-width: 2.8; stroke: #c2908d; }
+.mochi-live-tail path:nth-child(3) { stroke-width: 1.65; stroke: #b68483; }
+.mochi-sprite {
+  position: absolute;
+  width: 91%;
+  left: 9%;
+  bottom: -10%;
+  aspect-ratio: 1;
+  background: url("art/mochi-poses.png") no-repeat 0 0 / 300% 300%;
+  transform-origin: 55% 84%;
+  rotate: var(--lean, 0deg);
+}
+.mochi[data-illustrated] :is(.pet-hit,.tail-hit,.mochi-expression) { z-index: 3; }
+.mochi[data-size="small"]:not([data-follow]) .mochi-picture { scale: calc(var(--face,1) * .84) .84; transform-origin: center bottom; }
+.mochi[data-size="large"]:not([data-follow]) .mochi-picture { scale: calc(var(--face,1) * 1.12) 1.12; transform-origin: center bottom; }
+body:not([data-calm="true"]) .mochi[data-pose="IDLE"] .mochi-sprite,
+body:not([data-calm="true"]) .mochi[data-pose="SLEEP"] .mochi-sprite { animation: coat-breath 3.2s ease-in-out infinite; }
+body:not([data-calm="true"]) .mochi[data-pose="GROOM"] .mochi-sprite { animation: grooming-rock .37s ease-in-out 4 alternate; }
+body:not([data-calm="true"]) .mochi:is([data-pose="HAPPY"],[data-pose="CELEBRATE"],[data-pose="PETTED"]) .mochi-sprite { animation: companion-hop .64s ease-in-out; }
+body[data-page-paused] .mochi .mochi-sprite { animation-play-state: paused; }
+body:not([data-cursor-effects="true"]) :is(.stage-cursor,.cursor-trail),
+body.predicting :is(.stage-cursor,.cursor-trail) { display: none; }
+@keyframes coat-breath { 50% { scale: 1.012 1.025; } }
+@keyframes grooming-rock { to { rotate: -3deg; translate: 0 1px; } }
+@keyframes companion-hop { 38% { translate: 0 -12%; rotate: -5deg; } 77% { scale: 1.035 .95; } }
+.mochi[data-pose="BLINK"] .mochi-sprite::after {
+  content: "";
+  position: absolute;
+  left: 70.7%;
+  top: 49%;
+  width: 5%;
+  height: 3.7%;
+  border-radius: 50%;
+  background: #bea18e;
+  animation: coat-blink .28s ease both;
+}
+@keyframes coat-blink { 0%,100% { opacity: 0; } 42%,58% { opacity: .9; } }
 .mochi :is(g,path) { transform-box: fill-box; transform-origin: center; }
 .mochi button { position: absolute; min-height: 0; height: 44px; padding: 0; background: transparent; border: 0; pointer-events: auto; }
 .mochi .pet-hit { left: 28%; top: 8%; width: 65%; }

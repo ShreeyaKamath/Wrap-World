@@ -1,9 +1,9 @@
 @font-face{font-family:Space;src:url(../css/fonts/space-grotesk.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Inter;src:url(../css/fonts/inter.woff2) format("woff2");font-display:swap}
-:root{color-scheme:dark;--ink:#f3f4fe;--muted:#bdc9df;--teal:#9cf2db;--bg:#0c1021;--border:#425474}
+:root{color-scheme:dark;--ink:#eef4ff;--muted:#becde5;--teal:#c2eadc;--bg:#101521;--border:#566274}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;color:var(--ink);background:var(--bg);font:1rem/1.65 Inter,system-ui,sans-serif}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 68% 0%,#58485c78,transparent 40rem),var(--bg);font:1rem/1.65 Inter,system-ui,sans-serif}
 a{color:inherit;text-underline-offset:.25em}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--teal);outline-offset:4px}

@@ -207,7 +207,6 @@ button:active:not(:disabled){transform:translateY(1px) scale(.98);box-shadow:ins
  .game-rail>.campaign-panel{grid-column:1!important;grid-row:2/4!important;align-self:start}
  .game-rail>.utility-panel{grid-column:1!important;grid-row:4!important}
  .game-rail>.status-card{grid-column:3!important;grid-row:1!important}
- .game-rail>.control-card{grid-column:3!important;grid-row:2/4!important;align-self:start}
  .learning-dock{grid-column:1/-1;grid-row:5;display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem;margin-top:0}
  .learning-dock details{max-height:52px;overflow:hidden;transition:max-height var(--medium) ease}.learning-dock details[open]:hover,.learning-dock details[open]:focus-within{max-height:180px}
  .stage-frame{height:calc(100dvh - 166px);min-height:470px;max-height:690px}.edge-legend{font-size:.7rem;padding:.55rem .65rem}

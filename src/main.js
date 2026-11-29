@@ -220,6 +220,9 @@ function openSharedPuzzle() {
 addEventListener("hashchange", openSharedPuzzle);
 if (location.hash.startsWith("#puzzle=")) queueMicrotask(openSharedPuzzle);
 const topologyButton = $("viewTopology");
+document.querySelector(".movement-input").open = matchMedia("(pointer: coarse), (max-width: 600px)").matches;
+const liveTopologyDialog = $("liveTopologyDialog");
+liveTopologyDialog.addEventListener("close", () => topologyView?.close());
 topologyButton.onclick = async () => {
   if (topologyOpening) return;
   if (topologyView) { topologyView.close(); return; }
@@ -229,18 +232,21 @@ topologyButton.onclick = async () => {
     const [{ mountTopology }, { legacyBoard }] = await Promise.all([import("./topology-viewer.js"), import("./topology-state.js")]);
     if (screen !== "game") return;
     const host = $("liveTopology");
+    showGameDialog(liveTopologyDialog, topologyButton);
+    if (!liveTopologyDialog.open) return;
     topologyView = mountTopology(host, () => ({
       id: s.w.id ?? s.w.name, title: s.w.name,
       boards: [legacyBoard(s, renderer.moveDuration(s.anim?.wrapped))]
     }), { onFold: () => magic.onGame("pulse"), onClose() {
       topologyView = undefined; topologyButton.textContent = "View in 3D";
+      if (liveTopologyDialog.open) liveTopologyDialog.close();
       if (screen === "game") topologyButton.focus({ preventScroll: true });
     } });
     topologyButton.textContent = "Close 3D view";
     sfx.menu(true);
-    host.scrollIntoView({ block: "nearest" });
     host.querySelector('canvas')?.focus({ preventScroll: true });
   } catch {
+    if (liveTopologyDialog.open) liveTopologyDialog.close();
     showToast("The topology viewer could not load. The board is still playable.");
   } finally { topologyOpening = false; topologyButton.disabled = false; }
 };
@@ -354,13 +360,17 @@ stage.addEventListener("pointermove", event => {
   markActivity();
   const rect = stage.getBoundingClientRect(), x = event.clientX - rect.left, y = event.clientY - rect.top;
   if (s) renderer.setPointer(event.clientX, event.clientY, s);
+  if (event.pointerType !== "mouse" || s?.predicting || document.body.dataset.cursorEffects !== "true") return;
   cursorTarget.x = x; cursorTarget.y = y;
   if (!cursorRunning) { cursorPosition.x = x; cursorPosition.y = y; cursorRunning = true; stage.classList.add("cursor-active"); cursorFrame = requestAnimationFrame(animateCursor); }
   document.documentElement.style.setProperty("--pointer-x", `${(x / rect.width - .5) * 2}`);
   document.documentElement.style.setProperty("--pointer-y", `${(y / rect.height - .5) * 2}`);
 });
 stage.addEventListener("pointerdown", event => {
-  const rect = stage.getBoundingClientRect(); clickBurst(event.clientX - rect.left, event.clientY - rect.top);
+  if (event.pointerType === "mouse" && !s?.predicting && document.body.dataset.cursorEffects === "true") {
+    const rect = stage.getBoundingClientRect();
+    clickBurst(event.clientX - rect.left, event.clientY - rect.top);
+  }
   if (s) renderer.clickRipple(renderer.cellAt(event.clientX, event.clientY, s.w));
 });
 $("c").addEventListener("click", () => { if (!transitionFinish && !s?.anim) sfx.tile(); });
@@ -441,6 +451,8 @@ function load(target) {
   };
   $("gameScreen").dataset.bossWorld = String(s.boss);
   $("gameScreen").style.setProperty("--board-aspect", String(w.H / w.W));
+  $("gameScreen").style.setProperty("--board-width", String(w.W));
+  $("gameScreen").style.setProperty("--board-height", String(w.H));
   $("mechanicMore").open = false;
   setBossAudio(screen === "game" && s.boss);
   closeResult(); $("surfaceGuess").value = ""; $("hint").hidden = true;

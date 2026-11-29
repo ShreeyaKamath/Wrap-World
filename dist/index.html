@@ -39,7 +39,7 @@
       <div class="progress-track"><span id="progressBar"></span></div>
     </div>
     <nav class="top-actions" aria-label="Game menu">
-      <button id="levelsBtn">Level map</button>
+      <button id="levelsBtn">World map</button>
       <button id="settingsBtn">Settings</button>
     </nav>
   </header>
@@ -48,25 +48,8 @@
 
   <main id="homeScreen" class="home-screen">
     <div class="home-copy">
-      <h1 id="homeTitle" tabindex="-1">Wrap World<span>.</span></h1>
+      <h1 id="homeTitle" tabindex="-1">Wrap World</h1>
       <p>Find your way around worlds that fold back on themselves.</p>
-      <div class="home-actions">
-        <button id="continueBtn" class="primary">Play Adventure</button>
-        <button id="chooseBtn">Level map</button>
-      </div>
-      <nav class="home-destinations" aria-label="Explore Wrap World">
-        <button id="challengeLaunch"><span aria-hidden="true">✦</span> Challenge Constellations</button>
-        <button id="observatoryLaunch"><span aria-hidden="true">☾</span> Mochi’s Observatory</button>
-        <button id="creatorLaunch"><span aria-hidden="true">◇</span> Puzzle Creator</button>
-        <button id="topologyExplorerLaunch"><span aria-hidden="true">◎</span> Topology Explorer</button>
-        <details id="homeTools"><summary>Creative tools and field guide</summary>
-          <div>
-            <button id="advancedLaunch" class="quiet">Advanced Mechanics Lab</button>
-            <button id="howBtn" class="quiet">How to play</button>
-            <button id="discoveriesBtn" class="quiet">Discoveries</button>
-          </div>
-        </details>
-      </nav>
     </div>
     <div class="mini-world" aria-hidden="true">
       <div class="mini-sky"></div>
@@ -76,6 +59,21 @@
       <div class="mini-traveller"><i></i><i></i></div>
     </div>
     <div id="homeMagic" class="magic-lane"></div>
+    <div class="home-actions"><button id="continueBtn" class="primary">Play Adventure</button></div>
+    <nav class="home-destinations" aria-label="Explore Wrap World">
+      <button id="chooseBtn"><span aria-hidden="true">⌁</span> World Map</button>
+      <button id="challengeLaunch"><span aria-hidden="true">✦</span> Challenges</button>
+      <button id="observatoryLaunch"><span aria-hidden="true">☾</span> Mochi’s Observatory</button>
+      <button id="creatorLaunch"><span aria-hidden="true">◇</span> Puzzle Creator</button>
+      <button id="topologyExplorerLaunch"><span aria-hidden="true">◎</span> Topology Explorer</button>
+    </nav>
+    <details id="homeTools"><summary>Field guide and labs</summary>
+      <div>
+        <button id="advancedLaunch" class="quiet">Advanced Mechanics Lab</button>
+        <button id="howBtn" class="quiet">How to play</button>
+        <button id="discoveriesBtn" class="quiet">Discoveries</button>
+      </div>
+    </details>
   </main>
 
   <main id="observatoryScreen" class="observatory-screen" hidden></main>
@@ -107,7 +105,6 @@
         <div class="title-row"><h1 id="levelTitle">Loading world…</h1><span id="bossBadge" class="boss-badge">Chapter boss</span></div>
       </div>
       <div class="brief-mission">
-        <span class="mission-label">Mission</span>
         <p id="objective"></p>
         <span id="missionComplete" role="status" hidden>✓ Mission complete</span>
       </div>
@@ -139,7 +136,6 @@
          <button id="skipBossScene">Skip intro</button>
        </section>
       </div>
-      <section id="liveTopology" aria-label="Live topology view" hidden></section>
       <div id="coverViz" class="cover-viz" aria-label="Orientation double cover">
         <div id="sheetA" class="sheet"><strong>Sheet A</strong><span>● traveller</span></div>
         <div class="cover-link">flipped seam swaps sheets</div>
@@ -156,11 +152,14 @@
       </section>
 
       <section class="control-card" aria-label="Move and manage this run">
-        <p id="boardKeys" class="control-note">Move with arrows, WASD, or the pad.</p>
-        <div class="pad" aria-label="Movement controls">
+        <p id="boardKeys" class="control-note">Arrow keys or WASD</p>
+        <details class="movement-input" open>
+          <summary>Direction pad</summary>
+          <div class="pad" aria-label="Movement controls">
           <span></span><button data-d="0,-1" aria-label="Move up">↑</button><span></span>
           <button data-d="-1,0" aria-label="Move left">←</button><button data-d="0,1" aria-label="Move down">↓</button><button data-d="1,0" aria-label="Move right">→</button>
         </div>
+        </details>
         <div class="action-row">
           <button id="undo" title="Undo (Z)" aria-describedby="undoReason">Undo <kbd>Z</kbd></button>
           <button id="hintBtn" title="Hint (H)">Hint <kbd>H</kbd></button>
@@ -223,6 +222,10 @@
     <p id="gameAnnouncements" class="sr-only" aria-live="polite"></p>
   </main>
 
+  <dialog id="liveTopologyDialog" aria-label="Puzzle surface">
+    <section id="liveTopology" hidden></section>
+  </dialog>
+
   <dialog id="levelPreview" aria-labelledby="previewTitle">
     <div class="dialog-head"><h2 id="previewTitle"></h2><button id="closePreview">Close</button></div>
     <p id="previewObjective"></p>
@@ -245,10 +248,17 @@
       <label class="audio-toggle"><input id="gentleAudio" type="checkbox"> Gentle audio</label>
     </fieldset>
     <fieldset class="magic-settings"><legend>Visual effects</legend>
-      <label><input id="showMochi" type="checkbox"> Show Mochi</label>
       <label><input id="ambientMagic" type="checkbox"> Ambient effects</label>
       <label><input id="calmMotion" type="checkbox"> Reduce motion</label>
       <label>Portal intensity <select id="portalIntensity"><option value="full">Full</option><option value="soft">Soft</option><option value="off">Static</option></select></label>
+    </fieldset>
+    <fieldset class="magic-settings"><legend>Mochi companion</legend>
+      <label><input id="companionFollow" type="checkbox"> Follow mouse pointer</label>
+      <label>Behavior <select id="companionMode"><option value="follow">Follow</option><option value="ambient">Ambient</option><option value="hidden">Hidden</option></select></label>
+      <label>Size <select id="companionSize"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+      <label><input id="companionEffects" type="checkbox"> Cursor effects</label>
+      <label>Animation <select id="companionMotion"><option value="gentle">Gentle</option><option value="normal">Normal</option></select></label>
+      <label><input id="companionSound" type="checkbox"> Companion sounds</label>
     </fieldset>
   </dialog>
   <dialog id="discoveriesDialog" aria-labelledby="discoveriesTitle">

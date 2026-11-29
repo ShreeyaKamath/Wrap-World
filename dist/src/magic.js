@@ -1,8 +1,10 @@
-import { mascot, perchPoint } from "./mochi.js";
+import { installMochiArt, mascot, perchPoint } from "./mochi.js";
+import { companionSettings, companionTiming, createCompanion } from "./companion.js";
 
 const states = {
   IDLE: [0, 0], WALK: [0, 0], RUN: [0, 0], CLIMB: [0, 0], TURN: [1, 260],
   SNIFF: [1, 850], BLINK: [1, 420], SIT: [1, 1400], SLEEP: [0, 0],
+  GROOM: [1, 1700], RETURN_HOME: [0, 0],
   WAKE: [2, 540], CURIOUS: [2, 900], SURPRISED: [3, 600],
   CONFUSED: [5, 1250], HAPPY: [5, 900], PETTED: [4, 1100], CELEBRATE: [4, 1550],
   PORTAL_ENTER: [6, 230], PORTAL_EXIT: [6, 470],
@@ -27,9 +29,12 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
   save.magic.preferences = { companion: true, ambient: true, calm: false, intensity: "full", ...save.magic.preferences };
   save.magic.discoveries ??= {};
   const { preferences, discoveries } = save.magic;
+  const stored = companionSettings(() => localStorage, preferences.companion);
+  const options = stored.settings;
   const pet = document.createElement("div");
   pet.className = "mochi";
   pet.innerHTML = mascot;
+  const animateArt = installMochiArt(pet);
   const expression = document.createElement("span");
   expression.className = "mochi-expression";
   expression.setAttribute("aria-hidden", "true");
@@ -59,7 +64,24 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
   let vertical = 0, horizontal = 0, fireflyAt = Infinity, chaseUntil = 0, caughtFirefly = false;
   let roamAt = Infinity, followedAt = 0;
   let roomPose, roomAccessory;
+  let groomed = false, idleSequence = 0;
   const calm = () => preferences.calm || systemMotion.matches;
+  const companion = createCompanion(pet, pose, calm, options);
+  const follows = () => (screen === "home" || screen === "map") && !victory && finePointer.matches &&
+    !(navigator.maxTouchPoints > 0 && innerWidth <= 600) && options.mode === "follow" && options.follow && !calm();
+  function placeCompanion() {
+    if (!lane) return;
+    const follow = follows();
+    pet.toggleAttribute("data-follow", follow);
+    pet.toggleAttribute("data-passive", screen === "game" || victory);
+    document.body.toggleAttribute("data-mochi-roaming", follow && screen === "home");
+    pet.removeAttribute("data-companion-wait");
+    companion.reset();
+    companion.enable(follow);
+    if (follow) document.body.append(pet);
+    else lane.append(pet);
+    measure();
+  }
   function pose(next) {
     state = next;
     expires = time + states[next][1];
@@ -71,7 +93,7 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
     if (!important && time < expires && states[next][0] < states[state][0]) return;
     pet.dataset.accessory = accessory || "";
     pose(next);
-    if (!pet.hidden) onReaction?.(next);
+    if (!pet.hidden && options.sound) onReaction?.(next);
   }
   function discover(id) {
     if (!discoveries[id]) {
@@ -80,12 +102,16 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
     }
   }
   function applySettings() {
-    pet.hidden = !preferences.companion;
+    pet.hidden = options.mode === "hidden";
+    pet.dataset.size = options.size;
+    pet.dataset.motion = options.motion;
+    document.body.dataset.cursorEffects = String(options.effects && !calm());
     document.body.dataset.calm = String(calm());
     document.body.dataset.ambient = String(preferences.ambient);
     renderer.reducedMotion = calm();
     renderer.portalIntensity = preferences.intensity;
     if (!preferences.ambient || calm()) get("shootingStar").hidden = true;
+    placeCompanion();
   }
   function measure() {
     if (!lane) return;
@@ -112,6 +138,7 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
   }
   const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : { observe() {}, disconnect() {} };
   function positionPet() {
+    if (follows()) return;
     const { x: px, y: py } = lane === gameLane ? perchPoint(x, geometry) : { x, y: 0 };
     const transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0px)`;
     if (pet.style.transform !== transform) pet.style.transform = transform;
@@ -121,7 +148,7 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
     victory = isVictory;
     observer.disconnect();
     lane = get(isVictory ? "victoryMagic" : `${screen}Magic`);
-    lane.append(pet);
+    placeCompanion();
     roomPose = undefined; roomAccessory = undefined;
     pet.toggleAttribute("data-room", next === "observatory");
     angle = undefined; turn = 0; taps = 0;
@@ -138,12 +165,22 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
     chaseUntil = 0;
     roamAt = performance.now() + 4400 + Math.random() * 3000;
     lastActivity = performance.now();
+    nextIdle = lastActivity + 3800 + Math.random() * 1600;
+    groomed = false;
   }
   const coarseSafe = () => screen !== "game" && !victory;
   document.addEventListener("pointermove", event => {
-    if (!lane || screen === "observatory" || !finePointer.matches || !event.isPrimary || pet.hidden) return;
+    if (!lane || screen === "observatory" || !finePointer.matches || !event.isPrimary || event.pointerType !== "mouse" || pet.hidden) return;
+    if (document.querySelector("dialog[open]")) return;
     if (state === "SLEEP") react("WAKE");
     lastActivity = performance.now();
+    groomed = false;
+    companion.move(event, lastActivity);
+    if (follows()) {
+      const center = companion.center();
+      trackCircle(event.clientX - center.x, event.clientY - center.y);
+      return;
+    }
     if (!calm() && !victory && !document.querySelector("dialog[open]")) {
       const bounds = lane.getBoundingClientRect();
       const localX = event.clientX - bounds.left;
@@ -158,16 +195,22 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
         }
         return;
       }
-      target = Math.max(0, Math.min(width, localX - (localX > x + 47 ? 116 : 12)));
-      const dx = localX - x - 48, dy = event.clientY - bounds.top - 32;
+      if (options.mode !== "follow" || !options.follow) return;
+      trackCircle(localX - x - 48, event.clientY - bounds.top - 32);
+    }
+  }, { passive: true });
+  function trackCircle(dx, dy) {
       const radius = Math.hypot(dx, dy);
-      if (!coarseSafe() || radius < 20 || radius > 95 || lastActivity - lastCircle < 2600) { angle = undefined; turn = 0; return; }
+      if (!coarseSafe() || !Number.isFinite(radius) || radius < 20 || radius > 95 || lastActivity - lastCircle < 2600) { angle = undefined; turn = 0; return; }
       const current = Math.atan2(dy, dx);
       if (angle !== undefined) turn += Math.atan2(Math.sin(current - angle), Math.cos(current - angle));
       angle = current;
       if (Math.abs(turn) > 5.4) { discover("circles"); react("CONFUSED"); lastCircle = lastActivity; turn = 0; }
-    }
-  }, { passive: true });
+  }
+  window.addEventListener("blur", companion.leave);
+  document.documentElement.addEventListener("pointerleave", companion.leave);
+  window.addEventListener("resize", companion.invalidate);
+  window.addEventListener("scroll", companion.invalidate, { capture: true, passive: true });
   petButton.onclick = () => {
     if (screen === "observatory") { pet.dispatchEvent(new CustomEvent("room-pet", { bubbles: true })); return; }
     if (!coarseSafe()) return;
@@ -220,27 +263,50 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
     showGameDialog(get("discoveriesDialog"), get("discoveriesBtn"));
   };
   get("closeDiscoveries").onclick = () => get("discoveriesDialog").close();
-  for (const [id, key] of Object.entries({ showMochi: "companion", ambientMagic: "ambient", calmMotion: "calm", portalIntensity: "intensity" })) {
+  for (const [id, key] of Object.entries({ ambientMagic: "ambient", calmMotion: "calm", portalIntensity: "intensity" })) {
     const control = get(id);
     const property = control.type === "checkbox" ? "checked" : "value";
     control[property] = preferences[key];
     control.onchange = () => { preferences[key] = control[property]; persist(); applySettings(); };
   }
+  for (const [id, key] of Object.entries({ companionFollow: "follow", companionMode: "mode", companionSize: "size",
+    companionEffects: "effects", companionMotion: "motion", companionSound: "sound" })) {
+    const control = get(id);
+    const property = control.type === "checkbox" ? "checked" : "value";
+    control[property] = options[key];
+    control.onchange = () => { options[key] = control[property]; stored.write(); applySettings(); };
+  }
   systemMotion.addEventListener("change", applySettings);
+  finePointer.addEventListener("change", applySettings);
   applySettings();
   mount("home");
   function frame(now, { blocked, focused }) {
     const dt = Math.min(.034, Math.max(0, (now - time) / 1000));
     time = now;
+    if (!pet.hidden && (!blocked || victory)) animateArt(now, state, calm(), options.motion === "gentle");
+    const follow = follows();
+    if (follow !== pet.hasAttribute("data-follow")) placeCompanion();
+    if (follow) {
+      if (pet.hidden) return;
+      const idle = now - lastActivity;
+      const locked = now < expires || state === "SLEEP";
+      const gait = companion.frame(now, dt, lane, blocked, locked);
+      if (blocked || locked || gait !== "IDLE") return;
+      if (idle >= companionTiming.sleep) pose("SLEEP");
+      else if (!groomed && idle >= companionTiming.groom) { groomed = true; pose(idleSequence++ % 2 ? "SIT" : "GROOM"); }
+      else if (idle < companionTiming.groom && now >= nextIdle) { pose("BLINK"); nextIdle = now + 3800 + Math.random() * 5500; }
+      else if (state !== "IDLE") pose("IDLE");
+      return;
+    }
     if (lane === gameLane) {
-      if (!blocked && !focused && preferences.companion && preferences.ambient && !calm() && now >= fireflyAt && now - lastActivity < 16500) {
+      if (!blocked && !focused && !pet.hidden && preferences.ambient && !calm() && now >= fireflyAt && now - lastActivity < 16500) {
         target = vertical + horizontal * (.2 + Math.random() * .6);
         fireflyAt = now + 28000 + Math.random() * 16000;
         chaseUntil = now + 2300;
         caughtFirefly = false;
         react("CURIOUS");
       }
-      firefly.hidden = blocked || focused || calm() || !preferences.ambient || !preferences.companion || now >= chaseUntil;
+      firefly.hidden = blocked || focused || calm() || !preferences.ambient || pet.hidden || now >= chaseUntil;
       if (!firefly.hidden) {
         const point = perchPoint(target, geometry);
         firefly.style.transform = `translate3d(${point.x + 28 + Math.sin(now / 190) * 9}px,${point.y + 7}px,0)`;
@@ -290,10 +356,12 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
       if (now >= expires && state !== "IDLE") pose("IDLE");
       return;
     }
-    if (lane === gameLane && preferences.ambient && now > roamAt && now - lastActivity < 15500 && now - followedAt > 1900 && now >= expires) {
+    if ((lane === gameLane || screen === "home" || screen === "map") && preferences.ambient &&
+        now > roamAt && now - lastActivity < companionTiming.groom && now - followedAt > 1900 && now >= expires) {
       target = vertical + horizontal * (.11 + Math.random() * .78);
       if (vertical && Math.random() < .31) target = Math.random() < .5 ? vertical * .67 : horizontal + vertical * 1.33;
       roamAt = now + 5000 + Math.random() * 5700;
+      if (lane !== gameLane) target = Math.random() * width;
     }
     const goal = Math.max(0, Math.min(width, target));
     velocity += ((goal - x) * 32 - velocity * 9) * dt;
@@ -311,7 +379,8 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
     if (climbing && speed > 13) { if (state !== "CLIMB") pose("CLIMB"); }
     else if (speed > 100) { if (state !== "RUN") pose("RUN"); }
     else if (speed > 12) { if (state !== "WALK") pose("WALK"); }
-    else if (preferences.ambient && now - lastActivity > 18000) { if (state !== "SLEEP") pose("SLEEP"); }
+    else if (preferences.ambient && now - lastActivity > companionTiming.sleep) { if (state !== "SLEEP") pose("SLEEP"); }
+    else if (preferences.ambient && !groomed && now - lastActivity > companionTiming.groom) { groomed = true; pose("GROOM"); }
     else if (preferences.ambient && now > nextIdle) {
       const idle = ["BLINK", "BLINK", "SNIFF", "SIT", "SIT", "PEEK", "SNEEZE"];
       pose(idle[Math.floor(Math.random() * idle.length)]);

@@ -260,12 +260,13 @@ export function mountExplorer(host, onClose) {
   buttons.innerHTML = `<label>Surface <select data-explore>
     <option value="plane">Plane</option><option value="cylinder">Cylinder</option><option value="torus">Torus</option>
     <option value="mobius">Möbius strip</option><option value="klein">Klein bottle connections</option></select></label>
+    <details class="explorer-controls"><summary>Marker controls and exercises</summary><div>
     <button data-move="left">Step left</button><button data-move="right">Step right</button>
     <button data-move="up">Step up</button><button data-move="down">Step down</button>
     <button data-move="reset">Reset marker</button>
     <label>Exercise <select data-exercise><option value="">Free exploration</option><option value="flip">Reverse the frame</option><option value="cycle">Find a closed loop</option><option value="pairs">Compare seam pairs</option></select></label>
     <label><input type="checkbox" data-trace> Trace route</label>
-    <p role="status">Try moving left from the starting tile.</p>`;
+    </div><p role="status">Try moving left from the starting tile.</p></details>`;
   const choice = buttons.querySelector("select"), message = buttons.querySelector("p");
   host.append(buttons, view);
   const exerciseChoice = buttons.querySelector("[data-exercise]");

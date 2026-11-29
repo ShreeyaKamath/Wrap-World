@@ -44,6 +44,59 @@ export const mascot = `<svg viewBox="0 0 120 90" aria-hidden="true">
   </g>
 </svg>`;
 
+const poseFrames = {
+  WALK: [1, 0, 2, 0], RETURN_HOME: [1, 0, 2, 0], CLIMB: [1, 2], RUN: [3, 4],
+  SNIFF: [5], CURIOUS: [8], GROOM: [6], SIT: [8], SLEEP: [7], WAKE: [7, 8, 0],
+  HAPPY: [8], SURPRISED: [8], PETTED: [5], CELEBRATE: [8, 4, 8],
+  TURN: [8, 0], PEEK: [8], STRETCH: [8]
+};
+
+export function installMochiArt(pet) {
+  const picture = document.createElement("div");
+  picture.className = "mochi-picture";
+  picture.setAttribute("aria-hidden", "true");
+  picture.innerHTML = '<svg class="mochi-live-tail" viewBox="0 0 120 80"><path/><path/><path/></svg><span class="mochi-sprite"></span>';
+  pet.append(picture);
+  const tail = [...picture.querySelectorAll("path")];
+  const sprite = picture.querySelector(".mochi-sprite");
+  const asset = new Image();
+  asset.onload = () => pet.setAttribute("data-illustrated", "");
+  asset.src = new URL("../css/art/mochi-poses.png", import.meta.url).href;
+  let state, started = 0, painted = -Infinity, curl = 0, swing = 0, lastFrame = -1, tailSignature = "";
+  return function animate(now, pose, calm, gentle) {
+    if (state !== pose) { state = pose; started = now; painted = -Infinity; }
+    const elapsed = now - painted;
+    if (elapsed < 42 || !pet.hasAttribute("data-illustrated")) return;
+    const dt = Math.min(.09, elapsed / 1000);
+    painted = now;
+    const step = state === "RUN" ? 85 : state === "WAKE" ? 175 : state === "WALK" || state === "RETURN_HOME" ? 120 : 230;
+    const frames = poseFrames[state] || [0];
+    const index = state === "WAKE" || state === "TURN" ? Math.min(frames.length - 1, Math.floor((now - started) / step)) :
+      Math.floor((now - started) / step) % frames.length;
+    const frame = calm ? (state === "SLEEP" ? 7 : 0) : frames[index];
+    if (frame !== lastFrame) {
+      sprite.style.backgroundPosition = `${frame % 3 * 50}% ${Math.floor(frame / 3) * 50}%`;
+      lastFrame = frame;
+    }
+    const running = state === "RUN";
+    const moving = running || ["WALK","RETURN_HOME","TURN"].includes(state);
+    const rate = 1 - Math.exp(-dt * 8);
+    const motion = calm ? 0 : gentle ? .55 : 1;
+    const shift = moving ? Math.sin(now / (running ? 58 : 105)) * (running ? 6 : 3) * motion : 0;
+    swing += (shift - swing) * rate;
+    curl += ((state === "SLEEP" ? 1 : 0) - curl) * rate;
+    const root = frame === 3 ? 29 : frame === 5 ? 34 : 38;
+    const mid = 53 + curl * 7 + swing;
+    const end = 45 + curl * 23 + swing * 1.5;
+    const signature = [root, mid.toFixed(1), end.toFixed(1), curl.toFixed(2)].join("/");
+    if (signature === tailSignature) return;
+    tailSignature = signature;
+    tail[0].setAttribute("d", `M${root} 61 Q30 64 22 ${mid + 11}`);
+    tail[1].setAttribute("d", `M22 ${mid + 11} Q10 ${mid + 12} 8 ${mid + 3}`);
+    tail[2].setAttribute("d", `M8 ${mid + 3} Q5 ${mid - 4} ${14 + curl * 7} ${end}`);
+  };
+}
+
 // A continuous U-shaped path around the stage, with a horizontal perch on mobile.
 export function perchPoint(distance, { width, height, rim, foot, petWidth, petHeight }) {
   const platform = Math.max(0, height - foot);

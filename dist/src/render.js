@@ -48,7 +48,7 @@ export class Renderer {
     const availableHeight = (stage?.clientHeight || innerHeight) - 2 * MARGIN;
     const widthCell = Math.floor(availableWidth / w.W);
     const heightCell = Math.floor(availableHeight / w.H);
-    const nextCell = Math.max(8, Math.min(96, widthCell, heightCell));
+    const nextCell = Math.max(8, Math.min(82, widthCell, heightCell));
     const nextWidth = w.W * nextCell + 2 * MARGIN, nextHeight = w.H * nextCell + 2 * MARGIN;
     const density = Math.min(3, devicePixelRatio || 1);
     if (this.cell === nextCell && this.cssWidth === nextWidth && this.cssHeight === nextHeight && this.c.width === Math.round(nextWidth * density)) return;
@@ -407,10 +407,15 @@ export class Renderer {
       const blocked = w.grid[y][x] === "#", hovered = !blocked && this.hover?.x === x && this.hover?.y === y;
       const left = MARGIN + x * cell + 1.5, top = MARGIN + y * cell + 1.5, visualTop = top - (hovered ? 2.5 : 0);
       X.save();
-      if (hovered) { X.shadowColor = css("--cyan"); X.shadowBlur = 13; X.shadowOffsetY = 4; }
+      if (!blocked) {
+        X.fillStyle = "#192332";
+        X.beginPath();
+        X.roundRect(left, visualTop + 2, cell - 3, cell - 3, 6);
+        X.fill();
+      }
       X.fillStyle = blocked ? wall : floor; X.beginPath(); X.roundRect(left, visualTop, cell - 3, cell - 3, blocked ? 6 : 9); X.fill();
       X.strokeStyle = css("--gridline"); X.lineWidth = .8; X.stroke();
-      X.strokeStyle = blocked ? "#08112177" : "#ffffff9c";
+      X.strokeStyle = blocked ? "#08112177" : "#ffffff52";
       X.beginPath();
       X.moveTo(left + 6, visualTop + 1.5); X.lineTo(left + cell - 9, visualTop + 1.5); X.stroke();
       if (blocked) {

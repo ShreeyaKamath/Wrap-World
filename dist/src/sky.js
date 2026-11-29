@@ -71,12 +71,17 @@ export function setupSky(chapters) {
   }, true);
   const chaptersSelect = get("chapters"), mode = get("atlasMode");
   let selectedManually = false;
-  chaptersSelect.replaceChildren(...chapters.map(chapter => new Option(`${chapter.id} · ${chapter.name}`, chapter.id)));
+  chaptersSelect.replaceChildren(new Option("All constellations", "all"),
+    ...chapters.map(chapter => new Option(`${chapter.id} · ${chapter.name}`, chapter.id)));
+  chaptersSelect.value = chapters[0].id;
   function update() {
     const list = mode.getAttribute("aria-pressed") === "true";
-    get("worldMap").classList.toggle("atlas-list", list);
+    const overview = chaptersSelect.value === "all";
+    const map = get("worldMap");
+    map.classList.toggle("atlas-list", list);
+    map.classList.toggle("atlas-overview", overview && !list);
     for (const region of viewport.querySelectorAll("[data-chapter]")) {
-      region.hidden = !list && region.dataset.chapter !== chaptersSelect.value;
+      region.hidden = !list && !overview && region.dataset.chapter !== chaptersSelect.value;
     }
   }
   chaptersSelect.onchange = () => {

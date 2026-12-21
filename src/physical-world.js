@@ -2,6 +2,7 @@ import * as T from "./vendor/three-r180/three.module.min.js";
 import { DIRS, goalSatisfied, ruleSatisfied, step, topologyFor } from "./engine.js";
 import { LEVELS } from "./levels.js";
 import { chapterWorld } from "./chapter-world.js";
+import { biomeFor } from "./diorama-biomes.js";
 import { atlasScene, roomScene, spiritWardrobe } from "./spatial-scenes.js";
 import { makeCelestialSpirit, mochiGait, MOCHI_PATH, SPIRIT_STATES, steerMochi } from "./mochi-3d.js";
 export const mochiClipNames = SPIRIT_STATES;
@@ -119,12 +120,13 @@ export class PhysicalWorld {
     this.mochiWakeUntil = 0;
     this.mochiBehavior = "rest";
     this.scene = new T.Scene();
-    this.skyLight = new T.HemisphereLight(0xe2f4ff, 0x52455e, 1.82);
+    this.biome = biomeFor(chapter ?? world?.chapter);
+    this.skyLight = new T.HemisphereLight(0xd4e8ff, this.biome.wall, 1.48);
     this.scene.add(this.skyLight);
-    const moon = new T.DirectionalLight(0xffe3ba, 2.36);
+    const moon = new T.DirectionalLight(0xffe2b7, 2.08);
     moon.position.set(-7, 11, 4);
     this.scene.add(moon);
-    const rim = new T.DirectionalLight(0xb6cafa, .48);
+    const rim = new T.DirectionalLight(0xafccf5, .65);
     rim.position.set(8, 5, -8);
     this.scene.add(rim);
     this.objects = new T.Group();
@@ -251,17 +253,18 @@ export class PhysicalWorld {
     this.sizeX = world.W;
     this.sizeZ = world.H;
     const inlay = new T.RingGeometry(.075,.09,4);
+    const clay = new T.Color(this.biome.clay);
+    const floor = [.88, .98, 1.07].map(shade => clay.clone().multiplyScalar(shade).getHex());
     let usedInlay = false;
     for (let z = 0; z < world.H; z++) for (let x = 0; x < world.W; x++) {
       const wall = world.grid[z][x] === "#";
-      const floor = [0xc6b7a5, 0xd4c9b4, 0xc9bfaf];
-      const tile = this.mesh(this.objects, this.stone, wall ? 0x485875 : floor[(x * 2 + z * 7) % floor.length],
+      const tile = this.mesh(this.objects, this.stone, wall ? this.biome.wall : floor[(x * 2 + z * 7) % floor.length],
         x, -.23, z, 1, wall ? 2.8 : 1, 1);
       tile.userData.cell = { x, y: z, board: index };
       this.tiles.push(tile);
-      if (wall) this.mesh(this.objects, this.block, 0x677798, x, .34, z, .54, .055, .54).rotation.y = Math.PI / 4;
+      if (wall) this.mesh(this.objects, this.block, floor[0], x, .34, z, .45, .035, .45).rotation.y = Math.PI / 4;
       else if ((x * 5 + z * 3) % 7 === 1) {
-        const trace = this.mesh(this.objects, inlay, 0xa99b85, x, .02, z);
+        const trace = this.mesh(this.objects, inlay, this.biome.wall, x, .02, z);
         trace.rotation.x = -Math.PI / 2;
         usedInlay = true;
       }
@@ -273,15 +276,15 @@ export class PhysicalWorld {
       marker.rotation.x = -Math.PI / 2;
       return marker;
     };
-    this.mesh(this.objects, this.block, 0x354163, (world.W - 1) / 2, -.38, (world.H - 1) / 2,
+    this.mesh(this.objects, this.block, this.biome.wall, (world.W - 1) / 2, -.38, (world.H - 1) / 2,
       world.W - .18, .22, world.H - .18);
-    this.mesh(this.objects, this.block, 0x8c746e, (world.W - 1) / 2, -.51, (world.H - 1) / 2,
+    this.mesh(this.objects, this.block, floor[0], (world.W - 1) / 2, -.51, (world.H - 1) / 2,
       world.W - .37, .075, world.H - .37);
     const rails = [];
     for (const axis of ["x", "y"]) {
       const across = axis === "x";
       for (const edge of [-.6, (across ? world.W : world.H) - .4]) {
-        const rail = this.mesh(this.objects, this.block, across ? 0x7cf2ee : 0xe7baff,
+        const rail = this.mesh(this.objects, this.block, across ? new T.Color(this.biome.sun).getHex() : 0xe8f3dd,
           across ? edge : (world.W - 1) / 2, .04, across ? (world.H - 1) / 2 : edge,
           across ? .07 : world.W, .075, across ? world.H : .07, true);
         const knots = [];

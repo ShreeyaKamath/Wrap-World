@@ -1,5 +1,7 @@
 # Wrap World
 
+![Cylinder Shortcut as the explorer wraps from the right edge to the left beacon](design-audit/after/wrap-crossing-1440.jpg)
+
 **Fold the edges. Rewrite the rules. Find your way home.**
 
 Take one step off the board and land on the other side. Twist the connection and your traveller comes back reversed. **Wrap World** is a browser puzzle adventure about learning the shape of a world by moving through it.

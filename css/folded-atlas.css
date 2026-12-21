@@ -133,6 +133,14 @@ body #worldMap .locked-node .node-token { border: 2px dashed var(--atlas-rule); 
 body #worldMap .perfect .node-token { border: 3px double var(--atlas-blue); border-radius: 50%; }
 body #worldMap :is(.atlas-node-state,.node-stars,.map-region > p) { color: var(--atlas-muted); }
 body #worldMap .map-node[aria-current="step"] { outline: 2px solid var(--atlas-blue); outline-offset: -2px; }
+body #worldMap .locked-node { opacity: 1; color: var(--atlas-muted); }
+body :is(#gameScreen,#mapScreen,#creatorScreen,#topologyExplorer) button:disabled {
+  opacity: 1;
+  color: var(--atlas-muted);
+  background: var(--atlas-paper);
+  border-color: var(--atlas-rule);
+  box-shadow: none;
+}
 body #worldMap:not(.atlas-list) .map-node:not([aria-current="step"]) { background: transparent; }
 body #worldMap .map-node strong, body #worldMap .atlas-node-state {
   background: var(--atlas-sheet);
@@ -164,6 +172,73 @@ body #gameScreen :is(#objective,.movement-input > summary,.toast) { color: var(-
 body #gameScreen, body #topologyExplorer { --moon-muted: var(--atlas-muted); }
 body #gameScreen #objective { color: var(--atlas-ink); }
 body #gameScreen .movement-input > summary { color: var(--atlas-muted); }
+
+[data-chapter="1"] { --atlas-chapter-ink: #315b79; --atlas-chapter-angle: 0deg; --atlas-chapter-spacing: 5px; }
+[data-chapter="2"] { --atlas-chapter-ink: #814148; --atlas-chapter-angle: 21deg; --atlas-chapter-spacing: 6px; }
+[data-chapter="3"] { --atlas-chapter-ink: #5c4381; --atlas-chapter-angle: 42deg; --atlas-chapter-spacing: 7px; }
+[data-chapter="4"] { --atlas-chapter-ink: #6d512d; --atlas-chapter-angle: 63deg; --atlas-chapter-spacing: 8px; }
+[data-chapter="5"] { --atlas-chapter-ink: #326853; --atlas-chapter-angle: 84deg; --atlas-chapter-spacing: 9px; }
+[data-chapter="6"] { --atlas-chapter-ink: #813f2f; --atlas-chapter-angle: 105deg; --atlas-chapter-spacing: 10px; }
+[data-chapter="7"] { --atlas-chapter-ink: #285969; --atlas-chapter-angle: 126deg; --atlas-chapter-spacing: 11px; }
+[data-chapter="8"] { --atlas-chapter-ink: #4d612e; --atlas-chapter-angle: 147deg; --atlas-chapter-spacing: 12px; }
+[data-chapter="9"] { --atlas-chapter-ink: #6d425f; --atlas-chapter-angle: 168deg; --atlas-chapter-spacing: 13px; }
+[data-chapter="10"] { --atlas-chapter-ink: #34467f; --atlas-chapter-angle: 189deg; --atlas-chapter-spacing: 14px; }
+
+body #worldMap .map-region { border-inline-start-color: var(--atlas-chapter-ink, var(--atlas-blue)); }
+#gameScreen[data-chapter] .world-platform {
+  background: repeating-linear-gradient(var(--atlas-chapter-angle, 0deg), transparent 0 var(--atlas-chapter-spacing, 8px),
+    color-mix(in srgb, var(--atlas-chapter-ink, var(--atlas-blue)) 12%, transparent) var(--atlas-chapter-spacing, 8px) calc(var(--atlas-chapter-spacing, 8px) + 1px));
+}
+
+.onboarding-route {
+  position: relative;
+  flex: 0 0 84px;
+  height: 26px;
+  border-inline: 3px dashed var(--atlas-blue);
+  background: repeating-linear-gradient(90deg, transparent 0 4px, var(--atlas-rule) 4px 7px) center / 100% 1px no-repeat;
+}
+.onboarding-route span { position: absolute; top: 2px; }
+.onboarding-mochi {
+  left: 8px;
+  width: 21px;
+  height: 18px;
+  border: 1px solid var(--atlas-rust);
+  border-radius: 52% 52% 43% 43%;
+  background: radial-gradient(circle at 35% 48%, var(--atlas-ink) 1px, transparent 2px),
+    radial-gradient(circle at 65% 48%, var(--atlas-ink) 1px, transparent 2px), #ffbaa1;
+}
+.onboarding-mouse { right: 4px; }
+[data-lesson="wrapping"] .onboarding-mouse { animation: atlas-guide-mouse 2.8s ease-in-out 3; }
+[data-lesson="prediction"] .onboarding-route { display: none; }
+@keyframes atlas-guide-mouse {
+  0% { transform: translateX(-22px); opacity: 1; }
+  42% { transform: translateX(12px); opacity: 0; }
+  43% { transform: translateX(-69px); opacity: 0; }
+  58%, 100% { transform: translateX(-49px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lesson="wrapping"] .onboarding-mouse { animation: none; }
+}
+body[data-calm="true"] .onboarding-mouse { animation: none; }
+
+body .observatory-screen :is(.obs-heading h1,.obs-heading p,.obs-panel h2,.obs-panel h3,[data-obs-action]) {
+  color: var(--atlas-ink);
+}
+body .observatory-screen :is(.obs-room-controls,.obs-workbench,.obs-hotspots) button:not(.mochi button) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (min-width: 900px) and (max-height: 740px) {
+  body #gameScreen {
+    grid-template-columns: minmax(0, 1fr) minmax(330px, 36%);
+    grid-template-areas: "brief brief" "board rail" "notes notes";
+    align-items: center;
+  }
+  body #gameScreen .world-platform {
+    --stage-height: clamp(235px, calc(100dvh - 205px), 510px);
+  }
+}
 body .topology-canvases { border-block: 4px solid; border-image: var(--atlas-seam) 1; }
 body :is(.journal-card.locked,.journal-card.locked p) { opacity: 1; color: var(--atlas-muted); }
 

@@ -145,13 +145,13 @@ function updateTutorial() {
   $("tutorial").hidden = !tutorialActive;
   if (!tutorialActive) return;
   const message = {
-    movement: s.steps ? "Follow the open tiles to the star-shaped beacon." : "Try a move with the arrow keys or the on-screen pad.",
-    wrapping: "Matching edges are connected. Try stepping off a marked edge.",
+    movement: s.steps ? "Follow the tiles to the beacon." : "Use the arrows to follow Mochi.",
+    wrapping: "Follow the mouse across the seam.",
     prediction: "Select Predict landing, choose a tile, then confirm and cross."
   }[tutorialActive];
   if ($("tutorialText").textContent !== message) $("tutorialText").textContent = message;
 }
-let lastInteraction = performance.now(), idlePhase = 0;
+let lastInteraction = performance.now(), idlePhase = 0, seamHintShown = false;
 const stage = document.querySelector(".stage"), cursor = $("stageCursor"), trailRoot = $("cursorTrail");
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -247,10 +247,22 @@ topologyButton.onclick = async () => {
     } });
     topologyButton.textContent = "Close 3D view";
     sfx.menu(true);
+  if (!s.custom && s.i >= 0 && s.i < 3 && !save.onboardingSeen) {
+    tutorialActive = s.i === 0 ? "movement" : "wrapping";
+  }
+  if (save.onboardingSeen && tutorialActive !== "prediction") tutorialActive = "";
+  if (tutorialActive === "wrapping" && !renderer.reducedMotion) {
+    s.pulseUntil = performance.now() + 1500;
+    magic.onGame("pulse");
+  }
     host.querySelector('canvas')?.focus({ preventScroll: true });
   } catch {
     if (liveTopologyDialog.open) liveTopologyDialog.close();
     showToast("The topology viewer could not load. The board is still playable.");
+  if ((skipped || s.i === 2 && tutorialActive === "wrapping") && !save.onboardingSeen) {
+    save.onboardingSeen = true;
+    persist();
+  }
   } finally { topologyOpening = false; topologyButton.disabled = false; }
 };
 $("topologyExplorerLaunch").onclick = async () => {
@@ -260,6 +272,7 @@ $("topologyExplorerLaunch").onclick = async () => {
   try {
     const { mountExplorer } = await import("./topology-viewer.js");
     if (screen !== "home") return;
+  $("tutorial").dataset.lesson = tutorialActive;
     showGameDialog(dialog, button);
     explorerView = mountExplorer(host, () => { if (dialog.open) dialog.close(); });
     dialog.querySelector("select").focus();
@@ -470,12 +483,18 @@ function renderNavigation() {
   $("progressText").textContent = `${completed} / ${CAMPAIGN_LEVELS.length} levels solved`;
   if (screen === "home") {
     const inProgress = !s?.custom && !s?.won && !s?.lost && s?.steps;
+  seamHintShown = false;
     const destination = (inProgress ? s.w : LEVELS[resumeIndex()]);
     const chapter = CAMPAIGN_CHAPTERS.find(item => item.id === destination.chapter);
     $("homeDestination").textContent = `${chapter?.name || ""} · ${destination.name}`;
     $("homeDestination").hidden = false;
     const stars = CAMPAIGN_LEVELS.reduce((total, level) => total + (save.stars[level.id] || 0), 0);
     $("homeProgress").textContent = `Chapter ${chapter?.id ?? 1} of ${CAMPAIGN_CHAPTERS.length} · ${stars} ${stars === 1 ? "star" : "stars"}`;
+  if (elapsed >= 10000 && !seamHintShown && screen === "game" && tutorialActive === "wrapping") {
+    seamHintShown = true;
+    s.pulseUntil = performance.now() + 1500;
+    magic.onGame("pulse");
+  }
   }
   if (screen !== "map") return;
   $("worldMap").replaceChildren(...CAMPAIGN_CHAPTERS.map(chapter => {
@@ -669,7 +688,9 @@ function go(dx, dy) {
   s.hintDir = null;
   const result = applyMove(s.w, model(), [dx, dy], s.prediction);
   if (result.status === "blocked" || result.status === "invalid-action") {
-    s.bump = { dx, dy, t: performance.now() }; sfx.bump(); showToast("That route is blocked."); return;
+    s.bump = { dx, dy, t: performance.now() };
+    if (tutorialActive) magic.react("CONFUSED");
+    sfx.bump(); showToast("That route is blocked."); return;
   }
   if (result.status === "prediction-required") {
     s.pendingCross = [dx, dy]; sfx.bump();
@@ -1138,3 +1159,5 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) frameId = requestAnimationFrame(loop);
 });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  save.onboardingSeen = false;
+  persist();

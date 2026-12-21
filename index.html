@@ -187,10 +187,13 @@
       </details>
       <p id="toast" class="toast" aria-live="polite"></p>
       <p id="hint" class="level-hint" hidden></p>
-      <aside id="tutorial" class="tutorial" aria-label="Quick guide" hidden>
+      <div id="tutorial" class="tutorial" role="group" aria-label="Quick guide" hidden>
+        <div class="onboarding-route" aria-hidden="true">
+          <span class="onboarding-mochi"></span><span class="onboarding-mouse">🐁</span>
+        </div>
         <span id="tutorialText" aria-live="polite"></span>
         <button id="tutorialSkip" type="button">Skip guide</button>
-      </aside>
+      </div>
     </aside>
 
     <details class="learning-dock" aria-label="Learning tools">

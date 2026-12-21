@@ -38,7 +38,7 @@ export function initCreator(root, callbacks) {
     <details class="creator-guide"><summary>Quick-start guide</summary><p data-guide-step></p><div class="creator-buttons">
     <button data-action="guide-next">Next tip</button><button data-action="guide-reset">Replay guide</button><button data-action="guide-skip">Skip</button></div></details>
     <div class="creator-layout">
-      <aside class="creator-card creator-palette-card"><h2>Tiles</h2><div data-palette class="creator-palette" aria-label="Tile palette"></div>
+      <aside class="creator-card creator-palette-card" aria-label="Tiles"><h2>Tiles</h2><div data-palette class="creator-palette" aria-label="Tile palette"></div>
         <button data-action="inspect" aria-pressed="false">Inspect a tile</button>
         <details open><summary>Tile configuration</summary><div data-object></div></details>
       </aside>
@@ -53,7 +53,7 @@ export function initCreator(root, callbacks) {
       <form data-resize class="creator-buttons"><label>Width <input name="width" type="number" min="3" max="10" required></label>
         <label>Height <input name="height" type="number" min="3" max="10" required></label><button>Resize</button></form>
       <div data-preview hidden></div></section>
-      <aside class="creator-card creator-properties"><h2>Puzzle properties</h2>
+      <aside class="creator-card creator-properties" aria-label="Puzzle properties"><h2>Puzzle properties</h2>
         <div class="creator-buttons creator-operation">
           <button data-action="validate">Validate</button><button data-action="test" class="primary">Test Your World</button>
           <button data-action="preview">Preview in 3D</button><button data-action="save">Save draft</button><button data-action="duplicate">Duplicate</button><button data-action="share">Share puzzle</button>

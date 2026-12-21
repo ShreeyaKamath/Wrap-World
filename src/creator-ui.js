@@ -1,5 +1,5 @@
 import { createEditor, newBoard, newPuzzle, paintTile, resizeBoard, TILE_NAMES } from "./creator-model.js";
-import { sfx } from "./audio.js";
+import { sfx } from "./audio-session.js";
 import { showGameDialog } from "./dialogs.js";
 import { compilePuzzle } from "./creator-schema.js";
 import { createValidator } from "./creator-validation.js";

@@ -8,7 +8,7 @@ import { advancePatrols, advanceRace, applyHypothesis, applyMove } from "./simul
 import { initAdvancedLab } from "./advanced-ui.js";
 import { Renderer } from "./render.js";
 import { initLabs } from "./labs.js";
-import { activateAudio, normalizeAudio, pauseAudio, setAudioPreferences, setBossAudio, setObservatoryAudio, sfx, setMuted } from "./audio.js";
+import { activateAudio, normalizeAudio, pauseAudio, setAudioPreferences, setBossAudio, setObservatoryAudio, sfx, setMuted } from "./audio-session.js";
 import { createMagic } from "./magic.js";
 import { setupSky, drawLinks } from "./sky.js";
 
@@ -51,7 +51,7 @@ for (const [id, key] of [["playAmbience", "ambience"], ["gentleAudio", "gentle"]
   });
 }
 for (const type of ["keydown", "mousedown", "touchend", "click"]) {
-  document.addEventListener(type, event => { if (event.isTrusted) activateAudio(); }, { capture: true, passive: true });
+  document.addEventListener(type, event => { if (event.isTrusted && !save.muted) activateAudio(); }, { capture: true, passive: true });
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseAudio(); });
 addEventListener("pagehide", pauseAudio);

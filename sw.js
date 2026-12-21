@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `wrapworld:${scope}:`;
-const version = `${prefix}34`;
+const version = `${prefix}76`;
 const files = [
   "index.html", "manifest.webmanifest", "icons/icon.svg",
   "css/art/mochi-poses.png",
@@ -8,7 +8,7 @@ const files = [
     "creator", "observatory", "challenges", "release", "atelier", "atlas-tokens", "folded-atlas"].map(name => `css/${name}.css`),
   ...["inter", "jetbrains-mono", "space-grotesk", "atkinson", "fraunces"].map(name => `css/fonts/${name}.woff2`),
   ...["main", "dialogs", "engine", "levels", "expansion", "campaign", "save", "simulation", "advanced", "advanced-ui",
-    "render", "audio", "labs", "magic", "mochi", "companion", "sky", "challenges", "challenge-catalog", "challenge-records",
+    "render", "audio", "audio-session", "audio-preferences", "labs", "magic", "mochi", "companion", "sky", "challenges", "challenge-catalog", "challenge-records",
     "surfaces", "topology-state", "topology-draw", "topology-viewer", "creator-model", "creator-schema", "creator-ui",
     "creator-validation", "creator-worker", "creator-store", "creator-share", "observatory", "observatory-state",
     "observatory-art"].map(name => `src/${name}.js`)

@@ -3,7 +3,7 @@ import { SURFACE_INFO } from "./surfaces.js";
 import { connectionId, viewBoard } from "./topology-state.js";
 import { applyMove } from "./simulation.js";
 import { DIRS, initialState, parse } from "./engine.js";
-import { sfx } from "./audio.js";
+import { sfx } from "./audio-session.js";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const defaults = () => ({ yaw: .68, pitch: -.57, zoom: .98 });

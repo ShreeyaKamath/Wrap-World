@@ -1,3 +1,6 @@
+import { audioDefaults, normalizeAudio } from "./audio-preferences.js";
+export { audioDefaults, normalizeAudio } from "./audio-preferences.js";
+
 let ctx;
 let master;
 let buses;
@@ -12,17 +15,7 @@ let bossHarmony;
 const voices = new Map();
 const lastCue = new Map();
 const MAX_VOICES = 24;
-export const audioDefaults = Object.freeze({ master: 72, effects: 70, ambient: 22, mochi: 35, ambience: false, gentle: false });
 let mix = { ...audioDefaults };
-
-export function normalizeAudio(saved) {
-  const result = { ...audioDefaults };
-  for (const key of ["master", "effects", "ambient", "mochi"]) {
-    if (Number.isFinite(saved?.[key])) result[key] = Math.max(0, Math.min(100, Math.round(saved[key])));
-  }
-  for (const key of ["ambience", "gentle"]) result[key] = saved?.[key] === true;
-  return result;
-}
 
 function applyMix() {
   if (!ctx) return;

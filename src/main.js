@@ -13,6 +13,7 @@ import { activateAudio, normalizeAudio, pauseAudio, setAudioPreferences, setBoss
 import { createMagic } from "./magic.js";
 import { setupSky, drawLinks, showRestoration } from "./sky.js";
 import { applyChapterArt } from "./chapter-art.js";
+import { applyBiome } from "./diorama-biomes.js";
 import { QUALITY, resolveQuality } from "./vfx.js";
 
 const $ = id => document.getElementById(id);
@@ -670,6 +671,7 @@ function renderNavigation() {
     region.className = "map-region";
     region.dataset.chapter = chapter.id;
     const atmosphere = applyChapterArt(region, chapter.id);
+    applyBiome(region, chapter.id);
     const levels = CAMPAIGN_LEVELS.filter(level => level.chapter === chapter.id);
     const solved = levels.filter(level => save.stars[level.id]).length;
     region.classList.toggle("mastered", solved === levels.length);
@@ -750,6 +752,7 @@ function ui() {
   $("atlasSurface").parentElement.dataset.y = s.revealed ? currentTopology.y : 0;
   const chapter = CHAPTERS.find(item => item.id === s.w.chapter) || CHAPTERS.at(-1);
   const atmosphere = applyChapterArt(document.body, s.custom ? null : s.w.chapter);
+  applyBiome($("gameScreen"), s.custom ? null : s.w.chapter);
   $("gameScreen").dataset.chapter = s.custom ? "" : s.w.chapter;
   $("chapterName").title = atmosphere;
   const rank = currentRank(), boss = !s.custom && (s.i + 1) % 4 === 0;

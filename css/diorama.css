@@ -1,0 +1,207 @@
+@import url("diorama-tokens.css");
+
+html body {
+  --font-body: var(--d-body);
+  --font-display: var(--d-display);
+  --fg: var(--d-text);
+  --mut: var(--d-muted);
+  --moon-muted: var(--d-muted);
+  --mint: var(--d-sun);
+  --cyan: var(--d-sun);
+  --panel: var(--d-surface);
+  --card: var(--d-surface);
+  --line: var(--d-line);
+  background: radial-gradient(ellipse at 48% 74%, var(--d-horizon), transparent 70%), var(--d-sky);
+  color: var(--d-text);
+  font-family: var(--d-body);
+  overflow-x: clip;
+}
+body::before { display: none; }
+body :is(h1,h2,h3) { font-family: var(--d-display); }
+body :is(button,summary,input,textarea,select) { font-family: var(--d-body); }
+body :is(button,summary,select,input,textarea):focus-visible { outline: 3px solid var(--d-sun); outline-offset: 3px; }
+body button:not(.map-node) { min-width: 44px; min-height: 44px; }
+body :is(button.primary,#playLevel,#predictBtn) {
+  background: var(--d-sun);
+  color: var(--d-ink);
+  border: 0;
+  box-shadow: var(--d-depth);
+}
+body :is(button,summary) { transition: transform var(--d-quick) var(--d-ease); }
+body button:active:not(:disabled) { transform: translateY(2px) scale(.98); }
+
+body .topbar {
+  background: #192d28;
+  border-color: #ffffff26;
+  color: var(--d-text);
+}
+body .topbar .progress-track span { background: var(--d-sun); }
+body .topbar .brand { font-family: var(--d-display); }
+
+body:has(#gameScreen:not([hidden])) .topbar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 10;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  display: flex;
+  justify-content: center;
+  box-shadow: none;
+}
+body:has(#gameScreen:not([hidden])) .topbar .brand { display: none; }
+body:has(#gameScreen:not([hidden])) .topbar .top-progress { width: min(24%, 240px); }
+body:has(#gameScreen:not([hidden])) .topbar .top-actions { position: absolute; inset: 8px 12px auto auto; }
+body:has(#gameScreen:not([hidden])) .topbar .top-actions button {
+  background: #172a26;
+  border-color: #ffffff55;
+}
+
+body #gameScreen {
+  width: 100%;
+  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+  padding: 0 12px 16px;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: 1fr auto auto;
+  grid-template-areas: "board" "rail" "notes";
+  align-items: center;
+  gap: 0;
+  background: radial-gradient(ellipse at 52% 57%, var(--d-horizon), transparent 72%), var(--d-sky);
+}
+#gameScreen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 28% 6% at 15% 33%, #fff8d831, transparent),
+    radial-gradient(ellipse 24% 5% at 85% 58%, #d6efe739, transparent),
+    radial-gradient(ellipse 18% 4% at 77% 26%, #fff8d82b, transparent);
+  animation: diorama-clouds var(--d-drift) ease-in-out infinite alternate;
+}
+@keyframes diorama-clouds { to { transform: translateX(1.5%); opacity: .65; } }
+
+body #gameScreen > .game-brief {
+  position: absolute;
+  inset: 12px auto auto 14px;
+  z-index: var(--d-hud);
+  max-width: 35%;
+  justify-items: start;
+  text-align: start;
+  padding: 8px 12px;
+  border-radius: var(--d-round);
+  color: var(--d-text);
+  background: #172a26;
+}
+body #gameScreen .title-row h1 {
+  color: var(--d-text);
+  font: 650 clamp(1rem,2vw,1.6rem)/1 var(--d-display);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+body #gameScreen #chapterName { color: var(--d-sun); font-size: .68rem; }
+body #gameScreen .brief-mission :is(p,span) { color: var(--d-muted); font-size: .8rem; }
+body #gameScreen .board-column { padding-top: 62px; }
+body #gameScreen .world-platform {
+  --stage-height: clamp(185px, calc(100svh - 270px), 820px);
+  width: min(100%, calc(var(--stage-height) * 1.65));
+  border: 0;
+  background: none;
+}
+body #gameScreen .world-platform :is(.stage-frame,.stage) {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body #gameScreen .world-platform .stage:focus-within { outline: none; }
+body #gameScreen #c:focus-visible { outline: 2px dashed var(--d-sun); }
+body #gameScreen .game-rail { width: min(100%, 52rem); gap: 4px; }
+body #gameScreen .run-counts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--d-text);
+  font-size: .88rem;
+}
+#gameScreen .run-counts b { font: 700 1.38rem/1 var(--d-display); }
+.atlas-topology { display: inline-flex; align-items: center; gap: 5px; text-transform: capitalize; }
+.atlas-topology svg { width: 32px; height: 28px; fill: none; stroke: var(--d-sun); stroke-width: 1.6; }
+.atlas-topology svg path { display: none; }
+.atlas-topology[data-x="1"] .atlas-axis-x,
+.atlas-topology[data-x="2"] :is(.atlas-axis-x,.atlas-twist-x),
+.atlas-topology[data-y="1"] .atlas-axis-y,
+.atlas-topology[data-y="2"] :is(.atlas-axis-y,.atlas-twist-y) { display: inline; }
+
+body #gameScreen .control-card { display: grid; justify-content: center; gap: 4px; }
+body #gameScreen .action-row {
+  width: auto;
+  padding: 5px;
+  border-radius: 25px;
+  background: #132622;
+  box-shadow: var(--d-depth);
+}
+body #gameScreen .action-row > button,
+body #gameScreen .camera-menu > summary {
+  height: 48px;
+  min-width: 48px;
+  gap: 0;
+  font-size: 0;
+  border-radius: var(--d-round);
+  background: transparent;
+  color: var(--d-text);
+  border: 1px solid transparent;
+}
+body #gameScreen .action-row svg { width: 21px; height: 21px; }
+body #gameScreen .action-row #hintBtn { background: var(--d-sun); color: var(--d-ink); }
+body #gameScreen :is(.control-note,.movement-input summary) { color: var(--d-muted); }
+body #gameScreen .movement-input summary { min-height: 44px; }
+body #gameScreen .action-row #actionTools { background: #ffffff13; }
+body #gameScreen .primary-mechanic button { padding-inline: 14px; }
+body #gameScreen #worldPulse { background: #172a26; color: var(--d-sun); }
+body #gameScreen #tutorial { color: var(--d-text); background: #172a26; }
+.onboarding-route { display: none; }
+[data-lesson="wrapping"] .onboarding-route {
+  display: flex;
+  align-items: center;
+  width: 52px;
+  height: 24px;
+  border-inline: 2px dashed var(--d-sun);
+}
+.onboarding-mouse { animation: diorama-guide 2.8s var(--d-ease) 3; }
+@keyframes diorama-guide {
+  0% { translate: 9px 0; }
+  44% { translate: 35px 0; opacity: 0; }
+  45% { translate: -7px 0; opacity: 0; }
+  65%,100% { translate: 6px 0; opacity: 1; }
+}
+
+body #worldMap .map-region {
+  border-radius: var(--d-round);
+  background-color: var(--d-sky);
+  border-inline-start: 5px solid var(--d-clay);
+  color: var(--d-text);
+}
+body #worldMap .node-token { color: var(--d-sun); }
+body #worldMap .locked-node .node-token { border: 2px dashed var(--d-line); border-radius: 3px; }
+body #worldMap .perfect .node-token { border: 3px double var(--d-sun); }
+body :is(dialog,.dialog-head,.creator-card,.obs-workbench,.topology-viewer) { background: var(--d-surface); color: var(--d-text); }
+body dialog { border: 1px solid var(--d-line); border-radius: 25px; box-shadow: var(--d-depth); }
+
+@media (max-width: 640px) {
+  body:has(#gameScreen:not([hidden])) .topbar .top-progress { display: none; }
+  body #gameScreen > .game-brief { max-width: calc(100% - 160px); }
+  body #gameScreen .world-platform { --stage-height: clamp(170px, calc(100svh - 375px), 520px); }
+  body #gameScreen .movement-input .pad { grid-template-columns: repeat(4,48px); grid-template-rows: 48px; }
+  body #gameScreen .movement-input .pad > span { display: none; }
+  body #gameScreen .movement-input .pad button { width: 48px; height: 48px; }
+  body #gameScreen .action-row > button, body #gameScreen .camera-menu > summary { width: 48px; }
+  body #gameScreen .control-note { position: absolute; clip-path: inset(50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gameScreen::before, .onboarding-mouse { animation: none; }
+}
+body[data-calm="true"] :is(#gameScreen,.onboarding-mouse)::before,
+body[data-calm="true"] .onboarding-mouse { animation: none; }

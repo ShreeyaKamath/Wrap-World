@@ -16,7 +16,7 @@ export function migrateSave(source) {
   for (const [id, xp] of Object.entries(save.levelXp)) save.levelXp[id] = count(xp);
   save.xp = count(save.xp);
   save.eulerWins = count(save.eulerWins);
-  save.muted = save.muted === true;
+  save.muted = save.muted !== false;
   save.tutorialSeen = save.tutorialSeen === true;
   if (!isRecord(save.audio)) delete save.audio;
   if (isRecord(save.magic)) {

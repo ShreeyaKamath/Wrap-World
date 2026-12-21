@@ -24,3 +24,11 @@ Wrap World uses parchment and ink for reading, atlas blue for primary actions an
 | Challenges and labs | The Daily Star receives a stronger treatment. Lab and trial controls share the atlas palette. |
 
 Baseline and updated browser captures are in `design-audit/before/` and `design-audit/after/`.
+
+## Second pass
+
+The first three campaign boards use a compact guide with Mochi and a mouse crossing a paired seam. Level 1 introduces movement on a flat board. Levels 2 and 3 show the wrap. A skip or a seam crossing on level 3 records `onboardingSeen`. Reduced motion keeps the guide still.
+
+Each chapter has an ink color and a ruled board surround with its own angle and spacing. The map uses matching chapter ink. Ambient audio uses ten existing Web Audio chord palettes. Sound defaults to muted and the player’s preference persists. The synthesis module loads on the first sound-enabled gesture.
+
+The follow-up report and its browser measurements live in [after-v2](design-audit/after-v2/).

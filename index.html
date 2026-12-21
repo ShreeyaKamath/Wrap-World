@@ -8,7 +8,10 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Wrap World · A Topology Puzzle Adventure">
   <meta property="og:description" content="Fold space, cross glowing seams, and follow Mochi through 48 topology puzzles.">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="icons/social-preview.jpg">
+  <meta property="og:image:alt" content="Wrap World title and floating sanctuary beneath a ringed moon">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="icons/social-preview.jpg">
   <title>Wrap World · A Topology Puzzle Adventure</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg">
@@ -49,33 +52,95 @@
 
   <main id="homeScreen" class="home-screen">
     <div class="home-copy">
-      <h1 id="homeTitle" tabindex="-1">Wrap World</h1>
-      <p>Find your way around worlds that fold back on themselves.</p>
+      <h1 id="homeTitle" tabindex="-1">Wrap <span>World</span></h1>
+      <p>Find your way through worlds that fold.</p>
     </div>
-    <div class="mini-world" aria-hidden="true">
-      <div class="mini-sky"></div>
-      <svg class="mini-constellation" viewBox="0 0 500 500" fill="none"><path d="M36 306 100 212 70 130 158 86 228 111M318 375l65 20 58-60-31-52 36-91" /><g><circle cx="36" cy="306" r="3"/><circle cx="100" cy="212" r="4"/><circle cx="70" cy="130" r="3"/><circle cx="158" cy="86" r="5"/><circle cx="228" cy="111" r="3"/><circle cx="318" cy="375" r="3"/><circle cx="383" cy="395" r="5"/><circle cx="441" cy="335" r="3"/><circle cx="410" cy="283" r="4"/><circle cx="446" cy="192" r="3"/></g></svg>
-      <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-      <div class="mini-board"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
-      <div class="mini-traveller"><i></i><i></i></div>
+    <div id="physicalMenu" class="mini-world" aria-hidden="true">
+      <svg class="mini-world-art" viewBox="0 0 600 410" focusable="false">
+        <defs>
+          <linearGradient id="islandStone" x2=".2" y2="1"><stop stop-color="#f0e4d0"/><stop offset="1" stop-color="#9daec0"/></linearGradient>
+          <linearGradient id="islandCliff" x2="0" y2="1"><stop stop-color="#68788c"/><stop offset="1" stop-color="#263044"/></linearGradient>
+          <radialGradient id="islandMist"><stop stop-color="#9b9edb" stop-opacity=".45"/><stop offset="1" stop-color="#9b9edb" stop-opacity="0"/></radialGradient>
+          <g id="islandTile"><path d="M0 0h75l31 23H31Z" fill="url(#islandStone)" stroke="#354961" stroke-width="2"/><path d="M10 3h62l25 17" fill="none" stroke="#fff5da" stroke-opacity=".6"/><path d="m39 16 8-3 8 3-8 3Z" fill="none" stroke="#53697d" opacity=".35"/></g>
+          <g id="islandPillar"><path d="m0 8 12-8 13 8v64l-13 8L0 71Z" fill="url(#islandCliff)"/><path d="M0 8l12-8v68L0 76Z" fill="#c1c4ce"/><path d="m6 13 1 48" stroke="#fff2cb" opacity=".6"/></g>
+        </defs>
+        <ellipse cx="307" cy="178" rx="270" ry="160" fill="url(#islandMist)"/>
+        <g fill="none" stroke="#c3c7f2" opacity=".28">
+          <circle cx="381" cy="121" r="96"/><circle cx="381" cy="121" r="104" stroke-dasharray="1 8"/>
+          <ellipse cx="300" cy="217" rx="268" ry="63" transform="rotate(-17 300 217)"/>
+          <path d="M77 112h18m-9-9v18m412-55h14m-7-7v14"/>
+        </g>
+        <g fill="#e5d0aa"><circle cx="118" cy="152" r="2"/><circle cx="502" cy="182" r="3"/><circle cx="200" cy="98" r="2"/><circle cx="468" cy="294" r="2"/><circle cx="85" cy="275" r="2"/></g>
+        <path d="m122 277 29-12 23 14-22 17-17-4Z M476 134l20-12 21 8-19 26Z M427 341l32-14 22 11-37 21Z" fill="url(#islandCliff)" stroke="#7889a2"/>
+        <path d="m115 170 300 0 93 69-18 40-59 31-105 48-76-5-42-22-42-16-28-49Z" fill="url(#islandCliff)" stroke="#8b9bb0" stroke-width="2"/>
+        <path d="m139 253 64 35 70 5 53 26 87-32 78-40m-331 47 56 17 50 25 54 5 43-19" fill="none" stroke="#9bacca" opacity=".45"/>
+        <path d="m259 295 24 11-16 25-13-9Zm121 2 21-11-5 20-10 13Z" fill="#7ab9d2" opacity=".75"/>
+        <g transform="translate(115 170)">
+          <use href="#islandTile"/><use href="#islandTile" x="75"/><use href="#islandTile" x="150"/><use href="#islandTile" x="225"/>
+          <use href="#islandTile" x="31" y="23"/><use href="#islandTile" x="106" y="23"/><use href="#islandTile" x="181" y="23"/><use href="#islandTile" x="256" y="23"/>
+          <use href="#islandTile" x="62" y="46"/><use href="#islandTile" x="137" y="46"/><use href="#islandTile" x="212" y="46"/><use href="#islandTile" x="287" y="46"/>
+        </g>
+        <path d="m146 193 31 23m269-23 31 23" stroke="#283b61" stroke-width="11"/>
+        <path class="island-seams" d="m146 193 31 23m269-23 31 23" stroke="#a8fdff" stroke-width="4" stroke-linecap="round"/>
+        <use href="#islandPillar" x="247" y="104"/><use href="#islandPillar" x="349" y="104"/>
+        <path d="M252 120q52-92 117 0l-12 8q-48-73-97 0Z" fill="#b3b4c7" stroke="#f3dfb7" stroke-width="2"/>
+        <path d="M275 106q33-39 67 0" fill="none" stroke="#eecc8d" stroke-width="2"/>
+        <g transform="translate(321 165)">
+          <ellipse cy="16" rx="27" ry="6" fill="#5a5262" opacity=".4"/>
+          <g class="island-beacon"><circle r="24" fill="#ffdb8d" opacity=".16"/><path d="m0-22 6 15 15 7-15 7-6 15-6-15-15-7 15-7Z" fill="#ffe3a0" stroke="#fff4d1" stroke-width="2"/><circle cx="24" cy="-9" r="2" fill="#fff4d1"/></g>
+        </g>
+        <g transform="translate(235 205)">
+          <g class="island-explorer">
+            <ellipse cy="3" rx="13" ry="4" fill="#26374b" opacity=".48"/>
+            <path d="M-12-5v-13a12 13 0 0 1 24 0v13l-5 5H-7Z" fill="#cf684d" stroke="#ffe1bb" stroke-width="2"/>
+            <rect x="-8" y="-20" width="16" height="11" rx="5" fill="#172536"/>
+            <path d="M-3-15h.1m6 0h.1" stroke="#e3ffff" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </g>
+      </svg>
     </div>
     <div id="homeMagic" class="magic-lane"></div>
     <div class="home-actions"><button id="continueBtn" class="primary">Play Adventure</button><p id="homeDestination" hidden></p><p id="homeProgress"></p></div>
     <nav class="home-destinations" aria-label="Explore Wrap World">
-      <button id="chooseBtn"><span aria-hidden="true">⌁</span> World Map</button>
-      <button id="challengeLaunch"><span aria-hidden="true">✦</span> Challenges</button>
-      <button id="observatoryLaunch"><span aria-hidden="true">☾</span> Mochi’s Observatory</button>
-      <button id="creatorLaunch"><span aria-hidden="true">◇</span> Puzzle Creator</button>
+      <button id="chooseBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17 8 6l5 8 7-9M2 17h.01M8 6h.01M13 14h.01M20 5h.01"/></svg><span>World Map</span></button>
+      <button id="challengeLaunch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8Z"/></svg><span>Challenges</span></button>
+      <button id="observatoryLaunch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11ZM18 3v6m-3-3h6"/></svg><span>Mochi’s Observatory</span></button>
+      <button id="creatorLaunch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5m-9 5L3 7m9 5v10"/></svg><span>Create a World</span></button>
       <button id="topologyExplorerLaunch" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="8"/><ellipse cx="12" cy="12" rx="5" ry="3"/></svg><span>Topology Explorer</span></button>
     </nav>
-    <details id="homeTools"><summary>Field guide and labs</summary>
+    <details id="homeTools"><summary>Extras</summary>
       <div>
+        <button id="homeSettings" type="button" class="quiet">Settings</button>
+        <button id="homeJournal" type="button" class="quiet">Journal</button>
+        <button id="homePetMochi" type="button" class="quiet">Pet Mochi</button>
+        <button id="homeTouchTail" type="button" class="quiet">Touch Mochi’s tail</button>
+        <button id="homeLightGateway" type="button" class="quiet" hidden>Light the gateway</button>
         <button id="advancedLaunch" class="quiet">Advanced Mechanics Lab</button>
         <button id="howBtn" class="quiet">How to play</button>
         <button id="discoveriesBtn" class="quiet">Discoveries</button>
       </div>
     </details>
   </main>
+  <aside id="mochi3dLab" class="mochi-3d-lab" hidden aria-labelledby="mochi3dTitle">
+    <h2 id="mochi3dTitle">Mochi model lab</h2>
+    <div class="mochi-lab-views">
+      <button type="button" data-mochi-view="front">Front</button>
+      <button type="button" data-mochi-view="side">Side</button>
+      <button type="button" data-mochi-view="rear">Rear</button>
+      <button type="button" data-mochi-view="elevated">Elevated</button>
+      <label><input id="mochiTurntable" type="checkbox"> Auto rotate</label>
+    </div>
+    <div class="mochi-lab-views">
+      <label>Clip <select id="mochi3dClip"></select></label>
+      <label>Speed <input id="mochi3dSpeed" type="range" min=".25" max="2" step=".05" value="1"></label>
+      <label>Zoom <input id="mochi3dZoom" type="range" min=".55" max="1.5" step=".05" value="1"></label>
+      <label>Fill light <input id="mochi3dLight" type="range" min=".3" max="3" step=".1" value="2.1"></label>
+      <label><input id="mochi3dPause" type="checkbox"> Pause</label>
+      <label><input id="mochi3dBones" type="checkbox"> Skin bones</label>
+      <label><input id="mochi3dWire" type="checkbox"> Wireframe</label>
+    </div>
+    <p id="mochi3dStats"></p>
+  </aside>
 
   <main id="observatoryScreen" class="observatory-screen" hidden></main>
   <main id="challengeScreen" class="challenge-screen" hidden>
@@ -92,9 +157,11 @@
     <div class="sky-controls">
       <label>Chapter <select id="chapters"></select></label>
       <button id="atlasMode" type="button" aria-pressed="false">List view</button>
+      <button id="atlas3dToggle" type="button" aria-pressed="false" hidden>3D atlas</button>
       <div id="atlasZoom" class="atlas-zoom"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="resetSky">Reset zoom</button></div>
     </div>
     <div id="mapMagic" class="magic-lane"><button id="shootingStar" hidden aria-label="Catch shooting star">✦</button></div>
+    <section id="atlas3dView" class="spatial-atlas" aria-label="Three-dimensional chapter landmarks" hidden></section>
     <div id="skyViewport"><div id="worldMap" class="world-map"></div></div>
   </main>
 
@@ -109,12 +176,6 @@
         <p id="objective"></p>
         <span id="missionComplete" role="status" hidden>✓ Mission complete</span>
       </div>
-      <div class="run-counts" aria-label="Run progress">
-        <span>Moves <b id="st">0</b></span><span>Par <b id="par">0</b></span>
-        <span class="atlas-topology"><svg viewBox="0 0 36 30" aria-hidden="true"><rect x="8" y="5" width="20" height="20"/><path class="atlas-axis-x" d="M4 21V9l-2 3m2-3 2 3M32 21V9m-2 3 2-3 2 3"/><path class="atlas-twist-x" d="m30 18 2 3 2-3"/><path class="atlas-axis-y" d="M13 2h10m-3-2 3 2-3 2M13 28h10m-3-2 3 2-3 2"/><path class="atlas-twist-y" d="m16 26-3 2 3 2"/></svg><span id="atlasSurface"></span></span>
-        <button id="atlasSound" type="button" aria-label="Mute audio" aria-pressed="false">Sound on</button>
-        <div class="par-track" aria-hidden="true"><span id="parFill"></span></div>
-      </div>
     </header>
     <section class="board-column" aria-label="Puzzle board">
       <div class="world-platform">
@@ -127,6 +188,7 @@
         </div>
        </div>
        <div id="gameMagic" class="magic-lane"></div>
+       <button id="skipVictory" type="button" hidden>View results</button>
        <div id="worldTransit" class="world-transit" hidden>
          <div aria-hidden="true">✦</div><p id="transitTitle"></p><button id="skipTransit">Skip transition</button>
        </div>
@@ -147,6 +209,12 @@
     </section>
 
     <aside class="game-rail" aria-label="Gameplay controls">
+      <div class="run-counts" aria-label="Run progress">
+        <span>Moves <b id="st">0</b></span><span>Par <b id="par">0</b></span>
+        <span class="atlas-topology"><svg viewBox="0 0 36 30" aria-hidden="true"><rect x="8" y="5" width="20" height="20"/><path class="atlas-axis-x" d="M4 21V9l-2 3m2-3 2 3M32 21V9m-2 3 2-3 2 3"/><path class="atlas-twist-x" d="m30 18 2 3 2-3"/><path class="atlas-axis-y" d="M13 2h10m-3-2 3 2-3 2M13 28h10m-3-2 3 2-3 2"/><path class="atlas-twist-y" d="m16 26-3 2 3 2"/></svg><span id="atlasSurface"></span></span>
+        <button id="atlasSound" type="button" aria-label="Mute audio" aria-pressed="false">Sound on</button>
+        <div class="par-track" aria-hidden="true"><span id="parFill"></span></div>
+      </div>
       <section id="mechanicCard" class="mechanic-card" aria-label="Level action">
         <div id="primaryMechanic" class="primary-mechanic">
           <button id="predictBtn" aria-pressed="false">Predict landing</button>
@@ -164,9 +232,24 @@
         </div>
         </details>
         <div class="action-row">
-          <button id="undo" title="Undo (Z)" aria-describedby="undoReason">Undo <kbd>Z</kbd></button>
-          <button id="hintBtn" title="Hint (H)">Hint <kbd>H</kbd></button>
-          <button id="reset" title="Restart (R)">Restart <kbd>R</kbd></button>
+          <button id="undo" title="Undo (Z)" aria-describedby="undoReason"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
+          <button id="hintBtn" title="Hint (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg>Hint</button>
+          <button id="reset" title="Restart (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7m-1-7V4m0 6h6"/></svg>Restart</button>
+          <details class="camera-menu">
+            <summary title="Board camera and view options" aria-controls="cameraOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="3"/></svg>Camera</summary>
+          </details>
+          <button id="actionTools" type="button" title="Field notes and tools" aria-controls="fieldTools" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3 3 3 0 0 1 3-3h6v14h-6a3 3 0 0 0-3 2 3 3 0 0 0-3-2H3zM12 8v13"/></svg>Tools</button>
+          <div id="cameraOptions" class="camera-options">
+            <button id="viewTopology" type="button" aria-label="View puzzle in 3D">Topology view</button>
+            <button id="physicalToggle" type="button" aria-pressed="false" hidden>Physical board</button>
+            <div id="physicalCamera" class="physical-camera" aria-label="Board camera" hidden>
+              <button id="physicalRotate" type="button">Rotate</button>
+              <button id="physicalTop" type="button">Top-down</button>
+              <button id="physicalZoomOut" type="button">Zoom out</button>
+              <button id="physicalZoomIn" type="button">Zoom in</button>
+              <button id="physicalReset" type="button">Reset view</button>
+            </div>
+          </div>
         </div>
         <p id="undoReason" class="control-note">Make a move to enable Undo.</p>
       </section>
@@ -196,7 +279,7 @@
       </div>
     </aside>
 
-    <details class="learning-dock" aria-label="Learning tools">
+    <details class="learning-dock" id="fieldTools" aria-label="Learning tools">
       <summary>Field notes and tools</summary>
       <div class="field-notes">
         <details class="world-rules"><summary>World rules</summary>
@@ -212,7 +295,6 @@
           </div>
           <div id="bonusTrack" class="bonus-track"></div><span id="streakText"></span>
         </details>
-        <button id="viewTopology" type="button">View in 3D</button>
       <details class="concept-card" id="conceptPanel"><summary>Math lens</summary><h2 id="conceptTitle">Quotient space</h2><p id="conceptText"></p></details>
       <details class="evidence-card" id="evidencePanel"><summary>Experiment log</summary><div id="evidence"><p class="muted">Seam crossings will leave evidence here.</p></div></details>
       <div class="legend-card"><span><i class="key-dot"></i> key</span><span><i class="crystal-dot"></i> orientation crystal</span><span><i class="enemy-dot"></i> patrol</span><span><i class="ghost-dot"></i> solver ghost</span><span><i class="phase-dot"></i> phase switch</span></div>
@@ -249,11 +331,15 @@
       <label><span>Master</span><input id="vol-master" type="range" min="0" max="100" value="72"><output for="vol-master"></output></label>
       <label><span>Sound effects</span><input id="vol-effects" type="range" min="0" max="100" value="70"><output for="vol-effects"></output></label>
       <label><span>Ambience</span><input id="vol-ambient" type="range" min="0" max="100" value="22"><output for="vol-ambient"></output></label>
+      <label><span>Music</span><input id="vol-music" type="range" min="0" max="100" value="26"><output for="vol-music"></output></label>
       <label><span>Mochi</span><input id="vol-mochi" type="range" min="0" max="100" value="35"><output for="vol-mochi"></output></label>
       <label class="audio-toggle"><input id="playAmbience" type="checkbox"> Enable cosmic ambience</label>
+      <label class="audio-toggle"><input id="playMusic" type="checkbox"> Enable celestial music</label>
       <label class="audio-toggle"><input id="gentleAudio" type="checkbox"> Gentle audio</label>
+      <button id="soundPreview" type="button">Preview sound</button>
     </fieldset>
     <fieldset class="magic-settings"><legend>Visual effects</legend>
+      <label>Visual quality <select id="visualQuality"><option value="auto">Auto</option><option value="low">Low</option><option value="balanced" selected>Balanced</option><option value="high">High</option></select></label>
       <label><input id="ambientMagic" type="checkbox"> Ambient effects</label>
       <label><input id="calmMotion" type="checkbox"> Reduce motion</label>
       <label>Portal intensity <select id="portalIntensity"><option value="full">Full</option><option value="soft">Soft</option><option value="off">Static</option></select></label>
@@ -283,6 +369,7 @@
       <div class="victory-summary"><span>World <b id="victoryLevel">—</b></span><span>Rank <b id="victoryRank">—</b></span></div>
       <div class="victory-progress" aria-label="Campaign completion"><span id="victoryProgress"></span></div>
       <div id="rewards" class="rewards"></div>
+      <section id="chapterRestoration" class="chapter-restoration" hidden></section>
       <p id="nextWorld"></p>
       <div class="button-row"><button id="next" class="primary">Next level</button><button id="again">Replay</button><button id="resultLevels">Level map</button></div>
       <details class="math-result"><summary>Why this works</summary><p id="why"></p></details>
@@ -308,6 +395,7 @@
     <summary>Animation lab</summary>
     <div><button data-preview="cursor">Cursor trail</button><button data-preview="tile">Tile ripple</button><button data-preview="blink">Idle blink</button><button data-preview="firefly">Idle firefly</button><button data-preview="seam">Seam crossing</button><button data-preview="twist">Twisted seam</button><button data-preview="victory">Normal victory</button><button data-preview="perfect">Perfect victory</button><button data-preview="boss">Boss victory</button></div>
     <small>Development previews only · save data is never changed</small>
+    <div><label>Mochi pose <select id="mochiPreview"></select></label><button id="previewMochi">Preview pose</button><button id="previewRestoration">Preview chapter restoration</button></div>
   </details>
 
   <dialog id="advancedLab" aria-labelledby="advancedTitle">
@@ -323,7 +411,15 @@
       <p id="expeditionIntroTitle"></p><button id="expeditionSkip">Skip intro</button>
     </div>
     <div id="advancedBoards"></div>
-    <button id="advancedViewTopology" type="button">View in 3D</button>
+    <div id="advancedPhysical" class="advanced-physical-stage" aria-label="Physical expedition boards" hidden></div>
+    <p id="advancedPhysicalStatus" class="advanced-physical-status" hidden></p>
+    <div class="advanced-physical-tools">
+      <button id="advancedPhysicalToggle" type="button" aria-pressed="false" hidden>Physical boards</button>
+      <button id="advancedPhysicalRotate" type="button" hidden>Rotate boards</button>
+      <button id="advancedPhysicalTop" type="button" hidden>Top-down</button>
+      <button id="advancedPhysicalReset" type="button" hidden>Reset view</button>
+      <button id="advancedViewTopology" type="button">View in 3D</button>
+    </div>
     <section id="advancedTopology" aria-label="Advanced topology view" hidden></section>
     <div id="customPrediction" hidden><p id="customPredictionText"></p><button id="customCommitPrediction">Confirm crossing</button><button id="customCancelPrediction">Cancel</button></div>
     <p id="advancedStatus" role="status"></p>
@@ -338,6 +434,7 @@
     <section id="expeditionResult" hidden aria-label="Level results">
       <div id="expeditionMagic" class="magic-lane" hidden></div>
       <p id="expeditionStars"></p><p id="expeditionUnlock"></p>
+      <section id="expeditionRestoration" class="chapter-restoration" hidden></section>
       <button id="expeditionNext" class="primary">Next level</button>
       <button id="expeditionMap">World map</button>
     </section>

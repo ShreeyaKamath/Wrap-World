@@ -72,15 +72,30 @@ export function drawTopology(context, board, size, options) {
       }
     } });
   }
-  const marker = (p, color, size, text, direction) => {
+  const marker = (p, color, size, text, direction, explorer = false) => {
     const coords = projected(p);
     layers.push({ depth: coords[2] + .09, draw() {
       const [x, y] = coords;
       dot(context, coords, size + 3, "#0e182ec7");
-      dot(context, coords, size, color);
+      if (explorer) {
+        context.fillStyle = "#cf684d";
+        context.strokeStyle = "#ffe1bb";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.roundRect(x - size, y - size, size * 2, size * 2, [size, size, 3, 3]);
+        context.fill();
+        context.stroke();
+        context.fillStyle = "#172536";
+        context.beginPath();
+        context.roundRect(x - 4.5, y - 3.5, 9, 6, 2.5);
+        context.fill();
+        dot(context, [x - 2, y - .5], .9, "#e3ffff");
+        dot(context, [x + 2, y - .5], .9, "#e3ffff");
+      } else dot(context, coords, size, color);
       if (text) {
         context.font = "700 10px system-ui"; context.textAlign = "center"; context.textBaseline = "middle";
-        context.fillStyle = "#142137"; context.fillText(text, x, y + .5);
+        context.fillStyle = explorer ? "#fff3d5" : "#142137";
+        context.fillText(text, x, y + (explorer ? size + 7 : .5));
       }
       if (direction) arrow(context, coords, direction, color);
     } });
@@ -102,7 +117,7 @@ export function drawTopology(context, board, size, options) {
   const [du, dv] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[facing] || [0, 0];
   const arrowTo = graph && motion?.chain?.length && t < 1 ? undefined : point(uv[0] + .045 * du, uv[1] + .045 * dv);
   const sign = motion?.flipped && t < .5 ? -board.orientation : board.orientation;
-  marker(traveller, "#ffabc0", 7, orientation ? (sign < 0 ? "−" : "+") : "", arrowTo);
+  marker(traveller, "#ffb894", 7, orientation ? (sign < 0 ? "−" : "+") : "", arrowTo, true);
   layers.sort((a, b) => a.depth - b.depth).forEach(layer => layer.draw());
   for (const segment of board.trail || []) {
     const pieces = segment.wrapped && !continuous ? [[0, .499], [.501, 1]] : [[0, 1]];

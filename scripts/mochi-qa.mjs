@@ -40,7 +40,7 @@ async function until(test, timeout = 6000) {
   throw new Error(`Browser condition timed out: ${test}`);
 }
 const mouse = (x, y) => send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-const out = "release/mochi";
+const out = process.env.WRAP_QA_OUTPUT || "release/mochi";
 const pet = "document.querySelector('.mochi')";
 const illustrated = `Boolean(${pet}?.hasAttribute('data-illustrated'))`;
 const state = name => `${pet}.dataset.pose === '${name}'`;
@@ -180,6 +180,9 @@ try {
   assert.equal(errors.length, 0, errors.join("\n"));
   await video();
   console.log("Mochi browser QA passed. Recorded poses:", [...poses].join(", "));
+} catch (error) {
+  if (frames.length) await video().catch(recordingError => console.error(recordingError));
+  throw error;
 } finally {
   socket.close();
   await fetch(endpoint + "/json/close/" + target.id);

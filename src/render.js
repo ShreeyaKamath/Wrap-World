@@ -1,4 +1,5 @@
 import { goalSatisfied, ruleSatisfied, step, topologyFor } from "./engine.js";
+import { BoardEffects } from "./vfx.js";
 
 const palette = new Map();
 const css = name => {
@@ -14,6 +15,7 @@ export class Renderer {
     this.hover = null; this.hoverSeam = null; this.ripple = null; this.idlePhase = 0; this.idleVariant = "seam"; this.seamPreview = null; this.idleStarted = 0; this.forceBlinkUntil = 0;
     this.reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.portalIntensity = "full";
+    this.effects = new BoardEffects();
   }
 
   setHover(cell) { this.hover = cell; }
@@ -50,7 +52,7 @@ export class Renderer {
     const heightCell = Math.floor(availableHeight / w.H);
     const nextCell = Math.max(8, Math.min(82, widthCell, heightCell));
     const nextWidth = w.W * nextCell + 2 * MARGIN, nextHeight = w.H * nextCell + 2 * MARGIN;
-    const density = Math.min(3, devicePixelRatio || 1);
+    const density = Math.min(this.effects.quality.density, devicePixelRatio || 1);
     if (this.cell === nextCell && this.cssWidth === nextWidth && this.cssHeight === nextHeight && this.c.width === Math.round(nextWidth * density)) return;
     this.cell = nextCell; this.cssWidth = nextWidth; this.cssHeight = nextHeight;
     this.lastDrawnState = undefined;
@@ -134,17 +136,18 @@ export class Renderer {
     X.fillStyle = css("--gold"); X.beginPath(); X.arc(radius * 1.08, 0, Math.max(1.5, radius * .1), 0, Math.PI * 2); X.fill();
     X.rotate(-now / 1300); X.globalAlpha = alpha;
     // Luminous body.
-    const body = X.createRadialGradient(-radius * .34, -radius * .38, radius * .08, 0, 0, radius);
-    body.addColorStop(0, "#fff8ef"); body.addColorStop(.18, css("--acc2")); body.addColorStop(.72, css("--acc")); body.addColorStop(1, css("--acc-dark"));
-    X.fillStyle = body; X.shadowColor = css("--acc"); X.shadowBlur = 15;
-    X.beginPath(); X.ellipse(0, 0, radius * (1 + squash), radius * (1 - squash), 0, 0, Math.PI * 2); X.fill(); X.shadowBlur = 0;
-    X.strokeStyle = "rgba(255,255,255,.62)"; X.lineWidth = 1.2; X.stroke();
+    const body = X.createLinearGradient(0, -radius, 0, radius);
+    body.addColorStop(0, "#e99976"); body.addColorStop(.55, "#c2634b"); body.addColorStop(1, "#753f3e");
+    X.fillStyle = body;
+    X.save(); X.scale(1 + squash, 1 - squash);
+    X.beginPath(); X.roundRect(-radius, -radius, radius * 2, radius * 1.89, [radius, radius, radius * .48, radius * .48]); X.fill();
+    X.strokeStyle = "#ffe1bb"; X.lineWidth = 1.2; X.stroke(); X.restore();
     X.strokeStyle = "#fff3d6aa"; X.lineWidth = 1;
     X.beginPath(); X.arc(0, 0, radius * .85, 3.8, 5.02); X.stroke();
     // Expressive face: directional gaze, occasional idle blink, and a victory smile.
     const facing = direction || (this.idlePhase ? (Math.sin(now / 680) > 0 ? 1 : -1) : orientation), sleepy = this.idlePhase >= 2;
     const blink = now < this.forceBlinkUntil || this.idlePhase && now % 4200 > 3880;
-    X.fillStyle = css("--lens"); X.beginPath(); X.roundRect(-radius * .43, -radius * .33, radius * .86, radius * .62, radius * .24); X.fill();
+    X.fillStyle = css("--lens"); X.beginPath(); X.roundRect(-radius * .58, -radius * .42, radius * 1.16, radius * .78, radius * .34); X.fill();
     X.fillStyle = "#fff";
     for (const side of [-1, 1]) {
       X.beginPath(); X.ellipse(side * radius * .17 + facing * radius * .035, -radius * .12, radius * .075, blink ? radius * .018 : radius * (sleepy ? .055 : .105), 0, 0, Math.PI * 2); X.fill();
@@ -169,14 +172,22 @@ export class Renderer {
   drawBeacon(w, open, now) {
     const X = this.x, px = this.p(w.goal.x), py = this.p(w.goal.y), pulse = .9 + .1 * Math.sin(now / 260), radius = this.cell * .28;
     X.save(); X.translate(px, py); X.globalAlpha = open ? 1 : .55;
+    X.fillStyle = open ? "#bb814b55" : "#46597850";
+    X.beginPath(); X.ellipse(0, radius * .76, radius * .9, radius * .2, 0, 0, Math.PI * 2); X.fill();
     X.strokeStyle = open ? css("--gold") : css("--mut"); X.lineWidth = 1.4;
     for (let i = 1; i <= 2; i++) { X.globalAlpha = (open ? .45 : .2) / i; X.beginPath(); X.arc(0, 0, radius * pulse * (1 + i * .45), 0, Math.PI * 2); X.stroke(); }
     const surface = X.createLinearGradient(0, -radius, 0, radius);
     surface.addColorStop(0, open ? "#fff3c3" : "#c4cee7");
     surface.addColorStop(1, open ? "#edaa60" : "#8796bd");
-    X.globalAlpha = open ? 1 : .9; X.fillStyle = surface; X.shadowColor = css("--gold"); X.shadowBlur = open ? 10 : 0;
+    if (open) {
+      X.fillStyle = "#ffdf9a"; X.globalAlpha = .8;
+      const orbit = now / 680;
+      X.beginPath(); X.arc(Math.cos(orbit) * radius * 1.23, Math.sin(orbit) * radius * .6, Math.max(1, radius * .09), 0, Math.PI * 2); X.fill();
+      X.translate(0, -radius * (.12 + .12 * Math.sin(now / 430)));
+    }
+    X.globalAlpha = open ? 1 : .9; X.fillStyle = surface; X.shadowColor = css("--gold"); X.shadowBlur = open ? 7 * this.effects.quality.detail : 0;
     X.beginPath();
-    for (let i = 0; i < 10; i++) { const angle = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? radius * .44 : radius; const x = Math.cos(angle) * r, y = Math.sin(angle) * r; i ? X.lineTo(x, y) : X.moveTo(x, y); }
+    for (let i = 0; i < 8; i++) { const angle = -Math.PI / 2 + i * Math.PI / 4, r = i % 2 ? radius * .42 : radius; const x = Math.cos(angle) * r, y = Math.sin(angle) * r; i ? X.lineTo(x, y) : X.moveTo(x, y); }
     X.closePath(); X.fill(); X.shadowBlur = 0;
     X.strokeStyle = open ? "#9a641f" : "#3e5075"; X.lineWidth = 1.2; X.stroke();
     if (!open) { X.fillStyle = css("--panel"); X.fillRect(-radius * .11, -radius * .05, radius * .22, radius * .35); X.strokeStyle = css("--mut"); X.beginPath(); X.arc(0, -radius * .06, radius * .16, Math.PI, 0); X.stroke(); }
@@ -420,7 +431,7 @@ export class Renderer {
     }
 
     const floor = X.createLinearGradient(MARGIN, MARGIN, MARGIN + w.W * cell, MARGIN + w.H * cell);
-    floor.addColorStop(0, css("--floor2")); floor.addColorStop(1, css("--floor"));
+    floor.addColorStop(0, "#d9d7ca"); floor.addColorStop(1, "#a5bac4");
     const wall = X.createLinearGradient(MARGIN, MARGIN, MARGIN + w.W * cell, MARGIN + w.H * cell);
     wall.addColorStop(0, css("--wall2")); wall.addColorStop(1, css("--wall"));
     for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) {
@@ -428,19 +439,28 @@ export class Renderer {
       const left = MARGIN + x * cell + 1.5, top = MARGIN + y * cell + 1.5, visualTop = top - (hovered ? 2.5 : 0);
       X.save();
       if (!blocked) {
-        X.fillStyle = "#192332";
+        X.fillStyle = "#455569";
         X.beginPath();
-        X.roundRect(left, visualTop + 2, cell - 3, cell - 3, 6);
+        X.roundRect(left, visualTop + 2, cell - 3, cell - 3, 4);
         X.fill();
       }
-      X.fillStyle = blocked ? wall : floor; X.beginPath(); X.roundRect(left, visualTop, cell - 3, cell - 3, blocked ? 6 : 9); X.fill();
+      X.fillStyle = blocked ? wall : floor; X.beginPath(); X.roundRect(left, visualTop, cell - 3, cell - (blocked ? 3 : 5), 4); X.fill();
       X.strokeStyle = css("--gridline"); X.lineWidth = .8; X.stroke();
       X.strokeStyle = blocked ? "#08112177" : "#ffffff52";
       X.beginPath();
       X.moveTo(left + 6, visualTop + 1.5); X.lineTo(left + cell - 9, visualTop + 1.5); X.stroke();
+      if (!blocked && cell >= 24) {
+        const grainY = visualTop + cell * (.58 + ((x * 7 + y * 11) % 9) * .022);
+        X.strokeStyle = "#34485314";
+        X.beginPath();
+        X.moveTo(left + cell * .22, grainY + 1);
+        X.quadraticCurveTo(left + cell * .5, grainY - 3, left + cell * .74, grainY);
+        X.stroke();
+      }
       if (blocked) {
-        X.strokeStyle = "#9eb4e039"; X.beginPath();
-        X.moveTo(left + cell * .34, top + cell * .61); X.lineTo(left + cell * .61, top + cell * .34); X.stroke();
+        X.strokeStyle = "#9eb4e056"; X.beginPath();
+        X.moveTo(left + cell * .25, top + cell * .61); X.lineTo(left + cell * .52, top + cell * .32);
+        X.lineTo(left + cell * .72, top + cell * .47); X.lineTo(left + cell * .47, top + cell * .69); X.closePath(); X.stroke();
       }
       const motion = s.anim;
       if (motion && !motion.wrapped && motion.tx === x && motion.ty === y && !this.reducedMotion) {
@@ -529,6 +549,7 @@ export class Renderer {
 
     let offsetX = 0, offsetY = 0;
     if (s.bump) { const q = (now - s.bump.t) / 180; if (q >= 1 || this.reducedMotion) s.bump = null; else { const amount = Math.sin(q * Math.PI) * cell * .09; offsetX = s.bump.dx * amount; offsetY = s.bump.dy * amount; } }
+    this.effects.draw(X, now, MARGIN, cell, this.reducedMotion);
     const animation = s.anim;
     if (this.seamPreview) {
       const elapsed = now - this.seamPreview.time;

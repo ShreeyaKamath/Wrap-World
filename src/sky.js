@@ -1,5 +1,38 @@
 const svgNS = "http://www.w3.org/2000/svg";
 
+export function showRestoration(host, chapter, reward, calm) {
+  host.replaceChildren();
+  host.hidden = !chapter;
+  if (!chapter) return;
+  host.toggleAttribute("data-static", calm);
+  const heading = document.createElement("strong");
+  heading.textContent = `${chapter.name} constellation restored`;
+  const detail = document.createElement("p");
+  detail.textContent = reward;
+  const art = document.createElementNS(svgNS, "svg");
+  art.setAttribute("viewBox", "0 0 240 50");
+  art.setAttribute("aria-hidden", "true");
+  const points = (chapter.circuit || [0, -8, 6, 0]).map((height, i, list) =>
+    [18 + i * 204 / (list.length - 1), 25 + height]);
+  const orbit = document.createElementNS(svgNS, "polyline");
+  orbit.setAttribute("points", points.map(point => point.join(",")).join(" "));
+  orbit.setAttribute("pathLength", "1");
+  art.append(orbit);
+  points.forEach(([x, y], i) => {
+    const star = document.createElementNS(svgNS, "circle");
+    star.setAttribute("cx", x);
+    star.setAttribute("cy", y);
+    star.setAttribute("r", i === points.length - 1 ? 4 : 3);
+    star.style.animationDelay = `${i * 105}ms`;
+    art.append(star);
+  });
+  const skip = document.createElement("button");
+  skip.type = "button";
+  skip.textContent = "Skip animation";
+  skip.onclick = () => host.setAttribute("data-static", "");
+  host.append(heading, art, detail, skip);
+}
+
 export function drawLinks(levels, stars, circuit) {
   const links = document.createElementNS(svgNS, "svg");
   links.setAttribute("class", "constellation-links");

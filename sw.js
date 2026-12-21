@@ -2,19 +2,24 @@ const scope = self.registration.scope;
 const prefix = `wrapworld:${scope}:`;
 const version = `${prefix}76`;
 const files = [
-  "index.html", "manifest.webmanifest", "icons/icon.svg",
-  "css/art/mochi-poses.png",
+  "index.html", "manifest.webmanifest", "icons/icon.svg", "icons/app-192.png", "icons/app-512.png",
+  "css/art/mochi-poses-v2.png",
+  "css/art/mochi-poses-v3.webp",
+  "src/vendor/three-r180/three.module.min.js", "src/vendor/three-r180/three.core.min.js",
   ...["style", "adventure", "magic", "polish", "identity", "cinematic", "advanced", "topology",
     "creator", "observatory", "challenges", "release", "atelier", "atlas-tokens", "folded-atlas"].map(name => `css/${name}.css`),
   ...["inter", "jetbrains-mono", "space-grotesk", "atkinson", "fraunces"].map(name => `css/fonts/${name}.woff2`),
   ...["main", "dialogs", "engine", "levels", "expansion", "campaign", "save", "simulation", "advanced", "advanced-ui",
-    "render", "audio", "audio-session", "audio-preferences", "labs", "magic", "mochi", "companion", "sky", "challenges", "challenge-catalog", "challenge-records",
+    "render", "physical-world", "spatial-scenes", "vfx", "audio", "audio-session", "audio-preferences", "labs", "magic", "mochi", "mochi-3d", "companion", "sky", "chapter-art", "chapter-world", "challenges", "challenge-catalog", "challenge-records",
     "surfaces", "topology-state", "topology-draw", "topology-viewer", "creator-model", "creator-schema", "creator-ui",
     "creator-validation", "creator-worker", "creator-store", "creator-share", "observatory", "observatory-state",
     "observatory-art"].map(name => `src/${name}.js`)
 ];
 const assets = new Set(files.map(path => new URL(path, scope).href));
-const onDemand = new Set(["src/audio.js", "css/art/mochi-poses.png"].map(path => new URL(path, scope).href));
+const onDemand = new Set([
+  "css/art/mochi-poses-v3.webp", "src/audio.js", "src/physical-world.js", "src/vendor/three-r180/three.module.min.js",
+  "src/vendor/three-r180/three.core.min.js"
+].map(path => new URL(path, scope).href));
 const entry = new URL("index.html", scope).href;
 
 self.addEventListener("install", event => {

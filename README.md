@@ -1,89 +1,68 @@
-# Wrap World
+﻿# Wrap World
 
 ![Cylinder Shortcut as the explorer wraps from the right edge to the left beacon](design-audit/after/wrap-crossing-1440.jpg)
 
-**Fold the edges. Rewrite the rules. Find your way home.**
+**A topology puzzle adventure for the browser.** Guide a small explorer through 48 handcrafted puzzles on ten chapter worlds. The board’s edges are part of the rules. Cross an ordinary seam to take a shortcut, predict a landing before moving, or carry your reversed orientation through a twisted world.
 
-Take one step off the board and land on the other side. Twist the connection and your traveller comes back reversed. **Wrap World** is a browser puzzle adventure about learning the shape of a world by moving through it.
+**Play online** · Public link pending deployment  
+[Portfolio case study and interactive demo](showcase/index.html) · [Release trailer](release/final/media/trailer.mp4) · [Gameplay with sound](release/final/media/gameplay-with-audio.webm) · [Deployment guide](release/final/DEPLOYMENT.md)
 
-[Play locally](#play-locally) · [Watch the trailer](release/trailer/wrap-world-trailer.mp4) · [Explore the showcase](#showcase) · [Read the engineering case study](release/portfolio/case-study.md)
+| Physical puzzle board | Constellation Atlas |
+| --- | --- |
+| ![Three-dimensional puzzle board and camera controls](release/final/media/gameplay.jpg) | ![Chapter landmarks in the 3D Atlas](release/final/media/atlas.jpg) |
 
-![Wrap World home screen with floating puzzle tiles, a constellation trail, and Mochi](release/phase-12/after-home.jpg)
+## What you can play
 
-**48 campaign puzzles · 10 chapters · 5 lab demos · 15 mastery trials**
+- A 48-level campaign with ordinary and twisted seams, prediction, portals, gravity, crates, phase switches, and coupled mirror worlds.
+- A Topology Explorer for inspecting quotient surfaces and a Creator for designing, validating, and sharing puzzles.
+- Challenges and replays, plus Mochi’s Observatory and the chapter Atlas.
 
-## Play locally
+## Mathematics and engineering
 
-From the project directory, with **Node.js 22 or newer** and npm:
+The board models discrete edge identifications. Pairing one axis produces a cylinder; pairing both without twists produces a torus. A reversed pairing changes the landing coordinate and the traveller’s local orientation. The game uses the same rules to animate crossings, validate predicted landings, and test orientation-dependent gates.
+
+| Area | Implementation |
+| --- | --- |
+| Simulation | [Engine](src/engine.js), [committed moves](src/simulation.js), and [expedition rules](src/advanced.js) hold rules separately from rendering. Given the same starting state and actions, a replay follows the same transitions. |
+| Search | Breadth-first search expands legal states in move-count order, tracks visited state, and reconstructs routes. Advanced searches have budgets and time limits. A budget-limited result does not prove a puzzle unsolvable. |
+| Creator | [Schema](src/creator-schema.js) and [validation worker](src/creator-worker.js) check authored boards away from the UI thread. [Share links](src/creator-share.js) carry a versioned, checksummed puzzle in the URL fragment. |
+| Rendering | [Canvas 2D](src/render.js) and [Three.js](src/physical-world.js) render committed state. An orthographic camera and raycasting handle 3D picking. [Mochi](src/mochi-3d.js) uses procedural meshes, a skinned tail, and articulated legs. |
+| Audio and saves | [Web Audio](src/audio.js) synthesizes the score and cues. [Save storage](src/save.js) keeps progress in the browser, while a [scoped service worker](sw.js) caches the game shell. |
+
+The stack is HTML, CSS, JavaScript modules, Canvas, locally bundled Three.js r180, Web Audio, Web Workers, and Node.js scripts.
+
+## Run locally
+
+Use Node.js 22 or later. The game has no package installation step.
 
 ```sh
+npm run build
 npm start
 ```
 
-Open [localhost:8080](http://localhost:8080/) and choose **Play Adventure**. The optional quick guide teaches movement, seams, and predictions during play. You can skip it or replay it from Settings.
+Open `http://localhost:8080/dist/` for the production game or `http://localhost:8080/showcase/` for the case study.
 
-| Action | Controls |
-| --- | --- |
-| Move | Arrow keys, WASD, on-screen arrows, or swipe on the board |
-| Undo, restart, hint | `Z`, `R`, `H` |
-| Predict a seam landing | Choose **Predict landing**, select a tile by pointer or arrow keys, and confirm before crossing |
-| Navigate controls | Tab to focus, Enter or Space to activate, Escape to dismiss dialogs |
-
-## Explore Wrap World
-
-- **Campaign and Constellation Atlas** — reach the beacon across ten chapters. Browse connected chapter stars or switch to the compact level list.
-- **Topology Explorer and Mechanics Lab** — compare flat boards with cylinders, tori, and Möbius strips. Try five experiments covering portal chains, gravity, seam switches, mirrored movement, and orientation.
-- **Puzzle Creator** — paint tiles, configure seams and mechanics, validate a puzzle in a Web Worker, and share it by code or link.
-- **Mochi’s Observatory** — meet the storybook mouse, see constellations restored by your campaign clears, and collect keepsakes and accessories.
-- **Challenge Constellations** — play UTC daily puzzles and ISO-week trials, earn mastery medals, and compare replays or personal ghosts on six time-trial courses.
-
-| Campaign | Topology viewer |
-| --- | --- |
-| ![Cylinder Shortcut with the mission above the board and movement controls beside it](release/phase-12/after-game.jpg) | ![The same board shown as a cylinder with its seam marked and camera tools grouped below](release/phase-12/after-topology.jpg) |
-
-## Under the hood
-
-Wrap World uses **native JavaScript modules, Canvas 2D, CSS, Web Audio, Web Workers, and a service worker**. It has no npm dependencies or backend.
-
-| System | Implementation |
-| --- | --- |
-| Movement and topology | [Engine](src/engine.js) and [simulator](src/simulation.js) resolve edge pairings, orientation, inventory, and goals. [Advanced rules](src/advanced.js) handle portals, gravity, switches, and mirrored boards. |
-| Verification | Breadth-first search treats position, orientation, and other relevant puzzle data as part of the state. The legacy validator also tracks patrol routes. Enemy Geometry and Anomaly Core use patrol-safe pars of **8** and **11**. |
-| Creator and replay | [Share codes](src/creator-share.js) validate version, size, schema, and checksum. [Challenge replays](src/challenge-records.js) re-simulate recorded actions before playback. Ghosts leave the current run untouched. |
-| Offline play | The [service worker](sw.js) caches the game and its feature modules as a scoped release. [Campaign saves](src/save.js), drafts, Observatory choices, and challenge records use separate browser storage keys. |
-
-[Architecture diagram](release/portfolio/architecture.svg) · [Case study](release/portfolio/case-study.md) · [Release QA notes](release/reports/qa.md)
-
-### Build and verify
+## Test
 
 ```sh
 npm test
-npm run build
 npm run validate:legacy
 npm run validate:advanced
 npm run validate:campaign
 npm run validate:challenges
+node test/physical-campaign.test.mjs
 git diff --check
 ```
 
-`npm run build` writes the static game to [`dist/`](dist/). With the local server running, open [localhost:8080/dist/](http://localhost:8080/dist/). The validators cover campaign routes, advanced demos, and all 45 mastery medal outcomes. See the [deployment guide](release/deployment/README.md) for HTTPS hosting and repository-subpath checks.
+The physical-scene tests cover all 48 levels, including solver replays, rotated and top-down picking, and scene disposal.
 
-## Showcase
+## Access and offline play
 
-With the local server running, open the [portfolio showcase](http://localhost:8080/showcase/) for the trailer, gallery, and engineering overview. The showcase and media live outside the game build.
+Play with arrow keys, WASD, or the touch pad. The game offers a 2D fallback, a top-down camera, a list-style Atlas, reduced-motion settings, and separate audio controls. Offline play is available after an initial successful visit on HTTPS or localhost. Saved progress is local to the browser and hosting origin.
 
-[85-second trailer](release/trailer/wrap-world-trailer.mp4) · [Silent trailer](release/trailer/wrap-world-trailer-silent.mp4) · [Storyboard and transcript](release/trailer/README.md) · [Latest desktop and mobile screenshots](release/phase-12/README.md)
+Sound starts muted. Use the in-game sound switch to opt in, and Settings to adjust music and ambience. The first three puzzles include a skippable guide. See [the design notes](DESIGN.md) and [the browser audit](design-audit/after-v2/) for the Folded Atlas changes.
 
-## Saves, privacy, and limits
+## License and credits
 
-- Progress and preferences stay in the current browser profile and origin. The game has no accounts or application analytics. A static host may keep request logs.
-- Share links put the puzzle and any author-entered metadata in the URL fragment. Anyone who receives the link can read that information.
-- Offline play needs a successful first load over HTTPS or localhost. Close all game tabs to activate a waiting release.
-- Solver checks have time and state budgets. A timeout is reported as unknown. Speedrun records are local to the device and browser.
-- Mobile layouts were checked with Edge emulation. Physical-device performance and a full screen-reader audit remain open.
+Wrap World is by Shreeya Kamath and contributors. The project is [MIT licensed](LICENSE). See [Third-party notices](THIRD_PARTY_NOTICES.md) for Three.js and the bundled fonts. The shipped audio is generated by the game.
 
-## Credits and licensing
-
-Developed by **Shreeya Kamath**. The [local font directory](css/fonts/) includes the SIL Open Font License notices for Inter, Space Grotesk, and JetBrains Mono. The package metadata declares MIT. A root license file has yet to be added.
-
-Sound starts muted. Use the in-game sound switch to opt in. The first three puzzles include a skippable guide. See [the design notes](DESIGN.md) and [the browser audit](design-audit/after-v2/) for the Folded Atlas changes.

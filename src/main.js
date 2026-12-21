@@ -1467,6 +1467,7 @@ function loop(time) {
 island.addEventListener("pointerenter", startPhysical, { once: true });
 island.addEventListener("pointerdown", startPhysical, { once: true });
 if (mochiLabRequested) startPhysical();
+$("dioramaLoading").hidden = true;
 document.addEventListener("visibilitychange", () => {
   document.body.toggleAttribute("data-page-paused", document.hidden);
   if (document.hidden) queuedDirection = undefined;

@@ -14,7 +14,7 @@ const files = [
     "observatory-art"].map(name => `src/${name}.js`)
 ];
 const assets = new Set(files.map(path => new URL(path, scope).href));
-const onDemand = new Set([new URL("src/audio.js", scope).href]);
+const onDemand = new Set(["src/audio.js", "css/art/mochi-poses.png"].map(path => new URL(path, scope).href));
 const entry = new URL("index.html", scope).href;
 
 self.addEventListener("install", event => {

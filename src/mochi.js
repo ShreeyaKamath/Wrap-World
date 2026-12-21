@@ -60,10 +60,19 @@ export function installMochiArt(pet) {
   const tail = [...picture.querySelectorAll("path")];
   const sprite = picture.querySelector(".mochi-sprite");
   const asset = new Image();
-  asset.onload = () => pet.setAttribute("data-illustrated", "");
-  asset.src = new URL("../css/art/mochi-poses.png", import.meta.url).href;
+  asset.onload = () => {
+    sprite.style.backgroundImage = `url("${asset.src}")`;
+    pet.setAttribute("data-illustrated", "");
+  };
+  let nextVisibilityCheck = 0;
   let state, started = 0, painted = -Infinity, curl = 0, swing = 0, lastFrame = -1, tailSignature = "";
   return function animate(now, pose, calm, gentle) {
+    if (!asset.hasAttribute("src") && now >= nextVisibilityCheck) {
+      nextVisibilityCheck = now + 500;
+      if (pet.getClientRects().length && getComputedStyle(pet).visibility === "visible") {
+        asset.src = new URL("../css/art/mochi-poses.png", import.meta.url).href;
+      }
+    }
     if (state !== pose) { state = pose; started = now; painted = -Infinity; }
     const elapsed = now - painted;
     if (elapsed < 42 || !pet.hasAttribute("data-illustrated")) return;

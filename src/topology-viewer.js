@@ -252,14 +252,16 @@ export function mountTopology(host, snapshot, { onClose, onFold } = {}) {
 }
 
 const examples = {
-  plane: { x: 0, y: 0 }, cylinder: { x: 1, y: 0 }, torus: { x: 1, y: 1 }, mobius: { x: 2, y: 0 }, klein: { x: 1, y: 2 }
+  plane: { x: 0, y: 0 }, cylinder: { x: 1, y: 0 }, torus: { x: 1, y: 1 }, mobius: { x: 2, y: 0 },
+  klein: { x: 1, y: 2 }, projective: { x: 2, y: 2 }
 };
 export function mountExplorer(host, onClose) {
   const buttons = document.createElement("div"), view = document.createElement("section");
   buttons.className = "topology-tools";
   buttons.innerHTML = `<label>Surface <select data-explore>
-    <option value="plane">Plane</option><option value="cylinder">Cylinder</option><option value="torus">Torus</option>
-    <option value="mobius">Möbius strip</option><option value="klein">Klein bottle connections</option></select></label>
+    <option value="plane">Plane</option><option value="cylinder">Cylinder</option><option value="torus" selected>Torus</option>
+    <option value="mobius">Möbius strip</option><option value="klein">Klein bottle connections</option>
+    <option value="projective">Projective plane connections</option></select></label>
     <details class="explorer-controls"><summary>Marker controls and exercises</summary><div>
     <button data-move="left">Step left</button><button data-move="right">Step right</button>
     <button data-move="up">Step up</button><button data-move="down">Step down</button>
@@ -274,12 +276,15 @@ export function mountExplorer(host, onClose) {
   function reset() {
     world = parse({ map: [".....", "S...G", ".....", "....."], t: examples[choice.value] });
     player = initialState(world); motion = null; trail = []; crossed = false;
-    const note = choice.value === "klein" ? "A Klein bottle cannot be embedded in ordinary 3D without self-intersection. This is its connection diagram." : "Try moving left from the starting tile.";
+    const note = {
+      klein: "A Klein bottle cannot be embedded in ordinary 3D without self-intersection. This is its connection diagram.",
+      projective: "Both pairs of opposite edges match in reverse. Cross either seam to flip the marker's frame."
+    }[choice.value] || "Try moving left from the starting tile.";
     message.textContent = note;
   }
   reset();
   const viewer = mountTopology(view, () => ({
-    id: choice.value, title: choice.value === "klein" ? "Klein bottle connections" : SURFACE_INFO[choice.value][0],
+    id: choice.value, title: choice.selectedOptions[0].textContent,
     boards: [{ ...viewBoard(world, player, { motion }), trail: buttons.querySelector("[data-trace]").checked ? trail : [] }]
   }), { onClose });
   choice.onchange = () => {

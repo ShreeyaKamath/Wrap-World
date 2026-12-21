@@ -187,8 +187,25 @@ body #worldMap .map-region {
 body #worldMap .node-token { color: var(--d-sun); }
 body #worldMap .locked-node .node-token { border: 2px dashed var(--d-line); border-radius: 3px; }
 body #worldMap .perfect .node-token { border: 3px double var(--d-sun); }
+body #mapScreen {
+  background: transparent;
+  box-shadow: none;
+}
+body #worldMap .map-region {
+  min-height: 170px;
+  border: 1px solid #ffffff66;
+  border-inline-start: 6px solid var(--d-clay);
+  box-shadow: var(--d-depth);
+}
+body #worldMap .map-region:has(.locked-node):not(:has(.map-node:not(.locked-node))) {
+  background-image: linear-gradient(155deg, #182a23bd 49%, transparent 50%), var(--chapter-scenery);
+}
+body #worldMap .map-node { min-height: 44px; }
+body #worldMap .map-node[aria-current="step"] { outline: 2px solid var(--d-sun); }
 body :is(dialog,.dialog-head,.creator-card,.obs-workbench,.topology-viewer) { background: var(--d-surface); color: var(--d-text); }
 body dialog { border: 1px solid var(--d-line); border-radius: 25px; box-shadow: var(--d-depth); }
+.diorama-fold-slider:not([hidden]) { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.diorama-fold-slider input { min-height: 44px; max-width: min(35vw, 180px); accent-color: var(--d-sun); }
 
 @media (max-width: 640px) {
   body:has(#gameScreen:not([hidden])) .topbar .top-progress { display: none; }

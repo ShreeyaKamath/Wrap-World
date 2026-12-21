@@ -1,3 +1,13 @@
+const loadDemo = document.querySelector("#load-demo");
+loadDemo.addEventListener("click", () => {
+  const frame = document.querySelector("#game-demo");
+  frame.src = loadDemo.dataset.game;
+  frame.hidden = false;
+  frame.closest("figure").classList.add("is-playing");
+  loadDemo.hidden = true;
+  frame.focus();
+}, { once: true });
+
 const gallery = document.querySelector(".gallery");
 const dialog = document.querySelector(".lightbox");
 let opener;
@@ -27,6 +37,16 @@ function syncHero() {
   if (document.hidden || !inView || !(playingRequested ?? automatic)) { preview.pause(); return; }
   if (!preview.hasAttribute("src")) preview.src = preview.dataset.clip;
   if (preview.paused) preview.play().catch(() => {});
+}
+
+if ("IntersectionObserver" in window && !calm.matches) {
+  const reveals = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      entry.target.classList.add("fold-reveal");
+      reveals.unobserve(entry.target);
+    }
+  }, { threshold: .35 });
+  document.querySelectorAll(".fold-stories article").forEach(card => reveals.observe(card));
 }
 previewToggle.hidden = false;
 previewToggle.addEventListener("click", () => { playingRequested = preview.paused; syncHero(); });

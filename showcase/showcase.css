@@ -62,3 +62,4 @@ footer.top{padding-bottom:2rem;font-size:.88rem}
 @media(max-width:860px){.hero,.case{grid-template-columns:minmax(0,1fr)}.hero-shot{max-width:680px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.top nav{gap:.35rem .75rem}.gallery{grid-template-columns:minmax(0,1fr)}.hero h1{line-height:.86}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero::before{animation:none}.gallery a,.hero-preview video{transition:none}}
+#game-demo { width: 100%; height: min(800px, 88svh); min-height: 440px; margin-block-start: 1rem; border: 1px solid #3c4964; border-radius: 1rem; background: #101729; }

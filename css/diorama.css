@@ -205,3 +205,29 @@ body dialog { border: 1px solid var(--d-line); border-radius: 25px; box-shadow: 
 }
 body[data-calm="true"] :is(#gameScreen,.onboarding-mouse)::before,
 body[data-calm="true"] .onboarding-mouse { animation: none; }
+
+.diorama-pointer, .diorama-ripple {
+  position: fixed;
+  border: 1px solid var(--d-sun);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 90;
+}
+.diorama-pointer {
+  inset: -12px auto auto -12px;
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+  transition: translate var(--d-quick) var(--d-ease), scale var(--d-quick) var(--d-ease);
+}
+.diorama-pointer[data-visible] { opacity: .65; }
+.diorama-pointer[data-action] { scale: 1.5; }
+.diorama-ripple { width: 30px; height: 30px; translate: -50% -50%; animation: diorama-ripple var(--d-fold) var(--d-ease) both; }
+@keyframes diorama-ripple { from { opacity: .85; scale: .25; } to { opacity: 0; scale: 2.4; } }
+body main:not([hidden]) { animation: diorama-unfold var(--d-fold) var(--d-ease) both; transform-origin: left center; }
+@keyframes diorama-unfold { from { transform: translateX(-12px) rotateY(-12deg); opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  body main:not([hidden]) { animation: none; }
+  .diorama-pointer, .diorama-ripple { display: none; }
+}
+body[data-calm="true"] main:not([hidden]) { animation: none; }

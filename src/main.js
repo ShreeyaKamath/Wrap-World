@@ -14,9 +14,11 @@ import { createMagic } from "./magic.js";
 import { setupSky, drawLinks, showRestoration } from "./sky.js";
 import { applyChapterArt } from "./chapter-art.js";
 import { applyBiome } from "./diorama-biomes.js";
+import { installDioramaMotion } from "./diorama-motion.js";
 import { QUALITY, resolveQuality } from "./vfx.js";
 
 const $ = id => document.getElementById(id);
+installDioramaMotion();
 const { save, persist: writeSave } = openSave(() => localStorage);
 const persist = () => {
   const written = writeSave();

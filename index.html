@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="css/challenges.css">
   <link rel="stylesheet" href="css/release.css">
   <link rel="stylesheet" href="css/atelier.css">
+  <link rel="stylesheet" href="css/folded-atlas.css">
 </head>
 <body>
   <a class="skip-link" href="#homeTitle">Skip to main content</a>
@@ -59,13 +60,13 @@
       <div class="mini-traveller"><i></i><i></i></div>
     </div>
     <div id="homeMagic" class="magic-lane"></div>
-    <div class="home-actions"><button id="continueBtn" class="primary">Play Adventure</button></div>
+    <div class="home-actions"><button id="continueBtn" class="primary">Play Adventure</button><p id="homeDestination" hidden></p><p id="homeProgress"></p></div>
     <nav class="home-destinations" aria-label="Explore Wrap World">
       <button id="chooseBtn"><span aria-hidden="true">⌁</span> World Map</button>
       <button id="challengeLaunch"><span aria-hidden="true">✦</span> Challenges</button>
       <button id="observatoryLaunch"><span aria-hidden="true">☾</span> Mochi’s Observatory</button>
       <button id="creatorLaunch"><span aria-hidden="true">◇</span> Puzzle Creator</button>
-      <button id="topologyExplorerLaunch"><span aria-hidden="true">◎</span> Topology Explorer</button>
+      <button id="topologyExplorerLaunch" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="8"/><ellipse cx="12" cy="12" rx="5" ry="3"/></svg><span>Topology Explorer</span></button>
     </nav>
     <details id="homeTools"><summary>Field guide and labs</summary>
       <div>

@@ -103,6 +103,7 @@ function showScreen(name) {
   if (name !== "game") $("animationLab").hidden = true;
   for (const id of ["home", "map", "game", "creator", "observatory", "challenge"]) $(id + "Screen").hidden = id !== name;
   magic.mount(name);
+  if (name === "home") renderNavigation();
   if (name === "map") {
     renderNavigation();
     if (chapterReveal) { chapterReveal = false; sfx.constellation(); }
@@ -465,6 +466,15 @@ function renderNavigation() {
   const completed = CAMPAIGN_LEVELS.filter(level => save.stars[level.id]).length;
   $("progressBar").style.width = `${completed / CAMPAIGN_LEVELS.length * 100}%`;
   $("progressText").textContent = `${completed} / ${CAMPAIGN_LEVELS.length} levels solved`;
+  if (screen === "home") {
+    const inProgress = !s?.custom && !s?.won && !s?.lost && s?.steps;
+    const destination = (inProgress ? s.w : LEVELS[resumeIndex()]);
+    const chapter = CAMPAIGN_CHAPTERS.find(item => item.id === destination.chapter);
+    $("homeDestination").textContent = `${chapter?.name || ""} · ${destination.name}`;
+    $("homeDestination").hidden = false;
+    const stars = CAMPAIGN_LEVELS.reduce((total, level) => total + (save.stars[level.id] || 0), 0);
+    $("homeProgress").textContent = `Chapter ${chapter?.id ?? 1} of ${CAMPAIGN_CHAPTERS.length} · ${stars} ${stars === 1 ? "star" : "stars"}`;
+  }
   if (screen !== "map") return;
   $("worldMap").replaceChildren(...CAMPAIGN_CHAPTERS.map(chapter => {
     const region = document.createElement("section");

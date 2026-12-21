@@ -85,3 +85,5 @@ With the local server running, open the [portfolio showcase](http://localhost:80
 ## Credits and licensing
 
 Developed by **Shreeya Kamath**. The [local font directory](css/fonts/) includes the SIL Open Font License notices for Inter, Space Grotesk, and JetBrains Mono. The package metadata declares MIT. A root license file has yet to be added.
+
+Sound starts muted. Use the in-game sound switch to opt in. The first three puzzles include a skippable guide. See [the design notes](DESIGN.md) and [the browser audit](design-audit/after-v2/) for the Folded Atlas changes.

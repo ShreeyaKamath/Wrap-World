@@ -576,6 +576,7 @@ function renderEvidence() {
 }
 
 function ui() {
+  $("gameScreen").dataset.chapter = s.custom ? "" : s.w.chapter;
   const currentTopology = topologyFor(s.w, s), world = shapeName(currentTopology), visibleWorld = s.revealed ? world : "unknown surface";
   $("atlasSurface").textContent = visibleWorld;
   $("atlasSurface").parentElement.dataset.x = s.revealed ? currentTopology.x : 0;

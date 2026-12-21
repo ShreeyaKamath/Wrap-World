@@ -9,9 +9,10 @@ const browser = await chromium.launch({
   executablePath: process.env.ATLAS_CHROME,
   args: ["--disable-gpu", "--disk-cache-size=1"],
 });
-const sizes = [[1440, 900], [1366, 768], [1280, 720], [1024, 600], [768, 1024], [390, 844], [360, 640]]
+const sizes = [[1440, 900], [1366, 768], [1280, 720], [1024, 600], [768, 1024], [390, 844], [360, 640], [1920, 1080]]
   .filter(([width]) => !process.env.ATLAS_QA_WIDTHS || process.env.ATLAS_QA_WIDTHS.split(",").includes(String(width)));
-const output = "design-audit/after-v2";
+const output = process.env.ATLAS_QA_OUTPUT || "design-audit/after-v2";
+const origin = process.env.ATLAS_QA_ORIGIN || "http://127.0.0.1:8080/";
 await mkdir(output, { recursive: true });
 const previous = process.env.ATLAS_QA_WIDTHS
   ? JSON.parse(await readFile(`${output}/results.json`, "utf8")) : [];
@@ -20,7 +21,7 @@ try {
   for (const [width, height] of sizes) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 600, serviceWorkers: "block" });
     const load = async () => {
-      await page.goto("http://127.0.0.1:8080/", { waitUntil: "domcontentloaded" });
+      await page.goto(origin, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => Boolean(document.querySelector("#continueBtn").onclick));
     };
     const capture = async (screen, selector) => {

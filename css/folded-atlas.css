@@ -134,6 +134,7 @@ body #worldMap .perfect .node-token { border: 3px double var(--atlas-blue); bord
 body #worldMap :is(.atlas-node-state,.node-stars,.map-region > p) { color: var(--atlas-muted); }
 body #worldMap .map-node[aria-current="step"] { outline: 2px solid var(--atlas-blue); outline-offset: -2px; }
 body #worldMap .locked-node { opacity: 1; color: var(--atlas-muted); }
+body #mapScreen :is(#zoomIn, #zoomOut) { min-width: 46px; min-height: 46px; }
 body :is(#gameScreen,#mapScreen,#creatorScreen,#topologyExplorer) button:disabled {
   opacity: 1;
   color: var(--atlas-muted);

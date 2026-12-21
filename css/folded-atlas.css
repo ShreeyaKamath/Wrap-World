@@ -1,0 +1,173 @@
+@import url("atlas-tokens.css");
+
+html body {
+  --font-body: var(--atlas-body);
+  --font-display: var(--atlas-display);
+  --bg: var(--atlas-paper);
+  --fg: var(--atlas-ink);
+  --mut: var(--atlas-muted);
+  --panel: var(--atlas-sheet);
+  --card: var(--atlas-sheet);
+  --line: var(--atlas-rule);
+  --mint: var(--atlas-blue);
+  --cyan: var(--atlas-blue);
+  color: var(--atlas-ink);
+  font-family: var(--atlas-body);
+  overflow-x: clip;
+  background: repeating-linear-gradient(0deg, transparent 0 31px, #87735924 31px 32px), var(--atlas-paper);
+}
+
+body::before { display: none; }
+body :is(h1,h2,h3) { font-family: var(--atlas-display); }
+body :is(button,select,input,textarea,summary) { font-family: var(--atlas-body); }
+
+body :is(button,select,input:not([type="checkbox"],[type="range"]),textarea):not(.map-node) {
+  color: var(--atlas-ink);
+  background: var(--atlas-sheet);
+  border: 1px solid var(--atlas-rule);
+  border-radius: var(--atlas-radius);
+  min-height: 44px;
+}
+
+body button { transition: transform var(--atlas-press) var(--atlas-ease); }
+body button:active:not(:disabled) { transform: translateY(2px); }
+body :is(button,summary,select,input,textarea):focus-visible {
+  outline: 3px solid var(--atlas-blue);
+  outline-offset: 3px;
+}
+
+body :is(button.primary,#continueBtn,#playLevel,#next) {
+  color: white;
+  background: var(--atlas-blue);
+  border-color: var(--atlas-blue);
+  box-shadow: var(--atlas-depth);
+}
+
+body .topbar { background: var(--atlas-sheet); backdrop-filter: none; }
+body .topbar::after, #homeScreen::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--atlas-seam);
+  pointer-events: none;
+}
+
+body main:not([hidden]), body dialog[open] {
+  animation: atlas-fold-in var(--atlas-fold) var(--atlas-ease) both;
+  transform-origin: left center;
+}
+
+@keyframes atlas-fold-in {
+  from { transform: rotateY(-16deg) translateX(-8px); }
+  to { transform: none; }
+}
+
+#homeScreen { position: relative; }
+body #homeScreen :is(h1,h1 em) {
+  font-family: var(--atlas-display);
+  color: var(--atlas-ink);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+body #homeScreen h1 span { color: var(--atlas-blue); }
+body #homeScreen #continueBtn { color: white; }
+body #homeScreen .home-destinations > button { color: var(--atlas-ink); }
+body #homeScreen :is(p,summary) { color: var(--atlas-muted); }
+body #homeScreen #homeProgress { margin: 0; font-weight: 800; color: var(--atlas-blue); }
+body #homeScreen .home-destinations { gap: 4px 8px; }
+body #homeScreen .home-destinations #chooseBtn {
+  border-bottom: 2px dashed var(--atlas-blue);
+  color: var(--atlas-blue);
+}
+body #homeScreen .home-destinations > button:hover {
+  background: var(--atlas-sheet);
+  border-color: var(--atlas-blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body main:not([hidden]), body dialog[open] { animation: none; }
+  body button { transition: none; }
+}
+
+body[data-calm="true"] :is(main,dialog) { animation: none; }
+
+body:has(#gameScreen:not([hidden])) {
+  background: repeating-linear-gradient(0deg, transparent 0 31px, #87735924 31px 32px), var(--atlas-paper);
+}
+
+body #gameScreen :is(.run-counts,.control-note,#chapterName,.level-overview h1,.level-overview p) {
+  color: var(--atlas-ink);
+  -webkit-text-fill-color: currentColor;
+}
+
+.atlas-topology { display: inline-flex; align-items: center; gap: 6px; text-transform: capitalize; }
+.atlas-topology svg { width: 36px; height: 30px; fill: none; stroke: var(--atlas-blue); stroke-width: 1.5; }
+.atlas-topology svg path { display: none; }
+.atlas-topology[data-x="1"] .atlas-axis-x,
+.atlas-topology[data-x="2"] :is(.atlas-axis-x,.atlas-twist-x),
+.atlas-topology[data-y="1"] .atlas-axis-y,
+.atlas-topology[data-y="2"] :is(.atlas-axis-y,.atlas-twist-y) { display: inline; }
+.atlas-topology svg :is(.atlas-twist-x,.atlas-twist-y) { stroke: var(--atlas-rust); }
+#gameScreen .run-counts { align-items: center; }
+#gameScreen .action-row > button,
+#gameScreen .camera-menu > summary { min-height: 48px; }
+#gameScreen .world-platform { border-block: 4px solid; border-image: var(--atlas-seam) 1; }
+
+body :is(.map-screen,.challenge-panel,.creator-card,.obs-workbench,dialog,.dialog-head,.topology-viewer,.challenge-trial,.challenge-path) {
+  background: var(--atlas-sheet);
+  color: var(--atlas-ink);
+  border-color: var(--atlas-rule);
+  border-radius: var(--atlas-radius);
+  box-shadow: none;
+}
+
+body #worldMap .map-region {
+  background-color: var(--atlas-sheet);
+  color: var(--atlas-ink);
+  border-inline-start: 5px solid var(--chapter-light, var(--atlas-blue));
+}
+body #worldMap .map-node { color: var(--atlas-ink); background: var(--atlas-sheet); min-height: 44px; }
+body #worldMap .node-token { color: var(--atlas-blue); text-shadow: none; }
+body #worldMap .locked-node .node-token { border: 2px dashed var(--atlas-rule); border-radius: 0; }
+body #worldMap .perfect .node-token { border: 3px double var(--atlas-blue); border-radius: 50%; }
+body #worldMap :is(.atlas-node-state,.node-stars,.map-region > p) { color: var(--atlas-muted); }
+body #worldMap .map-node[aria-current="step"] { outline: 2px solid var(--atlas-blue); outline-offset: -2px; }
+body #worldMap:not(.atlas-list) .map-node:not([aria-current="step"]) { background: transparent; }
+body #worldMap .map-node strong, body #worldMap .atlas-node-state {
+  background: var(--atlas-sheet);
+  padding-inline: 5px;
+}
+body #worldMap .constellation-links path { stroke: var(--atlas-blue); }
+body #gameScreen :is(#objective,.movement-input > summary,.game-brief p),
+body .creator-screen details > summary { color: var(--atlas-ink); }
+
+body :is(.obs-panel,.challenge-descriptor,.chapter-progress,.lab-intro,.creator-screen label,.map-screen label) { color: var(--atlas-muted); }
+body .challenge-map { background: var(--atlas-paper); border-radius: var(--atlas-radius); }
+body .challenge-map .challenge-region { border-radius: var(--atlas-radius); box-shadow: var(--atlas-depth); }
+body .challenge-map .challenge-region:first-child { border-top: 5px solid var(--atlas-blue); }
+body .challenge-sigil { color: var(--atlas-blue); text-shadow: none; }
+body .challenge-region :is(span,small) { color: var(--atlas-muted); }
+body .observatory-screen button:not(.mochi button) { min-height: 44px; }
+body .obs-workbench { border-top: 4px solid; border-image: var(--atlas-seam) 1; }
+body .creator-grid button { min-height: 0; }
+body .creator-grid button[data-tile="#"] { background: var(--atlas-ink); color: var(--atlas-sheet); }
+body .creator-grid button:is([data-tile="S"],[data-tile="G"]) { color: var(--atlas-rust); }
+body .creator-grid button[data-tile="P"] { color: var(--atlas-blue); }
+body .creator-screen :is([data-status],[data-transfer-status]) { color: var(--atlas-ink); }
+body .creator-grid button.selected-cell { box-shadow: inset 0 0 0 2px var(--atlas-blue); }
+body .creator-grid button[data-error] { outline-color: var(--atlas-rust); }
+body .creator-palette [aria-pressed="true"] { background: var(--atlas-blue); color: white; }
+body #topologyExplorer [data-act="fold"] { background: var(--atlas-blue); color: white; }
+body #topologyExplorer :is(p,summary,figcaption,label) { color: var(--atlas-ink); }
+body #gameScreen :is(#objective,.movement-input > summary,.toast) { color: var(--atlas-ink); }
+body #gameScreen, body #topologyExplorer { --moon-muted: var(--atlas-muted); }
+body #gameScreen #objective { color: var(--atlas-ink); }
+body #gameScreen .movement-input > summary { color: var(--atlas-muted); }
+body .topology-canvases { border-block: 4px solid; border-image: var(--atlas-seam) 1; }
+body :is(.journal-card.locked,.journal-card.locked p) { opacity: 1; color: var(--atlas-muted); }
+
+@media (max-width: 600px) {
+  #gameScreen .movement-input .pad { gap: 6px; }
+  #gameScreen .movement-input .pad button { width: 48px; min-height: 48px; }
+}

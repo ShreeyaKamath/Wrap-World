@@ -14,12 +14,13 @@ const files = [
     "observatory-art"].map(name => `src/${name}.js`)
 ];
 const assets = new Set(files.map(path => new URL(path, scope).href));
+const onDemand = new Set([new URL("src/audio.js", scope).href]);
 const entry = new URL("index.html", scope).href;
 
 self.addEventListener("install", event => {
   // Stage a complete release before activation. Existing tabs keep their previous modules.
   event.waitUntil(caches.open(version).then(cache => cache.addAll(
-    [...assets].map(url => new Request(url, { cache: "reload" }))
+    [...assets].filter(url => !onDemand.has(url)).map(url => new Request(url, { cache: "reload" }))
   )));
 });
 self.addEventListener("activate", event => {
@@ -33,5 +34,11 @@ self.addEventListener("fetch", event => {
   const entryRequest = request.mode === "navigate" && (url.pathname === new URL(scope).pathname || url.pathname === new URL(entry).pathname);
   const target = entryRequest ? entry : request.url;
   if (!assets.has(target) || url.origin !== self.location.origin) return;
-  event.respondWith(caches.open(version).then(async cache => (await cache.match(target)) || fetch(request)));
+  event.respondWith(caches.open(version).then(async cache => {
+    const cached = await cache.match(target);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok && onDemand.has(target)) await cache.put(target, response.clone()).catch(() => {});
+    return response;
+  }));
 });

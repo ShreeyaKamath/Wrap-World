@@ -352,11 +352,18 @@ export class PhysicalWorld {
       ripple.material.depthWrite = false;
       return ripple;
     });
+    const preview = horizontalRing(0, .11, 0, new T.Color(this.biome.sun).getHex());
+    preview.visible = false;
+    const scraps = new T.InstancedMesh(this.block,
+      new T.MeshBasicMaterial({ color: this.biome.sun, transparent: true, depthWrite: false }), 16);
+    scraps.visible = false;
+    scraps.frustumCulled = false;
+    this.objects.add(scraps);
     const start = horizontalRing(world.start.x,.035,world.start.y,0x80a7ba);
     start.scale.setScalar(.62);
     return { world, actor: this.actor, shadow: this.shadow, beacon: this.beacon, lockedBeacon: this.lockedBeacon,
       beaconLight: this.beaconLight, selection: this.selection, items, doors, switches, scans, missed, energy,
-      portals, crates, enemies, ghost, rails, seamRipples };
+      portals, crates, enemies, ghost, rails, seamRipples, preview, scraps, scrapTransform: new T.Object3D() };
   }
 
   makeIsland() {
@@ -713,6 +720,36 @@ export class PhysicalWorld {
     const from = motion?.from ?? (state.anim?.wrapped ? { x: state.anim.fx, y: state.anim.fy } : null);
     const to = motion?.to ?? (state.anim?.wrapped ? { x: state.anim.tx, y: state.anim.ty } : null);
     const phase = (now - (motion?.start ?? state.anim?.t)) / (motion?.duration ?? duration);
+    board.preview.visible = false;
+    if (state.revealed && !state.predicting && !motion && !state.anim && !state.won) {
+      for (const [dx, dy] of Object.values(DIRS)) {
+        const landing = step(world, state.pos.x, state.pos.y, dx, dy, state);
+        if (!landing?.wrapped) continue;
+        board.preview.position.set(landing.x, .11, landing.y);
+        board.preview.visible = true;
+        break;
+      }
+    }
+    board.scraps.visible = !calm && !state.predicting && Boolean(from && to)
+      && Boolean(state.anim?.wrapped || motion?.wrapped) && phase >= 0 && phase < 1;
+    if (board.scraps.visible) {
+      const fragment = board.scrapTransform;
+      for (let i = 0; i < board.scraps.count; i++) {
+        const landing = i >= 8;
+        const point = landing ? to : from;
+        const age = Math.min(1, Math.max(0, landing ? (phase - .35) / .65 : phase / .65));
+        const angle = i * Math.PI / 4;
+        const radius = landing ? (1 - age) * .55 : age * .55;
+        fragment.position.set(point.x + Math.cos(angle) * radius, .14 + Math.sin(age * Math.PI) * .55,
+          point.y + Math.sin(angle) * radius);
+        fragment.rotation.set(angle + age, age * 4, angle);
+        const size = Math.sin(age * Math.PI) * .095;
+        fragment.scale.set(size, size * .24, size);
+        fragment.updateMatrix();
+        board.scraps.setMatrixAt(i, fragment.matrix);
+      }
+      board.scraps.instanceMatrix.needsUpdate = true;
+    }
     const color = state.anim?.reaction === "HAPPY" || state.predictionResult === "correct" ? 0xf6dca0 :
       state.anim?.reaction === "CONFUSED" || state.predictionResult === "missed" ? 0xffafa4 :
       motion?.flipped || state.anim?.flipped ? 0xd5aff9 : 0x8cf6f8;

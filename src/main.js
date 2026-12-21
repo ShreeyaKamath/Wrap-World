@@ -24,6 +24,8 @@ save.audio = normalizeAudio(save.audio);
 setAudioPreferences(save.audio);
 
 function syncMute() {
+  $("atlasSound").textContent = save.muted ? "Sound off" : "Sound on";
+  $("atlasSound").setAttribute("aria-pressed", String(save.muted));
   $("mute").textContent = save.muted ? "Unmute audio" : "Mute all audio";
   $("mute").setAttribute("aria-pressed", String(save.muted));
 }
@@ -556,6 +558,9 @@ function renderEvidence() {
 
 function ui() {
   const currentTopology = topologyFor(s.w, s), world = shapeName(currentTopology), visibleWorld = s.revealed ? world : "unknown surface";
+  $("atlasSurface").textContent = visibleWorld;
+  $("atlasSurface").parentElement.dataset.x = s.revealed ? currentTopology.x : 0;
+  $("atlasSurface").parentElement.dataset.y = s.revealed ? currentTopology.y : 0;
   const chapter = CHAPTERS.find(item => item.id === s.w.chapter) || CHAPTERS.at(-1);
   const rank = currentRank(), boss = !s.custom && (s.i + 1) % 4 === 0;
   document.body.classList.toggle("phase-world", Boolean(s.w.phases));
@@ -984,7 +989,7 @@ $("replayTutorial").onclick = () => {
 };
 $("howBtn").onclick = () => showGameDialog($("howDialog"), $("howBtn"));
 $("closeHow").onclick = () => $("howDialog").close();
-$("mute").onclick = event => {
+$("atlasSound").onclick = $("mute").onclick = event => {
   save.muted = !save.muted;
   setMuted(save.muted);
   if (!save.muted && event.isTrusted) activateAudio();

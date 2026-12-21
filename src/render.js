@@ -391,6 +391,26 @@ export class Renderer {
           : cooling && (vertical ? cooling.dx : cooling.dy) ? "cooldown" : "dormant";
       this.edge(w, side, s.revealed, s, now, phase);
     }
+    if (s.revealed) {
+      const topology = topologyFor(w, s);
+      X.save();
+      X.globalAlpha = .38;
+      for (const [, dx, dy] of candidates) {
+        if (!(dx ? topology.x : topology.y)) continue;
+        const lanes = dx ? w.H : w.W;
+        for (let lane = 0; lane < lanes; lane++) {
+          const x = dx ? (dx < 0 ? 0 : w.W - 1) : lane;
+          const y = dy ? (dy < 0 ? 0 : w.H - 1) : lane;
+          const target = step(w, x, y, dx, dy, s);
+          X.fillStyle = !target ? "#18212a"
+            : target.x === w.goal.x && target.y === w.goal.y ? "#e85d3f" : "#1746a2";
+          X.fillRect(dx ? MARGIN + (dx < 0 ? -14 : w.W * cell + 7) : MARGIN + x * cell + 3,
+            dy ? MARGIN + (dy < 0 ? -14 : w.H * cell + 7) : MARGIN + y * cell + 3,
+            dx ? 7 : cell - 6, dy ? 7 : cell - 6);
+        }
+      }
+      X.restore();
+    }
     const portalTime = this.reducedMotion || this.portalIntensity !== "full" ? 0 : now;
     for (const seam of activeSeams) this.drawHoverSeam(w, portalTime, seam);
     if (pulseTopology) this.drawWorldPulse(w, pulseTopology, portalTime);

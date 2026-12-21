@@ -230,6 +230,7 @@ body .challenge-sigil { color: var(--d-sun); text-shadow: none; }
 @media (max-width: 640px) {
   body:has(#gameScreen:not([hidden])) .topbar .top-progress { display: none; }
   body #gameScreen > .game-brief { max-width: calc(100% - 160px); }
+  body #gameScreen .brief-mission { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   body #gameScreen .world-platform { --stage-height: clamp(140px, min(var(--stage-budget, 55svh), calc(100svh - 365px)), 520px); }
   body #gameScreen .movement-input .pad { grid-template-columns: repeat(4,48px); grid-template-rows: 48px; }
   body #gameScreen .movement-input .pad > span { display: none; }
@@ -347,4 +348,5 @@ body #homeScreen #homeSettings {
   body #homeScreen .home-destinations { grid-template-columns: repeat(3,minmax(0,1fr)); }
   body #homeScreen .mini-world { width: min(71vw, 51svh); }
   body #homeScreen .home-copy h1 { max-width: 79vw; font-size: clamp(2.9rem,13vw,4.6rem); }
+  body #homeScreen #homeSettings { inset: 5px 9px auto auto; }
 }

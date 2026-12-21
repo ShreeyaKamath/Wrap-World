@@ -1,6 +1,6 @@
 ﻿# Wrap World
 
-![Cylinder Shortcut as the explorer wraps from the right edge to the left beacon](design-audit/after/wrap-crossing-1440.jpg)
+![The Dawn Meadow board as the explorer crosses the right seam and reappears beside the left beacon](design-audit/after-v3/wrap.gif)
 
 **A topology puzzle adventure for the browser.** Guide a small explorer through 48 handcrafted puzzles on ten chapter worlds. The board’s edges are part of the rules. Cross an ordinary seam to take a shortcut, predict a landing before moving, or carry your reversed orientation through a twisted world.
 
@@ -60,7 +60,7 @@ The physical-scene tests cover all 48 levels, including solver replays, rotated 
 
 Play with arrow keys, WASD, or the touch pad. The game offers a 2D fallback, a top-down camera, a list-style Atlas, reduced-motion settings, and separate audio controls. Offline play is available after an initial successful visit on HTTPS or localhost. Saved progress is local to the browser and hosting origin.
 
-Sound starts muted. Use the in-game sound switch to opt in, and Settings to adjust music and ambience. The first three puzzles include a skippable guide. See [the design notes](DESIGN.md) and [the browser audit](design-audit/after-v2/) for the Folded Atlas changes.
+Sound starts muted. Use the in-game sound switch to opt in, and Menu to adjust music and ambience. The first three puzzles include a skippable guide. See [the design notes](DESIGN.md) and [browser captures](design-audit/after-v3/) for the Paper World Diorama.
 
 ## License and credits
 

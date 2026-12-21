@@ -1,7 +1,7 @@
 import { cellUV, markerUV, surfacePoint } from "./surfaces.js";
 import { connectionId } from "./topology-state.js";
 
-const seamInk = { x: "#94fff2", y: "#d2a4ff" };
+const seamInk = { x: "#ffd486", y: "#ecf5cc" };
 const mix = (a, b, t) => a + (b - a) * t;
 const lerp3 = (a, b, t) => a.map((n, i) => mix(n, b[i], t));
 
@@ -44,10 +44,10 @@ export function drawTopology(context, board, size, options) {
   const cellPoint = cell => shape(...cellUV(board, cell));
   context.clearRect(0, 0, width, height);
   const background = context.createRadialGradient(width * .53, height * .42, 0, width * .53, height * .42, width * .72);
-  background.addColorStop(0, "#1c3152"); background.addColorStop(1, "#0b1428");
+  background.addColorStop(0, "#36594a"); background.addColorStop(1, "#152a23");
   context.fillStyle = background; context.fillRect(0, 0, width, height);
   for (let i = 1; i <= 36; i++) {
-    dot(context, [((i * 71) % 113) / 113 * width, ((i * 41) % 109) / 109 * height], i % 7 ? .55 : 1.15, i % 7 ? "#b9ccf15e" : "#e1d4ff96");
+    dot(context, [((i * 71) % 113) / 113 * width, ((i * 41) % 109) / 109 * height], i % 7 ? .55 : 1.15, i % 7 ? "#e6f5d75e" : "#ffdfa296");
   }
 
   const bend = !graph && spec.kind !== "plane";
@@ -63,7 +63,7 @@ export function drawTopology(context, board, size, options) {
     layers.push({ depth, draw() {
       context.beginPath(); quad.forEach(([px, py], i) => i ? context.lineTo(px, py) : context.moveTo(px, py)); context.closePath();
       const shade = Math.round(10 * depth + ((x + y) % 2) * 2);
-      context.fillStyle = wall ? `rgb(${34 + shade} ${44 + shade} ${76 + shade})` : `rgb(${59 + shade} ${110 + shade} ${143 + shade})`;
+      context.fillStyle = wall ? `rgb(${34 + shade} ${63 + shade} ${49 + shade})` : `rgb(${111 + shade} ${158 + shade} ${124 + shade})`;
       context.fill();
       context.strokeStyle = context.fillStyle; context.lineWidth = .65; context.stroke();
       if (grid && (x % subX === 0 || y % subY === 0)) {

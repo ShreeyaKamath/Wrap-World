@@ -1,34 +1,30 @@
-# The Folded Atlas
+# The Paper World Diorama
 
-Wrap World uses parchment and ink for reading, atlas blue for primary actions and connected edges, and persimmon for warm markers. Fraunces sets display text. Atkinson Hyperlegible Next sets interface text. Both fonts and their licenses ship locally.
+Wrap World presents each puzzle as a clay-tile miniature. A warm beacon and paired seams give the board its orientation. A small level label and tactile control dock leave the center of the screen to the puzzle.
 
-## Shared components
+[Art direction, biome palettes, and layouts](DESIGN-BRIEF.md)
 
-`css/atlas-tokens.css` defines the colors, spacing unit, corner radius, elevation, timing, and seam pattern. `css/folded-atlas.css` applies them to controls, sheets, dialogs, route nodes, and the game HUD.
+## System
 
-- **Seam strip.** The recurring blue and persimmon pattern marks page and board boundaries. Board echoes use the current edge mapping and appear only on revealed connected edges. Dark echoes indicate blocked destinations.
-- **Topology badge.** Paired arrows show connected axes. An extra opposing arrowhead marks a reversed pairing. The surface name stays visible beside the diagram.
-- **Route nodes.** A dashed square marks a lock, a double ring marks a perfect clear, and an outline shows the current stop. Text identifies each state.
-- **Motion.** Pages turn around a shallow hinge. Existing board motion carries the explorer off one edge and back in through the paired edge. Reduced motion removes page movement while keeping the seam and topology cues visible.
+- `css/diorama-tokens.css` defines the interface palette, Fraunces and Atkinson typography, elevation, sizes, and motion timings. The app uses the existing self-hosted font files.
+- `src/diorama-biomes.js` supplies ten palettes. Play and Atlas panels use the sky and horizon colors. The physical renderer uses the clay, wall, and beacon colors with a warm directional light and cool fill.
+- The dock uses icon-first controls with visible focus, accessible names, and browser tooltips. Hint has a warm fill. The current topology stays beside Moves and Par. Locked and mastered map stops use different shapes.
+- The world reveals a landing ring when the explorer stands beside a known seam. Crossing emits paired rings and instanced paper scraps. The scraps are decorative and do not take part in the simulation.
+- The title room loads its 3D scene on interaction. A lightweight illustration stays visible during startup or if WebGL is unavailable. The first three puzzles keep the skippable movement and seam guide.
+- Torus, cylinder, and Möbius models can be scrubbed with the Explorer’s fold slider. The projective plane and Klein bottle use connection diagrams. The existing marker-tracing tool follows committed moves.
+- Audio starts muted for new players. Settings, saved preferences, chapter palettes, and the lazy Web Audio engine come from the existing audio system.
 
-## Screen changes
+## Motion
 
-| Screen | Change and purpose |
+The entry fold, ring and button effects use CSS transforms and opacity. The desktop pointer ring follows a mouse with a short delay. Reduced motion suppresses the entry fold, clouds, pointer ring, input ripples, and shader-side seam effects. The core simulation, keyboard controls, and direction pad remain available.
+
+## Screens and evidence
+
+| Screen | Evidence |
 | --- | --- |
-| Home | Play stays prominent. Chapter and star totals show where the player is on the journey. |
-| Puzzle | The diagram, move count, and sound toggle sit together. Echo strips preview edge destinations. |
-| World Map | Distinct route marker shapes and an inked current stop help players scan progression. |
-| Explorer | The torus opens first so the fold control is immediately available. |
-| Observatory | The controls use the shared sheet and seam treatment. The room stays interactive. |
-| Creator | The edit tools use the shared controls and paper surfaces. The selected brush uses atlas blue. |
-| Challenges and labs | The Daily Star receives a stronger treatment. Lab and trial controls share the atlas palette. |
+| Title | [Desktop](design-audit/after-v3/home-1440x900.jpg) · [Small phone](design-audit/after-v3/home-360x640.jpg) |
+| Play | [Short desktop](design-audit/after-v3/board-1024x600.jpg) · [Small phone](design-audit/after-v3/board-360x640.jpg) |
+| Explorer | [Torus](design-audit/after-v3/torus-1440x900.jpg) · [Projective plane](design-audit/after-v3/projective-1440x900.jpg) |
+| Atlas, Observatory and Creator | [Capture directory](design-audit/after-v3/) |
 
-Baseline and updated browser captures are in `design-audit/before/` and `design-audit/after/`.
-
-## Second pass
-
-The first three campaign boards use a compact guide with Mochi and a mouse crossing a paired seam. Level 1 introduces movement on a flat board. Levels 2 and 3 show the wrap. A skip or a seam crossing on level 3 records `onboardingSeen`. Reduced motion keeps the guide still.
-
-Each chapter has an ink color and a ruled board surround with its own angle and spacing. The map uses matching chapter ink. Ambient audio uses ten existing Web Audio chord palettes. Sound defaults to muted and the player’s preference persists. The synthesis module loads on the first sound-enabled gesture.
-
-The follow-up report and its browser measurements live in [after-v2](design-audit/after-v2/).
+The browser audits cover Chromium. Other browser engines and physical phones still need testing.

@@ -269,6 +269,18 @@ body main:not([hidden]) { animation: diorama-unfold var(--d-fold) var(--d-ease) 
   .diorama-pointer, .diorama-ripple { display: none; }
 }
 body[data-calm="true"] main:not([hidden]) { animation: none; }
+body[data-diorama-transition] main:not([hidden]) { animation: none; }
+::view-transition-old(root) {
+  transform-origin: right center;
+  animation: diorama-fold-away var(--d-fold) var(--d-ease) both;
+}
+::view-transition-new(root) {
+  transform-origin: left center;
+  animation: diorama-unfold var(--d-fold) var(--d-ease) both;
+}
+@keyframes diorama-fold-away {
+  to { transform: translateX(12px) rotateY(18deg); opacity: 0; }
+}
 
 body #homeScreen {
   position: relative;
@@ -344,9 +356,17 @@ body #homeScreen #homeSettings {
   padding: 0;
 }
 #dioramaLoading { position: absolute; inset: 8px auto auto 12px; margin: 0; }
+body #homeScreen #homeSound {
+  position: absolute;
+  inset: 8px auto auto 9px;
+  padding-inline: 10px;
+  border-radius: 999px;
+  z-index: var(--d-hud);
+}
 @media (max-width: 640px) {
   body #homeScreen .home-destinations { grid-template-columns: repeat(3,minmax(0,1fr)); }
   body #homeScreen .mini-world { width: min(71vw, 51svh); }
   body #homeScreen .home-copy h1 { max-width: 79vw; font-size: clamp(2.9rem,13vw,4.6rem); }
   body #homeScreen #homeSettings { inset: 5px 9px auto auto; }
+  body #homeScreen { padding-top: 54px; }
 }

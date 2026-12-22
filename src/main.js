@@ -14,7 +14,7 @@ import { createMagic } from "./magic.js";
 import { setupSky, drawLinks, showRestoration } from "./sky.js";
 import { applyChapterArt } from "./chapter-art.js";
 import { applyBiome } from "./diorama-biomes.js";
-import { installDioramaMotion } from "./diorama-motion.js";
+import { foldNavigation, installDioramaMotion } from "./diorama-motion.js";
 import { QUALITY, resolveQuality } from "./vfx.js";
 
 const $ = id => document.getElementById(id);
@@ -32,6 +32,8 @@ setAudioPreferences(save.audio);
 function syncMute() {
   $("atlasSound").textContent = save.muted ? "Sound off" : "Sound on";
   $("atlasSound").setAttribute("aria-pressed", String(save.muted));
+  $("homeSound").textContent = $("atlasSound").textContent;
+  $("homeSound").setAttribute("aria-pressed", String(save.muted));
   $("mute").textContent = save.muted ? "Unmute audio" : "Mute all audio";
   $("mute").setAttribute("aria-pressed", String(save.muted));
 }
@@ -1202,7 +1204,8 @@ function stageBossScene(kind, duration, complete) {
 }
 $("skipBossScene").onclick = () => transitionFinish?.();
 document.querySelector(".brand").onclick = event => {
-  event.preventDefault(); showScreen("home");
+  event.preventDefault();
+  foldNavigation(event, () => showScreen("home"));
 };
 $("continueBtn").onclick = () => {
   const next = nextExpansionDestination();
@@ -1210,7 +1213,7 @@ $("continueBtn").onclick = () => {
   if (s.custom || s.won || s.lost || !s.steps) play(resumeIndex());
   else showScreen("game");
 };
-$("chooseBtn").onclick = $("levelsBtn").onclick = () => showScreen("map");
+$("chooseBtn").onclick = $("levelsBtn").onclick = event => foldNavigation(event, () => showScreen("map"));
 $("closePreview").onclick = () => $("levelPreview").close();
 $("settingsBtn").onclick = () => showGameDialog($("settingsDialog"), $("settingsBtn"));
 $("closeSettings").onclick = () => $("settingsDialog").close();
@@ -1225,7 +1228,7 @@ $("replayTutorial").onclick = () => {
 };
 $("howBtn").onclick = () => showGameDialog($("howDialog"), $("howBtn"));
 $("closeHow").onclick = () => $("howDialog").close();
-$("atlasSound").onclick = $("mute").onclick = event => {
+$("homeSound").onclick = $("atlasSound").onclick = $("mute").onclick = event => {
   save.muted = !save.muted;
   setMuted(save.muted);
   if (!save.muted && event.isTrusted) activateAudio();

@@ -1,6 +1,18 @@
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const calm = () => reducedMotion.matches || document.body.dataset.calm === "true";
 
+export function foldNavigation(event, change) {
+  if (!event.isTrusted || calm() || !document.startViewTransition) {
+    change();
+    return;
+  }
+  document.body.dataset.dioramaTransition = "true";
+  const transition = document.startViewTransition(change);
+  transition.finished.catch(() => {}).finally(() => {
+    delete document.body.dataset.dioramaTransition;
+  });
+}
+
 export function installDioramaMotion() {
   const ring = document.createElement("span");
   ring.className = "diorama-pointer";

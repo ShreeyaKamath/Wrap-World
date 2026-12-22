@@ -1,0 +1,14 @@
+[
+  {
+    "reducedMotion": "no-preference",
+    "animated": true,
+    "focused": "cylinder-shortcut",
+    "input": "keyboard wrap and touch return"
+  },
+  {
+    "reducedMotion": "reduce",
+    "animated": false,
+    "focused": "cylinder-shortcut",
+    "input": "keyboard wrap and touch return"
+  }
+]

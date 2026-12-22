@@ -18,7 +18,7 @@ Wrap World presents each puzzle as a clay-tile miniature. A warm beacon and pair
 
 The entry fold, ring and button effects use CSS transforms and opacity. The desktop pointer ring follows a mouse with a short delay. Reduced motion suppresses the entry fold, clouds, pointer ring, input ripples, and 3D seam effects. The core simulation, keyboard controls, and direction pad remain available.
 
-Home and Atlas navigation use View Transitions where available. The CSS entry fold covers other routes and browsers. The victory cue sends a star token toward the campaign thread, with the existing skip available during the sequence.
+Home and Atlas navigation use View Transitions where available. The CSS entry fold covers other routes and browsers. Returning to the Atlas from a campaign result moves the star to the cleared puzzle and focuses its node. A newly accessible expedition stop unfolds when its chapter is shown. Reduced motion preserves the destination and focus.
 
 ## Component reference
 

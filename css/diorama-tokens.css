@@ -30,6 +30,7 @@
   --d-quick: 120ms;
   --d-fold: 340ms;
   --d-award: 520ms;
+  --d-atlas-flight: 560ms;
   --d-drift: 24s;
   --d-ease: cubic-bezier(.2,.75,.23,1);
   --d-hud: 5;

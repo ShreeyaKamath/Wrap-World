@@ -14,7 +14,7 @@ import { createMagic } from "./magic.js";
 import { setupSky, drawLinks, showRestoration } from "./sky.js";
 import { applyChapterArt } from "./chapter-art.js";
 import { applyBiome } from "./diorama-biomes.js";
-import { foldNavigation, installDioramaMotion } from "./diorama-motion.js";
+import { deliverAtlasStar, foldNavigation, installDioramaMotion } from "./diorama-motion.js";
 import { QUALITY, resolveQuality } from "./vfx.js";
 
 const $ = id => document.getElementById(id);
@@ -432,6 +432,13 @@ $("atlas3dView").onclick = event => {
   $("chapters").dispatchEvent(new Event("change"));
 };
 let activeExpansion;
+const freshlyUnlocked = new Set();
+function observeUnlocks(record) {
+  const locked = EXPANSION_LEVELS.filter(level => !expansionAccess(level.id, save.stars).unlocked);
+  const result = record();
+  for (const level of locked) if (expansionAccess(level.id, save.stars).unlocked) freshlyUnlocked.add(level.id);
+  return result;
+}
 const advanced = initAdvancedLab({
   pickPhysical: (x, y) => physical?.mode === "advanced" ? physical.pick(x, y) : null,
   cameraPhysical(action) {
@@ -441,7 +448,7 @@ const advanced = initAdvancedLab({
     else physical.reset();
   },
   clear(id, moves, hinted) {
-    const result = recordExpansionClear(save, id, moves, hinted);
+    const result = observeUnlocks(() => recordExpansionClear(save, id, moves, hinted));
     if (!result) return null;
     persist();
     renderNavigation();
@@ -493,13 +500,17 @@ function markActivity() {
 }
 
 setInterval(() => {
-  if (document.hidden || magic.calm() || document.body.dataset.ambient === "false" || modalOpen() || s?.anim || s?.won) return;
+  if (document.hidden || document.body.dataset.ambient === "false" || modalOpen() || s?.anim || s?.won) return;
   const elapsed = performance.now() - lastInteraction;
   if (elapsed >= 10000 && !seamHintShown && screen === "game" && tutorialActive === "wrapping") {
     seamHintShown = true;
-    s.pulseUntil = performance.now() + 1500;
-    magic.onGame("pulse");
+    showToast("Mochi points to the matching seam.");
+    if (!magic.calm()) {
+      s.pulseUntil = performance.now() + 1500;
+      magic.onGame("pulse");
+    }
   }
+  if (magic.calm()) return;
   const next = elapsed >= 25000 ? 3 : elapsed >= 15000 ? 2 : elapsed >= 8000 ? 1 : 0;
   if (next !== idlePhase) {
     const variants = ["seam", "star", "stretch", "ripple"];
@@ -698,6 +709,14 @@ function renderNavigation() {
       button.className = "map-node";
       button.dataset.levelId = level.id;
       if (!access.unlocked) button.classList.add("locked-node");
+      if (freshlyUnlocked.has(level.id)) {
+        button.classList.add("diorama-new-stop");
+        button.addEventListener("animationend", event => {
+          if (event.target !== button) return;
+          freshlyUnlocked.delete(level.id);
+          button.classList.remove("diorama-new-stop");
+        });
+      }
       button.style.setProperty("--star-offset", `${circuit[position]}px`);
       button.classList.toggle("boss-node", position === levels.length - 1);
       button.classList.toggle("cleared", stars > 0);
@@ -1006,7 +1025,7 @@ function finishWin() {
   ];
   let gainedXp = 0, newAchievements = [], restoredChapter;
   if (!s.custom) {
-    gainedXp = recordLegacyBest(save, s.w.id, stars, medals);
+    gainedXp = observeUnlocks(() => recordLegacyBest(save, s.w.id, stars, medals));
     save.journal[shapeName(topologyFor(s.w, s))] = true;
     const unlock = (key, label, xp) => { if (!save.achievements[key]) { save.achievements[key] = true; save.xp += xp; gainedXp += xp; newAchievements.push(`${label} +${xp} XP`); } };
     unlock("first_world", "First world mapped", 75);
@@ -1160,7 +1179,18 @@ $("undo").onclick = undo; $("hintBtn").onclick = hint;
 $("scanBtn").onclick = scan;
 $("closeResult").onclick = closeResult;
 $("resultLevels").onclick = () => {
-  closeResult(); showScreen("map");
+  const result = !s.custom && s.won ? { id: s.w.id, chapter: s.w.chapter } : null;
+  const origin = $("stars").getBoundingClientRect();
+  closeResult();
+  if (result) atlasPreferred = false;
+  showScreen("map");
+  if (!result) return;
+  $("chapters").value = result.chapter;
+  $("chapters").dispatchEvent(new Event("change"));
+  const node = $("worldMap").querySelector(`[data-level-id="${CSS.escape(result.id)}"]`);
+  if (!node) return;
+  node.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  deliverAtlasStar(origin, node);
 };
 function play(index) {
   activeExpansion = undefined;

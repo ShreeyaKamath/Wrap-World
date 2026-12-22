@@ -247,6 +247,23 @@ body #worldMap .map-region:has(.locked-node):not(:has(.map-node:not(.locked-node
 body #worldMap .map-node { min-height: 44px; }
 body #mapScreen :is(#zoomIn,#zoomOut) { min-width: 46px; min-height: 46px; }
 body #worldMap .map-node[aria-current="step"] { outline: 2px solid var(--d-sun); }
+.atlas-flight-token {
+  position: fixed;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  background: var(--d-sun);
+  color: var(--d-ink);
+  box-shadow: var(--d-depth);
+  pointer-events: none;
+}
+.diorama-new-stop { animation: diorama-stop-open var(--d-atlas-flight) var(--d-ease) both; }
+@keyframes diorama-stop-open { from { transform: rotateY(-44deg); opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .diorama-new-stop { animation: none; } }
+body[data-calm="true"] .diorama-new-stop { animation: none; }
 body :is(dialog,.dialog-head,.creator-card,.obs-workbench,.topology-viewer) { background: var(--d-surface); color: var(--d-text); }
 body dialog { border: 1px solid var(--d-line); border-radius: 25px; box-shadow: var(--d-depth); }
 body :is(.obs-panel,.obs-heading p,.creator-screen [data-status],.challenge-descriptor) { color: var(--d-muted); }

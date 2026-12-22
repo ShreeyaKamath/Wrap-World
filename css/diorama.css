@@ -1,5 +1,3 @@
-@import url("diorama-tokens.css");
-
 html body {
   --font-body: var(--d-body);
   --font-display: var(--d-display);

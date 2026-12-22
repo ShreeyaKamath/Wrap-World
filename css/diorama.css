@@ -378,7 +378,24 @@ body #homeScreen #homeSettings {
   z-index: var(--d-hud);
   padding: 0;
 }
-#dioramaLoading { position: absolute; inset: 8px auto auto 12px; margin: 0; }
+#dioramaLoading {
+  position: absolute;
+  inset: 10px auto auto 50%;
+  translate: -50%;
+  margin: 0;
+  color: var(--d-muted);
+}
+#dioramaLoading::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: 6px;
+  border-radius: 2px;
+  background: var(--d-sun);
+  animation: diorama-unfold var(--d-fold) var(--d-ease) alternate infinite;
+}
+@media (prefers-reduced-motion: reduce) { #dioramaLoading::before { animation: none; } }
 body #homeScreen #homeSound {
   position: absolute;
   inset: 8px auto auto 9px;

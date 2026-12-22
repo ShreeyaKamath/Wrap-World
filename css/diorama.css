@@ -148,6 +148,9 @@ body #gameScreen .run-counts {
   gap: 10px;
   color: var(--d-text);
   font-size: .88rem;
+  background: var(--d-surface);
+  border-radius: var(--d-round);
+  padding-inline: 10px;
 }
 #gameScreen .run-counts b { font: 700 1.38rem/1 var(--d-display); }
 .atlas-topology { display: inline-flex; align-items: center; gap: 5px; text-transform: capitalize; }
@@ -188,6 +191,17 @@ body #gameScreen .action-row svg { width: 21px; height: 21px; }
 body #gameScreen .action-row #hintBtn { background: var(--d-sun); color: var(--d-ink); }
 body #gameScreen :is(.control-note,.movement-input summary) { color: var(--d-muted); }
 body #gameScreen .movement-input summary { min-height: 44px; }
+body #gameScreen .movement-input {
+  background: var(--d-surface);
+  border-radius: var(--d-round);
+  padding-inline: 5px;
+}
+body #gameScreen :is(#hint,#toast):not(:empty) {
+  background: var(--d-surface);
+  color: var(--d-text);
+  border-radius: var(--d-round);
+  padding: 6px 10px;
+}
 body #gameScreen .action-row #actionTools { background: #ffffff13; }
 body #gameScreen .primary-mechanic button { padding-inline: 14px; }
 body #gameScreen #worldPulse { background: #172a26; color: var(--d-sun); }
@@ -231,6 +245,7 @@ body #worldMap .map-region:has(.locked-node):not(:has(.map-node:not(.locked-node
   background-image: linear-gradient(155deg, #182a23bd 49%, transparent 50%), var(--chapter-scenery);
 }
 body #worldMap .map-node { min-height: 44px; }
+body #mapScreen :is(#zoomIn,#zoomOut) { min-width: 46px; min-height: 46px; }
 body #worldMap .map-node[aria-current="step"] { outline: 2px solid var(--d-sun); }
 body :is(dialog,.dialog-head,.creator-card,.obs-workbench,.topology-viewer) { background: var(--d-surface); color: var(--d-text); }
 body dialog { border: 1px solid var(--d-line); border-radius: 25px; box-shadow: var(--d-depth); }
@@ -292,7 +307,6 @@ body main:not([hidden]) { animation: diorama-unfold var(--d-fold) var(--d-ease) 
   .diorama-pointer, .diorama-ripple { display: none; }
 }
 body[data-calm="true"] main:not([hidden]) { animation: none; }
-body[data-diorama-transition] main:not([hidden]) { animation: none; }
 ::view-transition-old(root) {
   transform-origin: right center;
   animation: diorama-fold-away var(--d-fold) var(--d-ease) both;

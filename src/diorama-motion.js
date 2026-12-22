@@ -7,12 +7,9 @@ export function foldNavigation(event, change) {
     change();
     return;
   }
-  document.body.dataset.dioramaTransition = "true";
   const transition = document.startViewTransition(change);
   transition.ready.catch(() => {});
-  transition.finished.catch(() => {}).finally(() => {
-    delete document.body.dataset.dioramaTransition;
-  });
+  transition.finished.catch(() => {});
 }
 
 export function installDioramaMotion() {

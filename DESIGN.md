@@ -16,7 +16,22 @@ Wrap World presents each puzzle as a clay-tile miniature. A warm beacon and pair
 
 ## Motion
 
-The entry fold, ring and button effects use CSS transforms and opacity. The desktop pointer ring follows a mouse with a short delay. Reduced motion suppresses the entry fold, clouds, pointer ring, input ripples, and shader-side seam effects. The core simulation, keyboard controls, and direction pad remain available.
+The entry fold, ring and button effects use CSS transforms and opacity. The desktop pointer ring follows a mouse with a short delay. Reduced motion suppresses the entry fold, clouds, pointer ring, input ripples, and 3D seam effects. The core simulation, keyboard controls, and direction pad remain available.
+
+Home and Atlas navigation use View Transitions where available. The CSS entry fold covers other routes and browsers. The victory cue sends a star token toward the campaign thread, with the existing skip available during the sequence.
+
+## Component reference
+
+| Component | Treatment and states |
+| --- | --- |
+| Button and icon button | Warm primary, dark secondary, press translation, visible focus, disabled treatment. The dock supplies names and native tooltips for its icons. |
+| Chip and HUD | Level and topology labels use a dark surface against the sky. Moves and Par use the display numerals. |
+| Card and modal | Dark paper sheets with light outlines and offset shadows. Native dialogs retain focus restoration and Escape. |
+| Toast | A dark speech surface appears only when there is a message. Gameplay feedback is announced by the live region. |
+| Tabs and slider | Observatory carries its selected tab state. Explorer exposes a keyboard-operable continuous fold slider. |
+| Toggle | Sound uses a persistent pressed state with an on/off label. |
+| Star and tile | Outline, fill and ring shapes distinguish map progress. Tile depth distinguishes walls from traversable clay. |
+| Dock | Icon-first actions with a warm hint button and optional direction pad for touch play. |
 
 ## Screens and evidence
 

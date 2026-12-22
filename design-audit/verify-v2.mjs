@@ -139,6 +139,29 @@ try {
     await load();
     await open("#creatorLaunch");
     await capture("creator", "#creatorScreen");
+    if (process.env.ATLAS_QA_EXTRA) {
+      await load();
+      await open("#challengeLaunch");
+      await capture("challenges", "#challengeScreen");
+      await open('[data-action="region"][data-id="mastery"]');
+      await page.locator(".challenge-path summary").first().click();
+      await open('[data-action="start"][data-id="mastery-relay"]');
+      await capture("mastery", ".challenge-boards");
+      await load();
+      if (!(await page.locator("#homeSettings").isVisible())) await open("#homeTools > summary");
+      await open("#homeSettings");
+      await capture("settings", "#settingsDialog[open]");
+      await load();
+      await open("#homeTools > summary");
+      await open("#advancedLaunch");
+      await capture("lab", "#advancedLab[open]");
+      for (const demo of ["gravity-lift","seam-switchyard","mirror-signal","reversed-key"]) {
+        await page.locator("#advancedPicker").selectOption(demo);
+        await capture(demo, "#advancedLab[open]");
+      }
+      await page.goto(new URL("showcase/", origin).href, { waitUntil: "domcontentloaded" });
+      await capture("showcase", ".hero");
+    }
     await page.close();
     await writeFile(`${output}/results.json`, JSON.stringify(results, null, 2));
   }

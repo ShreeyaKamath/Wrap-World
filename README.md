@@ -36,11 +36,10 @@ The stack is HTML, CSS, JavaScript modules, Canvas, locally bundled Three.js r18
 Use Node.js 22 or later. The game has no package installation step.
 
 ```sh
-npm run build
 npm start
 ```
 
-Open `http://localhost:8080/dist/` for the production game or `http://localhost:8080/showcase/` for the case study.
+Open `http://localhost:8080/` for the source game or `http://localhost:8080/showcase/` for the playable showcase. Run `npm run build` to regenerate the production copy served at `http://localhost:8080/dist/`.
 
 ## Test
 

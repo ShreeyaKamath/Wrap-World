@@ -1,0 +1,44 @@
+[
+  {
+    "width": 1440,
+    "height": 900,
+    "homePlayVisible": true,
+    "mapZoomSize": {
+      "width": 46,
+      "height": 46
+    },
+    "idle": {
+      "fps": 5,
+      "p95Ms": 233.29999999999927,
+      "samples": 3
+    },
+    "wrap": {
+      "fps": 2.2222222222222223,
+      "p95Ms": 450,
+      "samples": 1
+    },
+    "moves": "1",
+    "renderer": "ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  {
+    "width": 360,
+    "height": 640,
+    "homePlayVisible": true,
+    "mapZoomSize": {
+      "width": 46,
+      "height": 46
+    },
+    "idle": {
+      "fps": 9.473684210526315,
+      "p95Ms": 283.40000000000146,
+      "samples": 9
+    },
+    "wrap": {
+      "fps": 8.82456759618781,
+      "p95Ms": 150,
+      "samples": 5
+    },
+    "moves": "1",
+    "renderer": "ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  }
+]

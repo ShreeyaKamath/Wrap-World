@@ -1,0 +1,17 @@
+[
+  {
+    "screen": "home",
+    "device": "desktop",
+    "scores": {
+      "performance": 39,
+      "accessibility": 100,
+      "best-practices": 100
+    },
+    "runtimeError": {
+      "code": "PROTOCOL_TIMEOUT",
+      "message": "Waiting for DevTools protocol response has exceeded the allotted time. (Method: Network.getResponseBody)",
+      "errorStack": "LighthouseError: PROTOCOL_TIMEOUT\n    at file:///D:/atlas-lighthouse/node_modules/lighthouse/core/gather/session.js:121:47\n    at new Promise (<anonymous>)\n    at ProtocolSession.sendCommand (file:///D:/atlas-lighthouse/node_modules/lighthouse/core/gather/session.js:118:28)\n    at fetchResponseBodyFromCache (file:///D:/atlas-lighthouse/node_modules/lighthouse/core/gather/driver/network.js:23:32)\n    at file:///D:/atlas-lighthouse/node_modules/lighthouse/core/gather/gatherers/dobetterweb/response-compression.js:93:14\n    at Array.map (<anonymous>)\n    at ResponseCompression.getCompressibleRecords (file:///D:/atlas-lighthouse/node_modules/lighthouse/core/gather/gatherers/dobetterweb/response-compression.js:92:36)\n    at ResponseCompression.getArtifact (file:///D:/atlas-lighthouse/node_modules/lighthouse/core/gather/gatherers/dobetterweb/response-compression.js:132:17)\n    at async file:///D:/atlas-lighthouse/node_modules/lighthouse/core/gather/runner-helpers.js:106:24\n    at async collectPhaseArtifacts (file:///D:/atlas-lighthouse/node_modules/lighthouse/core/gather/runner-helpers.js:123:5)",
+      "artifactKey": "ResponseCompression"
+    }
+  }
+]

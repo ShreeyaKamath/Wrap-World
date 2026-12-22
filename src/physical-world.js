@@ -59,6 +59,11 @@ export function expeditionPose(state, motion, now, calm) {
 export class PhysicalWorld {
   constructor(onLoss, renderer) {
     this.view = renderer ?? new T.WebGLRenderer({ alpha: true, antialias: true });
+    const context = this.view.getContext?.();
+    const rendererInfo = context?.getExtension("WEBGL_debug_renderer_info");
+    const rendererName = rendererInfo ? context.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL) : "";
+    // Software rasterizers otherwise spend most of the frame filling a desktop-sized canvas.
+    this.pixelBudget = /swiftshader|llvmpipe|basic render|software/i.test(rendererName) ? 240000 : Infinity;
     this.canvas = this.view.domElement;
     this.canvas.className = "physical-world";
     this.canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); onLoss(); });
@@ -806,7 +811,7 @@ export class PhysicalWorld {
   frame(now, state, duration, calm, quality, preferences, labOptions) {
     const width = this.canvas.parentNode?.clientWidth, height = this.canvas.parentNode?.clientHeight;
     if (!width || !height) return;
-    const density = Math.min(globalThis.devicePixelRatio || 1, quality.density);
+    const density = Math.min(globalThis.devicePixelRatio || 1, quality.density, Math.sqrt(this.pixelBudget / (width * height)));
     if (width !== this.width || height !== this.height || density !== this.density) {
       this.width = width; this.height = height; this.density = density;
       this.view.setPixelRatio(density);

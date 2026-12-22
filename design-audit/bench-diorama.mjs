@@ -11,7 +11,17 @@ try {
   for (const [width, height] of [[1440, 900], [360, 640]]) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 500, serviceWorkers: "block" });
     await page.goto(origin);
+    const homePlayVisible = await page.locator("#continueBtn").evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight;
+    });
     await page.locator("#chooseBtn").click();
+    await page.locator("#zoomIn").waitFor();
+    await page.waitForTimeout(1800);
+    const mapZoomSize = await page.locator("#zoomIn").evaluate(button => {
+      const { width, height } = button.getBoundingClientRect();
+      return { width, height };
+    });
     await page.locator('[data-level-id="cylinder-shortcut"]').click();
     await page.locator("#playLevel").click();
     await page.locator(".stage canvas.physical-world").waitFor();
@@ -44,7 +54,7 @@ try {
         samples: values.length
       };
     };
-    report.push({ width, height, idle: stats(idle), wrap: stats(wrap), moves: await page.locator("#st").textContent(),
+    report.push({ width, height, homePlayVisible, mapZoomSize, idle: stats(idle), wrap: stats(wrap), moves: await page.locator("#st").textContent(),
       renderer: await page.locator(".stage canvas.physical-world").evaluate(canvas => {
         const gl = canvas.getContext("webgl2");
         const info = gl?.getExtension("WEBGL_debug_renderer_info");

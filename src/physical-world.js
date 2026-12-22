@@ -249,12 +249,34 @@ export class PhysicalWorld {
     this.mochiPerch.visible = false;
   }
 
+  batchStaticTiles(tiles) {
+    const groups = new Map();
+    for (const tile of tiles) {
+      const key = `${tile.geometry.id}:${tile.material.id}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(tile);
+    }
+    for (const group of groups.values()) {
+      if (group.length < 2) continue;
+      const { geometry, material } = group[0];
+      const batch = new T.InstancedMesh(geometry, material, group.length);
+      for (const [index, tile] of group.entries()) {
+        tile.updateMatrix();
+        batch.setMatrixAt(index, tile.matrix);
+        tile.visible = false;
+      }
+      batch.instanceMatrix.needsUpdate = true;
+      this.objects.add(batch);
+    }
+  }
+
   makeBoard(world, index) {
     this.sizeX = world.W;
     this.sizeZ = world.H;
     const inlay = new T.RingGeometry(.075,.09,4);
     const clay = new T.Color(this.biome.clay);
     const floor = [.88, .98, 1.07].map(shade => clay.clone().multiplyScalar(shade).getHex());
+    const staticTiles = [];
     let usedInlay = false;
     for (let z = 0; z < world.H; z++) for (let x = 0; x < world.W; x++) {
       const wall = world.grid[z][x] === "#";
@@ -262,14 +284,21 @@ export class PhysicalWorld {
         x, -.23, z, 1, wall ? 2.8 : 1, 1);
       tile.userData.cell = { x, y: z, board: index };
       this.tiles.push(tile);
-      if (wall) this.mesh(this.objects, this.block, floor[0], x, .34, z, .45, .035, .45).rotation.y = Math.PI / 4;
+      staticTiles.push(tile);
+      if (wall) {
+        const facet = this.mesh(this.objects, this.block, floor[0], x, .34, z, .45, .035, .45);
+        facet.rotation.y = Math.PI / 4;
+        staticTiles.push(facet);
+      }
       else if ((x * 5 + z * 3) % 7 === 1) {
         const trace = this.mesh(this.objects, inlay, this.biome.wall, x, .02, z);
         trace.rotation.x = -Math.PI / 2;
+        staticTiles.push(trace);
         usedInlay = true;
       }
     }
     if (!usedInlay) inlay.dispose();
+    this.batchStaticTiles(staticTiles);
     const blade = new T.OctahedronGeometry(1), ring = new T.TorusGeometry(.32, .042, 8, 24);
     const horizontalRing = (x, y, z, color) => {
       const marker = this.mesh(this.objects, ring, color, x, y, z, 1, 1, 1, true);
@@ -878,7 +907,11 @@ export class PhysicalWorld {
   releaseScene() {
     if (!this.scene) return;
     const resources = new Set([this.block, this.orb, this.stone, ...this.materials.values()]);
-    this.scene.traverse(object => { if (object.geometry) resources.add(object.geometry); if (object.material) resources.add(object.material); });
+    this.scene.traverse(object => {
+      if (object.geometry) resources.add(object.geometry);
+      if (object.material) resources.add(object.material);
+      if (object.isInstancedMesh) resources.add(object);
+    });
     for (const resource of resources) resource.dispose();
     this.mochi?.mixer?.stopAllAction();
     if (this.mochi) {

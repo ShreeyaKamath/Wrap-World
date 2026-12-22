@@ -18,8 +18,9 @@ gallery.addEventListener("click", event => {
   opener = link;
   const image = dialog.querySelector("img");
   image.src = link.href;
-  image.alt = link.querySelector("img").alt;
-  dialog.querySelector("p").textContent = link.querySelector("span").textContent;
+  const caption = link.querySelector("span").textContent;
+  image.alt = link.querySelector("img").alt || caption;
+  dialog.querySelector("p").textContent = caption;
   dialog.showModal();
 });
 dialog.querySelector("button").addEventListener("click", () => dialog.close());

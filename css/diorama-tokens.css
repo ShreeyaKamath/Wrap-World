@@ -18,6 +18,7 @@
   --d-title: clamp(3.2rem, 9vw, 9rem);
   --d-quick: 120ms;
   --d-fold: 340ms;
+  --d-award: 520ms;
   --d-drift: 24s;
   --d-ease: cubic-bezier(.2,.75,.23,1);
   --d-hud: 5;

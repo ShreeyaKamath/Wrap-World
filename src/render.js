@@ -527,7 +527,8 @@ export class Renderer {
       }
     }
     for (const target of s.scanTargets || []) this.drawScanTarget(target, visualTime);
-    if (s.ghostPos) this.drawGhost(s.ghostPos, visualTime);
+    const ghost = s.ghostPos ?? s.fold?.echo;
+    if (ghost) this.drawGhost(ghost, visualTime);
     for (const enemy of s.enemies) this.drawEnemy(enemy, visualTime);
 
     X.save(); X.beginPath(); X.rect(MARGIN, MARGIN, w.W * cell, w.H * cell); X.clip();

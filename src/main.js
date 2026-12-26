@@ -1,11 +1,12 @@
 import { CHAPTERS, LEVELS } from "./levels.js";
-import { advanceState, DIRS, initialState, parse, rate, requirementText, shapeName, solve, step, SURFACE_FACTS, topologyFor } from "./engine.js";
+import { advanceState, DIRS, initialState, parse, pinSeam, rate, requirementText, shapeName, solve, step, SURFACE_FACTS, topologyFor } from "./engine.js";
+import { FIELD_STUDIES } from "./field-studies.js";
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_LEVELS, expansionAccess, legacyPar, levelIndex, recordExpansionClear, recordLegacyBest } from "./campaign.js";
 import { setChapterAudio, setSoundScene } from "./audio-session.js";
 import { EXPANSION_LEVELS } from "./expansion.js";
 import { openSave } from "./save.js";
 import { showGameDialog } from "./dialogs.js";
-import { advancePatrols, advanceRace, applyHypothesis, applyMove } from "./simulation.js";
+import { advancePatrols, advanceRace, applyHypothesis, applyMove, isVictory } from "./simulation.js";
 import { initAdvancedLab } from "./advanced-ui.js";
 import { Renderer } from "./render.js";
 import { initLabs } from "./labs.js";
@@ -602,11 +603,12 @@ function animateRewardXp() {
 
 function model() {
   return { pos: { ...s.pos }, orientation: s.orientation, hasCrystal: s.hasCrystal, keys: s.keys,
-    collected: [...s.collected], wind: { ...s.wind }, word: s.word, insight: s.insight, detectiveSolved: s.detectiveSolved, phase: s.phase };
+    collected: [...s.collected], wind: { ...s.wind }, word: s.word, insight: s.insight, detectiveSolved: s.detectiveSolved, phase: s.phase,
+    ...(s.fold ? { fold: s.fold } : {}) };
 }
 
 function applyModel(next) {
-  for (const key of ["pos", "orientation", "hasCrystal", "keys", "collected", "wind", "word", "insight", "detectiveSolved", "phase"]) s[key] = next[key];
+  for (const key of ["pos", "orientation", "hasCrystal", "keys", "collected", "wind", "word", "insight", "detectiveSolved", "phase", "fold"]) s[key] = next[key];
 }
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -780,7 +782,7 @@ function ui() {
   $("chapterName").title = atmosphere;
   const rank = currentRank(), boss = !s.custom && (s.i + 1) % 4 === 0;
   document.body.classList.toggle("phase-world", Boolean(s.w.phases));
-  $("chapterName").textContent = s.custom ? "Seam Forge experiment" : `Chapter ${chapter.id} · ${chapter.name}`;
+  $("chapterName").textContent = s.fold ? "Field Study" : s.custom ? "Seam Forge experiment" : `Chapter ${chapter.id} · ${chapter.name}`;
   $("levelTitle").textContent = s.w.name; $("worldChip").textContent = `${s.w.phases ? `phase ${s.phase + 1} · ` : ""}world: ${visibleWorld}`;
   $("bossBadge").style.display = boss ? "inline-flex" : "none";
   $("hint").textContent = s.w.hint;
@@ -804,7 +806,7 @@ function ui() {
     if (!magic.calm()) output.animate([{ opacity: .62 }, { opacity: 1 }], { duration: 210 });
   }
   $("insight").textContent = s.insight;
-  $("worldPulse").hidden = !s.revealed || !(currentTopology.x || currentTopology.y);
+  $("worldPulse").hidden = Boolean(s.fold) || !s.revealed || !(currentTopology.x || currentTopology.y);
   $("worldPulse").setAttribute("aria-pressed", String(Boolean(s.pulseUntil > performance.now())));
   $("keys").textContent = s.keys; $("orientation").textContent = s.orientation > 0 ? "→" : "←"; $("wind").textContent = `${s.wind.x},${s.wind.y}`;
   $("phaseMetric").style.display = s.w.phases ? "grid" : "none"; $("phase").textContent = `${s.phase + 1}/${s.w.phases?.length || 1}`;
@@ -839,7 +841,24 @@ function ui() {
   const put = (control, container) => { if (control.parentElement !== container) container.append(control); };
   put($("worldPulse"), s.w.predict || s.w.detective ? secondary : primary);
   put($("detectiveTools"), s.w.predict ? secondary : primary);
-  $("mechanicCard").hidden = $("worldPulse").hidden && !s.w.predict && !s.w.detective;
+  $("mechanicCard").hidden = $("worldPulse").hidden && !s.w.predict && !s.w.detective && !s.fold;
+  $("studyRules").hidden = !s.fold;
+  if (s.fold) {
+    const { charges, pin, echo, loop, probes } = s.fold;
+    const seams = topologyFor(s.w, s);
+    $("studyPins").hidden = !s.w.foldCharges;
+    $("studyPinX").disabled = !charges || !seams.x || s.won;
+    $("studyPinY").disabled = !charges || !seams.y || s.won;
+    const status = [s.orientation < 0 ? "Mirrored" : "Unmirrored"];
+    if (s.viewFacing) status.push(`Facing ${s.viewFacing}`);
+    if (s.w.foldCharges) status.push(`${charges} pin charge${charges === 1 ? "" : "s"}`);
+    if (pin) status.push(`${pin.axis === "x" ? "Left/right" : "Top/bottom"} pin for ${pin.remaining} more moves`);
+    if (echo) status.push(`Echo at column ${echo.x + 1}, row ${echo.y + 1}`);
+    if (loop) status.push("Non-contractible loop recorded");
+    if (s.w.probeLimit && !s.detectiveSolved) status.push(`${s.w.probeLimit - probes} probe moves left`);
+    const message = status.filter(Boolean).join(". ");
+    if ($("studyStatus").textContent !== message) $("studyStatus").textContent = message;
+  }
   $("mechanicMore").hidden = $("scanBtn").hidden && ($("worldPulse").hidden || $("worldPulse").parentElement === primary) &&
     (!s.w.detective || $("detectiveTools").parentElement === primary);
   $("submitGuess").disabled = Boolean(s.detectiveSolved);
@@ -849,7 +868,11 @@ function ui() {
   const fact = SURFACE_FACTS[world];
   $("conceptTitle").textContent = s.revealed ? world : "Inference from experiments";
   $("conceptText").textContent = s.revealed ? (fact?.fact || s.w.why) : "The seam colours are hidden. Compare departure, landing, and orientation after each experiment before naming the world.";
-  const announcement = `${s.w.name}. Column ${s.pos.x + 1}, row ${s.pos.y + 1}. ${s.steps} moves, par ${s.par}.`;
+  const crossedEdge = s.anim?.wrapped && (
+    s.anim.dx > 0 ? "right to left" : s.anim.dx < 0 ? "left to right" : s.anim.dy > 0 ? "bottom to top" : "top to bottom"
+  );
+  const wrapAnnouncement = crossedEdge ? ` Wrapped ${crossedEdge}. ${s.orientation < 0 ? "Mirrored" : "Unmirrored"} orientation.` : "";
+  const announcement = `${s.w.name}. Column ${s.pos.x + 1}, row ${s.pos.y + 1}. ${s.steps} moves, par ${s.par}.${wrapAnnouncement}`;
   if ($("gameAnnouncements").textContent !== announcement) $("gameAnnouncements").textContent = announcement;
   if (!renderer.x) {
     const rows = s.w.grid.map((row, y) => row.map((tile, x) => {
@@ -884,6 +907,10 @@ function go(dx, dy) {
   if (s.anim) { queuedDirection ??= [dx, dy]; return; }
   s.hintDir = null;
   const result = applyMove(s.w, model(), [dx, dy], s.prediction);
+  if (result.status === "probes-exhausted") {
+    showToast("Probe budget spent. Name the surface or undo a move.");
+    return;
+  }
   if (result.status === "blocked" || result.status === "invalid-action") {
     s.bump = { dx, dy, t: performance.now() };
     if (tutorialActive) magic.react("CONFUSED");
@@ -988,6 +1015,18 @@ function undo() {
   s.won = false; s.lost = false; s.shown = false; closeResult(); ui();
 }
 
+function placeStudyPin(axis) {
+  if (transitionFinish || modalOpen() || s.anim || s.won || s.lost || s.predicting) return;
+  const next = pinSeam(s.w, model(), axis, Number($("studyPinType").value));
+  if (!next) return;
+  s.hist.push(snapshot());
+  applyModel(next);
+  s.steps++;
+  if (isVictory(s.w, next)) s.won = true;
+  s.hintDir = null;
+  ui();
+}
+
 function hint() {
   sfx.hint();
   const first = $("hint").hidden;
@@ -995,6 +1034,10 @@ function hint() {
   if (first) { s.hinted = true; showToast(s.w.hint); ui(); return; }
   if (s.w.predict || !s.revealed) { showToast("Use the written hint to reason through the crossing."); return; }
   const result = solve(s.w, s.pos, model());
+  if (result?.first?.pin) {
+    showToast(result.first.pin === "x" ? "Use a wall pin on the left and right edges." : "Use a wall pin on the top and bottom edges.");
+    return;
+  }
   if (result?.first) { s.hintDir = result.first; s.hinted = true; showToast("The gold marker shows one optimal next move."); }
   else showToast("No solver route from this state. Undo or restart.");
 }
@@ -1257,6 +1300,19 @@ $("replayTutorial").onclick = () => {
   play(0);
 };
 $("howBtn").onclick = () => showGameDialog($("howDialog"), $("howBtn"));
+for (const [index, study] of FIELD_STUDIES.entries()) $("fieldStudy").add(new Option(study.name, index));
+function describeFieldStudy() {
+  $("fieldStudyObjective").textContent = FIELD_STUDIES[$("fieldStudy").value].objective;
+}
+$("fieldStudy").onchange = describeFieldStudy;
+describeFieldStudy();
+$("playFieldStudy").onclick = () => {
+  $("howDialog").close();
+  load(FIELD_STUDIES[$("fieldStudy").value]);
+  showScreen("game");
+};
+$("studyPinX").onclick = () => placeStudyPin("x");
+$("studyPinY").onclick = () => placeStudyPin("y");
 $("closeHow").onclick = () => $("howDialog").close();
 $("homeSound").onclick = $("atlasSound").onclick = $("mute").onclick = event => {
   save.muted = !save.muted;

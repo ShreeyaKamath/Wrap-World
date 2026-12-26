@@ -219,6 +219,14 @@
         <div class="par-track" aria-hidden="true"><span id="parFill"></span></div>
       </div>
       <section id="mechanicCard" class="mechanic-card" aria-label="Level action">
+        <div id="studyRules" hidden>
+          <p id="studyStatus" role="status"></p>
+          <div id="studyPins" hidden>
+            <label>Pin type <select id="studyPinType"><option value="0">Wall</option><option value="1">Right / down only</option><option value="-1">Left / up only</option></select></label>
+            <button id="studyPinX">Pin left/right</button>
+            <button id="studyPinY">Pin top/bottom</button>
+          </div>
+        </div>
         <div id="primaryMechanic" class="primary-mechanic">
           <button id="predictBtn" aria-pressed="false">Predict landing</button>
           <button id="worldPulse" aria-pressed="false" title="Preview known seam pairs">World pulse</button>
@@ -386,6 +394,8 @@
       <article><b>2</b><div><h3>Read the seams</h3><p>Matching edge colours are glued. Leaving one side returns you through its matching edge.</p></div></article>
       <article><b>3</b><div><h3>Watch for twists</h3><p>A reversed edge gradient flips the world—and your orientation.</p></div></article>
     </div>
+    <p><label>Field Study <select id="fieldStudy"></select></label> <button id="playFieldStudy">Open study</button></p>
+    <p id="fieldStudyObjective"></p>
     <p class="shortcut-note"><strong>Shortcuts:</strong> Z undo · R restart · H hint · Q scan · Enter next</p>
   </dialog>
 

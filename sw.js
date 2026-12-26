@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `wrapworld:${scope}:`;
-const version = `${prefix}79`;
+const version = `${prefix}80`;
 const files = [
   "index.html", "manifest.webmanifest", "icons/icon.svg", "icons/app-192.png", "icons/app-512.png",
   "css/art/mochi-poses-v2.png",
@@ -9,7 +9,7 @@ const files = [
   ...["style", "adventure", "magic", "polish", "identity", "cinematic", "advanced", "topology",
     "creator", "observatory", "challenges", "release", "atelier", "atlas-tokens", "diorama-tokens", "diorama"].map(name => `css/${name}.css`),
   ...["inter", "jetbrains-mono", "space-grotesk", "atkinson", "fraunces"].map(name => `css/fonts/${name}.woff2`),
-  ...["main", "dialogs", "engine", "levels", "expansion", "campaign", "save", "simulation", "advanced", "advanced-ui",
+  ...["main", "dialogs", "engine", "levels", "expansion", "campaign", "save", "simulation", "field-studies", "advanced", "advanced-ui",
     "render", "physical-world", "diorama-biomes", "diorama-motion", "spatial-scenes", "vfx", "audio", "audio-session", "audio-preferences", "labs", "magic", "mochi", "mochi-3d", "companion", "sky", "chapter-art", "chapter-world", "challenges", "challenge-catalog", "challenge-records",
     "surfaces", "topology-state", "topology-draw", "topology-viewer", "creator-model", "creator-schema", "creator-ui",
     "creator-validation", "creator-worker", "creator-store", "creator-share", "observatory", "observatory-state",

@@ -747,8 +747,9 @@ export class PhysicalWorld {
     moveMarkers(board.crates, state.blocks, true);
     moveMarkers(board.enemies, state.enemies, true);
     moveMarkers(board.scans, state.scanTargets, false);
-    board.ghost.visible = Boolean(state.ghostPos);
-    if (state.ghostPos) board.ghost.position.set(state.ghostPos.x,.38,state.ghostPos.y);
+    const ghost = state.ghostPos ?? state.fold?.echo;
+    board.ghost.visible = Boolean(ghost);
+    if (ghost) board.ghost.position.set(ghost.x,.38,ghost.y);
     const seamEnergy = pose.scale < .97 && Boolean(state.anim?.wrapped || state.motion?.wrapped || state.motion?.chain?.length);
     const motion = state.motion;
     const from = motion?.from ?? (state.anim?.wrapped ? { x: state.anim.fx, y: state.anim.fy } : null);

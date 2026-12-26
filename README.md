@@ -17,6 +17,12 @@
 - A Topology Explorer for inspecting quotient surfaces and a Creator for designing, validating, and sharing puzzles.
 - Challenges and replays, plus Mochi’s Observatory and the chapter Atlas.
 
+## Rules V3 Field Studies
+
+Open **Extras → How to play**, choose a Field Study, and select **Open study**. The 12 optional boards cover temporary wall and one-way pins, three-move departure echoes, winding loops, and surface identification with a move budget. Use the arrow keys, WASD, the direction pad, or swipe to move. Press **Z** to undo a move or pin placement.
+
+[Desktop screenshot](docs/screens/field-study-1440.png) · [Mobile screenshot](docs/screens/field-study-390.png) · [Rules and solver notes](docs/RULES_V3.md)
+
 ## Mathematics and engineering
 
 The board models discrete edge identifications. Pairing one axis produces a cylinder; pairing both without twists produces a torus. A reversed pairing changes the landing coordinate and the traveller’s local orientation. The game uses the same rules to animate crossings, validate predicted landings, and test orientation-dependent gates.

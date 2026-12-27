@@ -1,12 +1,12 @@
 const scope = self.registration.scope;
 const prefix = `wrapworld:${scope}:`;
-const version = `${prefix}82`;
+const version = `${prefix}83`;
 const files = [
   "index.html", "legacy.html", "manifest.webmanifest", "icons/icon.svg", "icons/app-192.png", "icons/app-512.png",
   "docs/fold-atlas-icons.svg", "docs/fold-atlas-tokens.css", "src/ui/atlas.css",
   "css/art/mochi-poses-v2.png",
   "css/art/mochi-poses-v3.webp",
-  "src/vendor/three-r180/three.module.min.js", "src/vendor/three-r180/three.core.min.js",
+  "src/vendor/three-r180/three.module.min.js", "src/vendor/three-r180/three.core.min.js", "src/vendor/three-r180/LICENSE",
   ...["style", "adventure", "magic", "polish", "identity", "cinematic", "advanced", "topology",
     "creator", "observatory", "challenges", "release", "atelier", "atlas-tokens", "diorama-tokens", "diorama"].map(name => `css/${name}.css`),
   ...["inter", "jetbrains-mono", "space-grotesk", "atkinson", "fraunces"].map(name => `css/fonts/${name}.woff2`),
@@ -15,12 +15,12 @@ const files = [
     "surfaces", "topology-state", "topology-draw", "topology-viewer", "creator-model", "creator-schema", "creator-ui",
     "creator-validation", "creator-worker", "creator-store", "creator-share", "observatory", "observatory-state",
     "observatory-art", "engine/gluing", "engine/index", "engine/solver", "levels/index", "levels/schema",
-    "levels/validate", "save/fold-atlas", "save/atlas-progress", "render2d/board", "ui/session", "ui/atlas"].map(name => `src/${name}.js`)
+    "levels/validate", "save/fold-atlas", "save/atlas-progress", "render2d/board", "ui/session", "ui/atlas",
+    "render3d/surface", "render3d/paper", "render3d/scene", "render3d/home-torus", "ui/surface-view"].map(name => `src/${name}.js`)
 ];
 const assets = new Set(files.map(path => new URL(path, scope).href));
 const onDemand = new Set([
-  "src/audio.js", "src/physical-world.js", "src/vendor/three-r180/three.module.min.js",
-  "src/vendor/three-r180/three.core.min.js"
+  "src/audio.js", "src/physical-world.js"
 ].map(path => new URL(path, scope).href));
 const entry = new URL("index.html", scope).href;
 const legacy = new URL("legacy.html", scope).href;

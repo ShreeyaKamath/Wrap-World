@@ -25,7 +25,7 @@
         <button id="atlas-continue" class="primary" type="button" disabled>Continue</button>
         <p id="atlas-progress"></p>
       </div>
-      <svg class="atlas-print" aria-hidden="true" viewBox="0 0 420 270">
+      <svg id="atlas-home-print" class="atlas-print" aria-hidden="true" viewBox="0 0 420 270">
         <path class="print-grid" d="M20 55h380M20 105h380M20 155h380M20 205h380M60 25v220m60-220v220m60-220v220m60-220v220m60-220v220m60-220v220"/>
         <path class="print-thread" d="M70 175C-12 190 30 28 216 44c124 10 187 52 164 118-13 39-64 77-112 69"/>
         <path class="print-sheet" d="m57 123 105-48 146 61 56-18-34 73-63 26-128-50-80 19Z"/>
@@ -35,6 +35,7 @@
         <use href="docs/fold-atlas-icons.svg#beacon" x="313" y="51" width="19" height="19"/>
         <path class="print-label" d="M77 102q7-4 7 2v6m0-5q-8-2-8 2t8 1m259-1q7-4 7 2v6m0-5q-8-2-8 2t8 1"/>
       </svg>
+      <canvas id="atlas-home-torus" class="atlas-print" aria-hidden="true" hidden></canvas>
     </section>
     <nav class="atlas-strip" aria-label="Chapters">
       <section aria-labelledby="flat-heading">
@@ -60,13 +61,35 @@
     </header>
     <div class="game-grid">
       <section class="chart" aria-label="Puzzle map">
-        <canvas id="atlas-board" tabindex="0" role="img" aria-label="Puzzle board" aria-describedby="atlas-board-text atlas-keys"></canvas>
+        <div id="atlas-board-views" class="board-views">
+          <div id="atlas-flat-view" class="flat-view">
+            <canvas id="atlas-board" tabindex="0" role="img" aria-label="Puzzle board" aria-describedby="atlas-board-text atlas-keys"></canvas>
+          </div>
+          <section id="atlas-surface-panel" class="surface-panel" aria-label="Surface view controls" tabindex="0" hidden>
+            <div id="atlas-surface-canvas" class="surface-canvas" aria-hidden="true"></div>
+            <div class="surface-tools">
+              <button id="atlas-flatten" class="quiet" type="button">Flatten</button>
+              <button id="atlas-reset-view" class="quiet" type="button" aria-label="Reset view">Reset</button>
+              <button id="atlas-orbit" class="quiet" type="button" aria-label="Rotate surface right">Orbit</button>
+              <button id="atlas-zoom-in" class="quiet" type="button" aria-label="Zoom surface in">+</button>
+              <button id="atlas-zoom-out" class="quiet" type="button" aria-label="Zoom surface out">−</button>
+              <button id="atlas-skip-surface" class="quiet" type="button" aria-label="Skip fold">Skip</button>
+            </div>
+          </section>
+        </div>
         <p id="atlas-board-text" class="sr-only"></p>
         <p id="atlas-keys" class="sr-only">Move with arrow keys or W A S D. Press Z to undo, H for a hint, R to restart.</p>
         <div class="chart-caption">
           <span id="atlas-surface"></span>
-          <button id="atlas-skip-motion" class="quiet" type="button">Skip motion</button>
+          <div class="view-tools" role="group" aria-label="Board views">
+            <button id="atlas-view-map" class="quiet" type="button" aria-pressed="false">Map</button>
+            <button id="atlas-view-split" class="quiet" type="button" aria-pressed="true">Split</button>
+            <button id="atlas-view-surface" class="quiet" type="button" aria-pressed="false">3D</button>
+            <button id="atlas-open-surface" class="quiet" type="button">3D view</button>
+            <button id="atlas-skip-motion" class="quiet" type="button">Skip motion</button>
+          </div>
         </div>
+        <p id="atlas-surface-note" class="surface-note" role="status" hidden></p>
       </section>
       <aside class="field-notes" aria-label="Puzzle controls">
         <p id="atlas-objective"></p>
@@ -97,12 +120,37 @@
     <label><input id="atlas-calm" type="checkbox"> Reduce motion</label>
     <label><input id="atlas-text" type="checkbox"> Larger text</label>
     <label><input id="atlas-left" type="checkbox"> Left-handed layout</label>
+    <label for="atlas-quality">3D quality
+      <select id="atlas-quality"><option value="auto">Auto</option><option value="low">Low</option><option value="high">High</option></select>
+    </label>
     <button id="atlas-replay-intro" class="quiet" type="button">Replay intro</button>
     <button id="atlas-close-settings" class="primary" type="button">Done</button>
   </dialog>
+  <dialog id="atlas-surface-dialog" class="surface-dialog" aria-labelledby="atlas-surface-title">
+    <div class="surface-dialog-head">
+      <h2 id="atlas-surface-title">Curved map</h2>
+      <button id="atlas-close-surface" class="quiet" type="button">Back to map</button>
+    </div>
+    <div id="atlas-surface-sheet"></div>
+    <div class="sheet-moves" role="group" aria-label="Move Mochi while viewing the surface">
+      <button data-sheet-move="west" aria-label="Move left" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#arrow"/></svg></button>
+      <button data-sheet-move="north" aria-label="Move up" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#arrow"/></svg></button>
+      <button data-sheet-move="south" aria-label="Move down" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#arrow"/></svg></button>
+      <button data-sheet-move="east" aria-label="Move right" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#arrow"/></svg></button>
+    </div>
+    <p id="atlas-sheet-feedback" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  </dialog>
   <dialog id="atlas-victory" aria-labelledby="atlas-victory-title">
-    <svg class="victory-mark" aria-hidden="true"><use href="docs/fold-atlas-icons.svg#beacon"/></svg>
+    <div class="victory-art" aria-hidden="true">
+      <svg class="victory-knot" viewBox="0 0 130 54">
+        <path pathLength="1" d="M2 32c20 0 18-22 42-22 34 0 34 35 13 35-20 0-19-33 7-33 34 0 30 30 64 20"/>
+      </svg>
+      <div class="victory-mochi"></div>
+    </div>
     <h2 id="atlas-victory-title">Beacon reached</h2>
+    <div id="atlas-star-art" class="victory-stars" aria-hidden="true">
+      <svg><use href="docs/fold-atlas-icons.svg#beacon"/></svg><svg><use href="docs/fold-atlas-icons.svg#beacon"/></svg><svg><use href="docs/fold-atlas-icons.svg#beacon"/></svg>
+    </div>
     <p id="atlas-stars"></p>
     <p id="atlas-lesson"></p>
     <button id="atlas-next" class="primary" type="button" autofocus>Next board</button>

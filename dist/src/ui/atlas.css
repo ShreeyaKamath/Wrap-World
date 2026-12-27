@@ -7,7 +7,7 @@ body {
   font: 400 var(--text-body)/1.5 var(--font-ui);
 }
 html[data-large-text] { font-size: 112.5%; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button {
   min-inline-size: var(--target);
   min-block-size: var(--target);
@@ -54,6 +54,7 @@ h1, h2, p { margin: 0; }
 .intro .primary { margin-top: var(--space-6); padding-inline: var(--space-10); }
 #atlas-progress { font-size: var(--text-small); }
 .atlas-print { inline-size: 100%; max-height: 25rem; color: var(--thread-saffron); overflow: visible; }
+#atlas-home-torus { height: clamp(13rem, 43vh, 25rem); }
 .atlas-print path { stroke-linejoin: round; fill: none; }
 .atlas-print .print-label { stroke: var(--thread-saffron); stroke-width: 1.8; stroke-linecap: round; }
 .atlas-print .print-grid { stroke: var(--ink-line); stroke-width: .7; }
@@ -74,7 +75,7 @@ svg use { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: r
 .game-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: var(--space-4); align-items: start; }
 .chart {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   min-height: 20rem;
   height: clamp(22rem, 66dvh, 40rem);
   padding: var(--space-2);
@@ -82,6 +83,29 @@ svg use { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: r
   border: 1px solid var(--ink-line);
   border-radius: var(--radius-paper);
 }
+.board-views { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-height: 0; }
+.board-views[data-view="split"] { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
+.flat-view { min-width: 0; min-height: 0; }
+.surface-panel:not([hidden]) { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+.surface-canvas { min-width: 0; min-height: 0; background: var(--ink); border-radius: var(--radius-paper); overflow: hidden; }
+.surface-canvas canvas { display: block; inline-size: 100%; block-size: 100%; touch-action: none; cursor: grab; }
+.surface-canvas canvas:active { cursor: grabbing; }
+.surface-tools, .view-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.surface-tools button, .view-tools button { padding-inline: var(--space-2); }
+.surface-tools button { border-color: var(--ink-line); }
+.view-tools button[aria-pressed="true"] { color: var(--thread-saffron); border-bottom-color: var(--thread-saffron); border-radius: 0; }
+#atlas-open-surface { display: none; }
+.surface-note { padding: var(--space-2); font-size: var(--text-small); }
+.surface-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-2); }
+.surface-dialog { color: var(--vellum); background: var(--ink-raised); width: min(38rem, calc(100% - var(--space-4))); height: min(78dvh, 38rem); padding: var(--space-3); }
+.surface-dialog :focus-visible { outline-color: var(--focus-on-ink); }
+.surface-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.surface-dialog-head h2 { margin: 0; }
+#atlas-surface-sheet > .surface-panel { height: 100%; }
+.sheet-moves { display: flex; gap: var(--space-1); justify-content: center; }
+.sheet-moves [data-sheet-move="west"] svg { transform: rotate(-90deg); }
+.sheet-moves [data-sheet-move="east"] svg { transform: rotate(90deg); }
+.sheet-moves [data-sheet-move="south"] svg { transform: rotate(180deg); }
 #atlas-board {
   display: block;
   width: 100%;
@@ -134,12 +158,32 @@ dialog h2 { font-size: var(--text-heading); margin-bottom: var(--space-2); }
 dialog p, dialog label { margin-bottom: var(--space-2); }
 dialog label { display: flex; gap: var(--space-2); align-items: center; min-height: var(--target); cursor: pointer; }
 dialog input { accent-color: var(--thread-verdigris); width: 1.2rem; height: 1.2rem; }
-.victory-mark { width: 2rem; height: 2rem; color: var(--thread-gold); }
+dialog select { min-height: var(--target); background: var(--paper-light); color: var(--ink); border: 1px solid var(--chart-rule); border-radius: var(--radius-control); }
+.victory-art { position: relative; height: 4.5rem; width: 10rem; color: var(--thread-rose); }
+.victory-knot { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; }
+.victory-mochi { position: absolute; inset: 0 0 0 auto; width: 5rem; background: url("../../css/art/mochi-poses-v3.webp") 100% 100% / 300% 300%; }
+.victory-stars { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.victory-stars svg { width: 1.7rem; height: 1.7rem; color: var(--ink-muted); }
+.victory-stars [data-earned] { color: var(--thread-gold); }
+.victory-stars [data-earned] use { fill: var(--thread-saffron); }
+#atlas-victory[open] .victory-knot path { animation: tie-thread 680ms both; }
+#atlas-victory[open] .victory-mochi { animation: mochi-hop 500ms 180ms both; }
+#atlas-victory[open] .victory-stars [data-earned] { animation: light-star 320ms 210ms both; }
+#atlas-victory[open] .victory-stars [data-earned]:nth-child(2) { animation-delay: 360ms; }
+#atlas-victory[open] .victory-stars [data-earned]:nth-child(3) { animation-delay: 510ms; }
+@keyframes tie-thread { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes mochi-hop { 45% { transform: translateY(-.65rem); } }
+@keyframes light-star { from { opacity: .08; transform: scale(.74); } to { opacity: 1; transform: scale(1); } }
+@keyframes quiet-reveal { from { opacity: .45; } to { opacity: 1; } }
+[data-calm] #atlas-victory[open] :is(.victory-mochi, .victory-knot path, .victory-stars [data-earned]) {
+  animation: quiet-reveal 160ms both;
+}
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 740px) {
   .landing, .game { padding-block: var(--space-3); }
   .intro { min-height: 0; grid-template-columns: 1fr; gap: var(--space-2); }
   .atlas-print { height: clamp(8rem, 24dvh, 14rem); }
+  #atlas-home-torus { height: clamp(9rem, 24dvh, 14rem); }
   .atlas-strip { grid-template-columns: 1fr; gap: var(--space-4); }
   .game-grid, [data-left-handed] .game-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   [data-left-handed] .field-notes { grid-column: auto; grid-row: auto; }
@@ -147,4 +191,6 @@ dialog input { accent-color: var(--thread-verdigris); width: 1.2rem; height: 1.2
   .field-notes { padding: var(--space-3); }
   .game-heading { margin-bottom: var(--space-2); }
   [data-guide] #atlas-board { background-image: none; }
+  #atlas-open-surface { display: inline-block; }
+  #atlas-view-split, #atlas-view-map, #atlas-view-surface { display: none; }
 }

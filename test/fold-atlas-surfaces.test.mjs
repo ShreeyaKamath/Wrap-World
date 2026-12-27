@@ -50,5 +50,7 @@ assert.equal(qualityFor("auto", "high", 32), "low");
 assert.equal(qualityFor("auto", "low", 25), "low");
 assert.equal(qualityFor("auto", "low", 18), "high");
 assert.equal(qualityFor("low", "high", 16), "low");
-assert.equal(surfaceSpec(compileGluing("a b a b")), null);
+const projective = surfaceSpec(compileGluing("a b a b"));
+assert.equal(projective.kind, "projective plane");
+assert.deepEqual(surfacePoint(projective, .2, .4, 1), surfacePoint(projective, .2, .4, 0));
 console.log("PASS Fold Atlas surface meshes, seam and trail continuity, handedness, and quality hysteresis");

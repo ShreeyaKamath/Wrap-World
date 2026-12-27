@@ -121,7 +121,7 @@ const bypass = fixture({ word: ". . . .", tiles: ["...", "S#G", "..."], idea: "w
 assert.equal(solve(bypass).skippedShortRoutes, 2);
 assert.throws(() => proveCampaign([{ ...bypass, par: 4 }]), /bypasses the lesson/);
 const proofs = proveCampaign();
-assert.equal(proofs.length, 19);
+assert.equal(proofs.length, 72);
 assert.deepEqual(proveCampaign(ONBOARDING).map(result => [result.id, result.par, result.path[0].move]),
   [["flat-01", 1, "east"], ["cyl-01", 1, "west"], ["tor-01", 1, "north"]]);
 assert.deepEqual(proofs.map(proof => proof.skippedShortRoutes), proofs.map(() => 0));

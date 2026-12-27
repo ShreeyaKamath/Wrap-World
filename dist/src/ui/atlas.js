@@ -319,4 +319,5 @@ document.addEventListener("pointerdown", event => { if (event.isTrusted) activat
 document.addEventListener("keydown", event => { if (event.isTrusted) activateAudio(); });
 applyPreferences();
 renderHome();
+$("continue").disabled = false;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

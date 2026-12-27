@@ -13,7 +13,7 @@
 
 ## What you can play
 
-- Fold Atlas includes the 2D campaign, stitched seam previews, undo, and three stages of hints.
+- Fold Atlas includes a flat map and an optional curved surface, stitched seam previews, undo, and three stages of hints. Use **Map**, **Split**, or **3D** on desktop. On a phone, **3D view** opens the surface in a sheet. **Settings → Replay intro** revisits the first three boards.
 - The legacy game includes a 48-level campaign with ordinary and twisted seams, prediction, portals, gravity, crates, phase switches, and coupled mirror worlds.
 - A Topology Explorer for inspecting quotient surfaces and a Creator for designing, validating, and sharing puzzles.
 - Challenges and replays, plus Mochi’s Observatory and the chapter Atlas.

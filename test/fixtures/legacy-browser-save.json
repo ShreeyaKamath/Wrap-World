@@ -1,0 +1,48 @@
+{
+  "stars": {
+    "flat-land": 3
+  },
+  "journal": {
+    "flat rectangle": true
+  },
+  "levelXp": {
+    "flat-land": 195
+  },
+  "medals": {
+    "flat-land": [
+      "Mission clear",
+      "Optimal route",
+      "Independent proof"
+    ]
+  },
+  "achievements": {
+    "first_world": true
+  },
+  "xp": 270,
+  "eulerWins": 0,
+  "muted": true,
+  "tutorialSeen": false,
+  "saveVersion": 1,
+  "audio": {
+    "master": 72,
+    "effects": 70,
+    "ambient": 22,
+    "music": 26,
+    "mochi": 35,
+    "ambience": false,
+    "playMusic": false,
+    "gentle": false
+  },
+  "magic": {
+    "preferences": {
+      "companion": true,
+      "ambient": true,
+      "calm": false,
+      "intensity": "full"
+    },
+    "discoveries": {
+      "crown": true
+    }
+  },
+  "onboardingSeen": true
+}

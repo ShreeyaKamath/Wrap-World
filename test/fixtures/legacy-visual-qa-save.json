@@ -1,0 +1,10 @@
+{
+  "saveVersion": 1,
+  "tutorialSeen": true,
+  "stars": {
+    "flat-land": 3,
+    "torus-signal": 3,
+    "predictive-seam": 3
+  },
+  "achievements": { "first_world": true }
+}

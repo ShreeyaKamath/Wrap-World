@@ -1,4 +1,4 @@
-import { DIRECTIONS, initialState, isGoal, restitch, step } from "./index.js";
+import { DIRECTIONS, initialState, isGoal, restitch, step, traceBeam } from "./index.js";
 
 const cell = point => [point.x, point.y];
 
@@ -24,7 +24,14 @@ function teaches(state, action, next) {
     case "movement": return Boolean(action.move);
     case "wrap": return Boolean(next.crossed);
     case "loop": return Boolean(next.loop?.nonContractible);
-    case "beam": return isGoal(next);
+    case "beam": {
+      const beam = state.board.beam;
+      if (!beam || !isGoal(next)) return false;
+      const points = traceBeam(next, next.position, beam.direction).points;
+      const receiver = points.findIndex(({ position }, index) =>
+        index > 0 && position.x === beam.receiver.x && position.y === beam.receiver.y);
+      return points.slice(1, receiver + 1).some(point => point.crossed);
+    }
     case "stitch": return Boolean(action.stitch);
     default: return false;
   }
@@ -73,7 +80,7 @@ export function verifyStitches(board, { maxStates = 100_000 } = {}) {
   const queue = [{ state: start, id: firstKey }];
   const predecessors = new Map([[firstKey, new Set()]]);
   const winning = [];
-  const stitchEdges = [];
+  const stitchedEdges = [];
   for (const { state, id } of queue) {
     if (isGoal(state)) { winning.push(id); continue; }
     for (const { action, next } of transitions(state)) {
@@ -84,7 +91,7 @@ export function verifyStitches(board, { maxStates = 100_000 } = {}) {
         queue.push({ state: { ...next, previous: null }, id: nextId });
       }
       predecessors.get(nextId).add(id);
-      if (action.stitch) stitchEdges.push({ from: id, to: nextId, edit: action.stitch });
+      if (next.stitches < board.stitches) stitchedEdges.push({ from: id, to: nextId, action });
     }
   }
   const live = new Set(winning);
@@ -94,7 +101,7 @@ export function verifyStitches(board, { maxStates = 100_000 } = {}) {
     }
   }
   return {
-    checked: stitchEdges.length,
-    unsafe: stitchEdges.filter(({ from, to }) => !live.has(from) && !live.has(to))
+    checked: stitchedEdges.length,
+    unsafe: stitchedEdges.filter(({ from, to }) => !live.has(from) && !live.has(to))
   };
 }

@@ -1,460 +1,110 @@
-<!DOCTYPE html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#08101f">
-  <meta name="description" content="Explore 48 topology puzzles, create and share worlds, and take on daily challenges with Mochi.">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Wrap World · A Topology Puzzle Adventure">
-  <meta property="og:description" content="Fold space, cross glowing seams, and follow Mochi through 48 topology puzzles.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#18232a">
+  <meta name="description" content="Trace stitched edges through a paper atlas of topology puzzles.">
   <meta property="og:image" content="icons/social-preview.jpg">
-  <meta property="og:image:alt" content="Wrap World title and floating sanctuary beneath a ringed moon">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="icons/social-preview.jpg">
-  <title>Wrap World · A Topology Puzzle Adventure</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/adventure.css">
-  <link rel="stylesheet" href="css/magic.css">
-  <link rel="stylesheet" href="css/polish.css">
-  <link rel="preload" href="css/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/identity.css">
-  <link rel="stylesheet" href="css/cinematic.css">
-  <link rel="stylesheet" href="css/advanced.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/topology.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/creator.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/observatory.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/challenges.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/release.css">
-  <link rel="stylesheet" href="css/atelier.css">
-  <link rel="stylesheet" href="css/diorama-tokens.css">
-  <link rel="stylesheet" href="css/diorama.css">
+  <link rel="stylesheet" href="docs/fold-atlas-tokens.css">
+  <link rel="stylesheet" href="src/ui/atlas.css">
+  <title>Wrap World · Fold Atlas</title>
 </head>
 <body>
-  <a class="skip-link" href="#homeTitle">Skip to main content</a>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="Wrap World home">
-      <span class="brand-mark" aria-hidden="true"><i></i></span>
-      <span><strong>Wrap World</strong></span>
-    </a>
-    <div class="top-progress" aria-label="Campaign progress">
-      <span id="progressText">0 / 48 levels solved</span>
-      <div class="progress-track"><span id="progressBar"></span></div>
-    </div>
-    <nav class="top-actions" aria-label="Game menu">
-      <button id="levelsBtn">World map</button>
-      <button id="settingsBtn">Menu</button>
-    </nav>
+  <header class="masthead">
+    <button id="atlas-home" class="wordmark" type="button">Wrap World</button>
+    <button id="atlas-settings" class="quiet" type="button">Settings</button>
   </header>
-  <p id="platformNotice" class="platform-notice" role="status" hidden>This browser cannot open game dialogs. Update it to use settings, guides, and level previews.</p>
-  <p id="saveNotice" class="platform-notice" role="status" hidden>Campaign changes could not be saved. You can keep playing in this tab.</p>
-
-  <main id="homeScreen" class="home-screen">
-    <p id="dioramaLoading" role="status">Folding the world…</p>
-    <button id="homeSettings" type="button" aria-label="Settings">⚙</button>
-    <button id="homeSound" type="button" aria-label="Mute audio" aria-pressed="true">Sound off</button>
-    <div class="home-copy">
-      <h1 id="homeTitle" tabindex="-1">Wrap <span>World</span></h1>
-      <p>Find your way through worlds that fold.</p>
-    </div>
-    <div id="physicalMenu" class="mini-world" aria-hidden="true">
-      <svg class="mini-world-art" viewBox="0 0 600 410" focusable="false">
-        <defs>
-          <linearGradient id="islandStone" x2=".2" y2="1"><stop stop-color="#f0e4d0"/><stop offset="1" stop-color="#9daec0"/></linearGradient>
-          <linearGradient id="islandCliff" x2="0" y2="1"><stop stop-color="#68788c"/><stop offset="1" stop-color="#263044"/></linearGradient>
-          <radialGradient id="islandMist"><stop stop-color="#9b9edb" stop-opacity=".45"/><stop offset="1" stop-color="#9b9edb" stop-opacity="0"/></radialGradient>
-          <g id="islandTile"><path d="M0 0h75l31 23H31Z" fill="url(#islandStone)" stroke="#354961" stroke-width="2"/><path d="M10 3h62l25 17" fill="none" stroke="#fff5da" stroke-opacity=".6"/><path d="m39 16 8-3 8 3-8 3Z" fill="none" stroke="#53697d" opacity=".35"/></g>
-          <g id="islandPillar"><path d="m0 8 12-8 13 8v64l-13 8L0 71Z" fill="url(#islandCliff)"/><path d="M0 8l12-8v68L0 76Z" fill="#c1c4ce"/><path d="m6 13 1 48" stroke="#fff2cb" opacity=".6"/></g>
-        </defs>
-        <ellipse cx="307" cy="178" rx="270" ry="160" fill="url(#islandMist)"/>
-        <g fill="none" stroke="#c3c7f2" opacity=".28">
-          <circle cx="381" cy="121" r="96"/><circle cx="381" cy="121" r="104" stroke-dasharray="1 8"/>
-          <ellipse cx="300" cy="217" rx="268" ry="63" transform="rotate(-17 300 217)"/>
-          <path d="M77 112h18m-9-9v18m412-55h14m-7-7v14"/>
-        </g>
-        <g fill="#e5d0aa"><circle cx="118" cy="152" r="2"/><circle cx="502" cy="182" r="3"/><circle cx="200" cy="98" r="2"/><circle cx="468" cy="294" r="2"/><circle cx="85" cy="275" r="2"/></g>
-        <path d="m122 277 29-12 23 14-22 17-17-4Z M476 134l20-12 21 8-19 26Z M427 341l32-14 22 11-37 21Z" fill="url(#islandCliff)" stroke="#7889a2"/>
-        <path d="m115 170 300 0 93 69-18 40-59 31-105 48-76-5-42-22-42-16-28-49Z" fill="url(#islandCliff)" stroke="#8b9bb0" stroke-width="2"/>
-        <path d="m139 253 64 35 70 5 53 26 87-32 78-40m-331 47 56 17 50 25 54 5 43-19" fill="none" stroke="#9bacca" opacity=".45"/>
-        <path d="m259 295 24 11-16 25-13-9Zm121 2 21-11-5 20-10 13Z" fill="#7ab9d2" opacity=".75"/>
-        <g transform="translate(115 170)">
-          <use href="#islandTile"/><use href="#islandTile" x="75"/><use href="#islandTile" x="150"/><use href="#islandTile" x="225"/>
-          <use href="#islandTile" x="31" y="23"/><use href="#islandTile" x="106" y="23"/><use href="#islandTile" x="181" y="23"/><use href="#islandTile" x="256" y="23"/>
-          <use href="#islandTile" x="62" y="46"/><use href="#islandTile" x="137" y="46"/><use href="#islandTile" x="212" y="46"/><use href="#islandTile" x="287" y="46"/>
-        </g>
-        <path d="m146 193 31 23m269-23 31 23" stroke="#283b61" stroke-width="11"/>
-        <path class="island-seams" d="m146 193 31 23m269-23 31 23" stroke="#a8fdff" stroke-width="4" stroke-linecap="round"/>
-        <use href="#islandPillar" x="247" y="104"/><use href="#islandPillar" x="349" y="104"/>
-        <path d="M252 120q52-92 117 0l-12 8q-48-73-97 0Z" fill="#b3b4c7" stroke="#f3dfb7" stroke-width="2"/>
-        <path d="M275 106q33-39 67 0" fill="none" stroke="#eecc8d" stroke-width="2"/>
-        <g transform="translate(321 165)">
-          <ellipse cy="16" rx="27" ry="6" fill="#5a5262" opacity=".4"/>
-          <g class="island-beacon"><circle r="24" fill="#ffdb8d" opacity=".16"/><path d="m0-22 6 15 15 7-15 7-6 15-6-15-15-7 15-7Z" fill="#ffe3a0" stroke="#fff4d1" stroke-width="2"/><circle cx="24" cy="-9" r="2" fill="#fff4d1"/></g>
-        </g>
-        <g transform="translate(235 205)">
-          <g class="island-explorer">
-            <ellipse cy="3" rx="13" ry="4" fill="#26374b" opacity=".48"/>
-            <path d="M-12-5v-13a12 13 0 0 1 24 0v13l-5 5H-7Z" fill="#cf684d" stroke="#ffe1bb" stroke-width="2"/>
-            <rect x="-8" y="-20" width="16" height="11" rx="5" fill="#172536"/>
-            <path d="M-3-15h.1m6 0h.1" stroke="#e3ffff" stroke-width="2.5" stroke-linecap="round"/>
-          </g>
-        </g>
+  <main id="atlas-landing" class="landing" aria-labelledby="atlas-title">
+    <section class="intro">
+      <div class="intro-copy">
+        <h1 id="atlas-title">Fold Atlas</h1>
+        <p>Help Mochi find a way home through maps sewn together at the edges.</p>
+        <button id="atlas-continue" class="primary" type="button">Continue</button>
+        <p id="atlas-progress"></p>
+      </div>
+      <svg class="atlas-print" aria-hidden="true" viewBox="0 0 420 270">
+        <path class="print-grid" d="M20 55h380M20 105h380M20 155h380M20 205h380M60 25v220m60-220v220m60-220v220m60-220v220m60-220v220m60-220v220"/>
+        <path class="print-thread" d="M70 175C-12 190 30 28 216 44c124 10 187 52 164 118-13 39-64 77-112 69"/>
+        <path class="print-sheet" d="m57 123 105-48 146 61 56-18-34 73-63 26-128-50-80 19Z"/>
+        <path class="print-fold" d="m162 75-23 92m169-31-41 81M58 149l92-35 136 56 62-22M58 169l86-31 131 54 64-24m-93-60-38 86m-12-108-28 94"/>
+        <path class="print-stitch" d="m58 124 2 62m304-68-34 73"/>
+        <use href="docs/fold-atlas-icons.svg#beacon" x="181" y="120" width="29" height="29"/>
+        <use href="docs/fold-atlas-icons.svg#beacon" x="313" y="51" width="19" height="19"/>
+        <text x="76" y="110">a</text><text x="342" y="115">a</text>
       </svg>
-    </div>
-    <div id="homeMagic" class="magic-lane"></div>
-    <div class="home-actions"><button id="continueBtn" class="primary">Play Adventure</button><p id="homeDestination" hidden></p><p id="homeProgress"></p></div>
-    <nav class="home-destinations" aria-label="Explore Wrap World">
-      <button id="chooseBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17 8 6l5 8 7-9M2 17h.01M8 6h.01M13 14h.01M20 5h.01"/></svg><span>World Map</span></button>
-      <button id="challengeLaunch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8Z"/></svg><span>Challenges</span></button>
-      <button id="observatoryLaunch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11ZM18 3v6m-3-3h6"/></svg><span>Mochi’s Observatory</span></button>
-      <button id="creatorLaunch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5m-9 5L3 7m9 5v10"/></svg><span>Create a World</span></button>
-      <button id="topologyExplorerLaunch" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="8"/><ellipse cx="12" cy="12" rx="5" ry="3"/></svg><span>Topology Explorer</span></button>
+    </section>
+    <nav class="atlas-strip" aria-label="Chapters">
+      <section aria-labelledby="flat-heading">
+        <h2 id="flat-heading">Flat Land</h2>
+        <div id="atlas-flat" class="level-strip"></div>
+      </section>
+      <section aria-labelledby="cyl-heading">
+        <h2 id="cyl-heading">The Cylinder</h2>
+        <div id="atlas-cylinder" class="level-strip"></div>
+      </section>
     </nav>
-    <details id="homeTools"><summary>Extras</summary>
+  </main>
+  <main id="atlas-game" class="game" aria-labelledby="atlas-level-title" hidden>
+    <header class="game-heading">
       <div>
-        <button id="homeJournal" type="button" class="quiet">Journal</button>
-        <button id="homePetMochi" type="button" class="quiet">Pet Mochi</button>
-        <button id="homeTouchTail" type="button" class="quiet">Touch Mochi’s tail</button>
-        <button id="homeLightGateway" type="button" class="quiet" hidden>Light the gateway</button>
-        <button id="advancedLaunch" class="quiet">Advanced Mechanics Lab</button>
-        <button id="howBtn" class="quiet">How to play</button>
-        <button id="discoveriesBtn" class="quiet">Discoveries</button>
+        <p id="atlas-chapter" class="eyebrow"></p>
+        <h1 id="atlas-level-title"></h1>
       </div>
-    </details>
-  </main>
-  <aside id="mochi3dLab" class="mochi-3d-lab" hidden aria-labelledby="mochi3dTitle">
-    <h2 id="mochi3dTitle">Mochi model lab</h2>
-    <div class="mochi-lab-views">
-      <button type="button" data-mochi-view="front">Front</button>
-      <button type="button" data-mochi-view="side">Side</button>
-      <button type="button" data-mochi-view="rear">Rear</button>
-      <button type="button" data-mochi-view="elevated">Elevated</button>
-      <label><input id="mochiTurntable" type="checkbox"> Auto rotate</label>
-    </div>
-    <div class="mochi-lab-views">
-      <label>Clip <select id="mochi3dClip"></select></label>
-      <label>Speed <input id="mochi3dSpeed" type="range" min=".25" max="2" step=".05" value="1"></label>
-      <label>Zoom <input id="mochi3dZoom" type="range" min=".55" max="1.5" step=".05" value="1"></label>
-      <label>Fill light <input id="mochi3dLight" type="range" min=".3" max="3" step=".1" value="2.1"></label>
-      <label><input id="mochi3dPause" type="checkbox"> Pause</label>
-      <label><input id="mochi3dBones" type="checkbox"> Skin bones</label>
-      <label><input id="mochi3dWire" type="checkbox"> Wireframe</label>
-    </div>
-    <p id="mochi3dStats"></p>
-  </aside>
-
-  <main id="observatoryScreen" class="observatory-screen" hidden></main>
-  <main id="challengeScreen" class="challenge-screen" hidden>
-    <div id="challengeRoot"></div>
-    <div id="challengeMagic" class="magic-lane"></div>
-  </main>
-  <main id="creatorScreen" class="creator-screen" hidden>
-    <div id="creatorRoot"></div>
-    <div id="creatorMagic" class="magic-lane"></div>
-  </main>
-
-  <main id="mapScreen" class="map-screen" hidden>
-    <h1 tabindex="-1">Constellation atlas</h1>
-    <div class="sky-controls">
-      <label>Chapter <select id="chapters"></select></label>
-      <button id="atlasMode" type="button" aria-pressed="false">List view</button>
-      <button id="atlas3dToggle" type="button" aria-pressed="false" hidden>3D atlas</button>
-      <div id="atlasZoom" class="atlas-zoom"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="resetSky">Reset zoom</button></div>
-    </div>
-    <div id="mapMagic" class="magic-lane"><button id="shootingStar" hidden aria-label="Catch shooting star">✦</button></div>
-    <section id="atlas3dView" class="spatial-atlas" aria-label="Three-dimensional chapter landmarks" hidden></section>
-    <div id="skyViewport"><div id="worldMap" class="world-map"></div></div>
-  </main>
-
-  <main id="gameScreen" class="game-layout" hidden>
-    <div class="world-atmosphere" aria-hidden="true"></div>
-    <header class="game-brief">
-      <div class="level-overview">
-        <p class="eyebrow" id="chapterName"></p>
-        <div class="title-row"><h1 id="levelTitle">Loading world…</h1><span id="bossBadge" class="boss-badge">Chapter boss</span></div>
-      </div>
-      <div class="brief-mission">
-        <p id="objective"></p>
-        <span id="missionComplete" role="status" hidden>✓ Mission complete</span>
-      </div>
+      <button id="atlas-pause" class="quiet" type="button">Pause</button>
     </header>
-    <section class="board-column" aria-label="Puzzle board">
-      <div class="world-platform">
-       <div class="stage-frame">
-        <div class="stage">
-          <canvas id="c" aria-label="Wrap World puzzle board" aria-describedby="objective boardKeys" tabindex="0"></canvas>
-          <p id="boardFallback" class="board-fallback" hidden tabindex="0"></p>
-          <div id="stageCursor" class="stage-cursor" aria-hidden="true"><i></i></div>
-          <div id="cursorTrail" class="cursor-trail" aria-hidden="true"></div>
-        </div>
-       </div>
-       <div id="gameMagic" class="magic-lane"></div>
-       <button id="skipVictory" type="button" hidden>View results</button>
-       <div id="worldTransit" class="world-transit" hidden>
-         <div aria-hidden="true">✦</div><p id="transitTitle"></p><button id="skipTransit">Skip transition</button>
-       </div>
-       <section id="bossScene" class="boss-scene" aria-labelledby="bossSceneTitle" hidden>
-         <svg viewBox="0 0 240 100" aria-hidden="true">
-           <path pathLength="1" d="M12 69 67 35 104 64 146 13 197 48 225 32"/>
-           <circle cx="12" cy="69" r="3"/><circle cx="67" cy="35" r="4"/><circle cx="104" cy="64" r="3"/><circle cx="146" cy="13" r="5"/><circle cx="197" cy="48" r="4"/><circle cx="225" cy="32" r="3"/>
-         </svg>
-         <p id="bossSceneChapter"></p><h2 id="bossSceneTitle"></h2>
-         <button id="skipBossScene">Skip intro</button>
-       </section>
-      </div>
-      <div id="coverViz" class="cover-viz" aria-label="Orientation double cover">
-        <div id="sheetA" class="sheet"><strong>Sheet A</strong><span>● traveller</span></div>
-        <div class="cover-link">flipped seam swaps sheets</div>
-        <div id="sheetB" class="sheet"><strong>Sheet B</strong><span>○ shadow</span></div>
-      </div>
-    </section>
-
-    <aside class="game-rail" aria-label="Gameplay controls">
-      <div class="run-counts" aria-label="Run progress">
-        <span>Moves <b id="st">0</b></span><span>Par <b id="par">0</b></span>
-        <span class="atlas-topology"><svg viewBox="0 0 36 30" aria-hidden="true"><rect x="8" y="5" width="20" height="20"/><path class="atlas-axis-x" d="M4 21V9l-2 3m2-3 2 3M32 21V9m-2 3 2-3 2 3"/><path class="atlas-twist-x" d="m30 18 2 3 2-3"/><path class="atlas-axis-y" d="M13 2h10m-3-2 3 2-3 2M13 28h10m-3-2 3 2-3 2"/><path class="atlas-twist-y" d="m16 26-3 2 3 2"/></svg><span id="atlasSurface"></span></span>
-        <button id="atlasSound" type="button" aria-label="Mute audio" aria-pressed="false">Sound on</button>
-        <div class="par-track" aria-hidden="true"><span id="parFill"></span></div>
-      </div>
-      <section id="mechanicCard" class="mechanic-card" aria-label="Level action">
-        <div id="studyRules" hidden>
-          <p id="studyStatus" role="status"></p>
-          <div id="studyPins" hidden>
-            <label>Pin type <select id="studyPinType"><option value="0">Wall</option><option value="1">Right / down only</option><option value="-1">Left / up only</option></select></label>
-            <button id="studyPinX">Pin left/right</button>
-            <button id="studyPinY">Pin top/bottom</button>
-          </div>
-        </div>
-        <div id="primaryMechanic" class="primary-mechanic">
-          <button id="predictBtn" aria-pressed="false">Predict landing</button>
-          <button id="worldPulse" aria-pressed="false" title="Preview known seam pairs">World pulse</button>
+    <div class="game-grid">
+      <section class="chart" aria-label="Puzzle map">
+        <canvas id="atlas-board" tabindex="0" role="img" aria-label="Puzzle board" aria-describedby="atlas-board-text atlas-keys"></canvas>
+        <p id="atlas-board-text" class="sr-only"></p>
+        <p id="atlas-keys" class="sr-only">Move with arrow keys or W A S D. Press Z to undo, H for a hint, R to restart.</p>
+        <div class="chart-caption">
+          <span id="atlas-surface"></span>
+          <button id="atlas-skip-motion" class="quiet" type="button">Skip motion</button>
         </div>
       </section>
-
-      <section class="control-card" aria-label="Move and manage this run">
-        <p id="boardKeys" class="control-note">Arrow keys or WASD</p>
-        <details class="movement-input" open>
-          <summary>Direction pad</summary>
-          <div class="pad" aria-label="Movement controls">
-          <span></span><button data-d="0,-1" aria-label="Move up">↑</button><span></span>
-          <button data-d="-1,0" aria-label="Move left">←</button><button data-d="0,1" aria-label="Move down">↓</button><button data-d="1,0" aria-label="Move right">→</button>
+      <aside class="field-notes" aria-label="Puzzle controls">
+        <p id="atlas-objective"></p>
+        <div class="move-counter"><span>Moves <strong id="atlas-moves">0</strong></span><span>Par <strong id="atlas-par">0</strong></span></div>
+        <div class="tools">
+          <button id="atlas-undo" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#undo"/></svg>Undo</button>
+          <button id="atlas-hint" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#beacon"/></svg>Hint</button>
+          <button id="atlas-restart" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#replay"/></svg>Restart</button>
         </div>
-        </details>
-        <div class="action-row">
-          <button id="undo" title="Undo (Z)" aria-describedby="undoReason"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
-          <button id="hintBtn" title="Hint (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg>Hint</button>
-          <button id="reset" title="Restart (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7m-1-7V4m0 6h6"/></svg>Restart</button>
-          <details class="camera-menu">
-            <summary title="Board camera and view options" aria-controls="cameraOptions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="3"/></svg>Camera</summary>
-          </details>
-          <button id="actionTools" type="button" title="Field notes and tools" aria-controls="fieldTools" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3 3 3 0 0 1 3-3h6v14h-6a3 3 0 0 0-3 2 3 3 0 0 0-3-2H3zM12 8v13"/></svg>Tools</button>
-          <div id="cameraOptions" class="camera-options">
-            <button id="viewTopology" type="button" aria-label="View puzzle in 3D">Topology view</button>
-            <button id="physicalToggle" type="button" aria-pressed="false" hidden>Physical board</button>
-            <div id="physicalCamera" class="physical-camera" aria-label="Board camera" hidden>
-              <button id="physicalRotate" type="button">Rotate</button>
-              <button id="physicalTop" type="button">Top-down</button>
-              <button id="physicalZoomOut" type="button">Zoom out</button>
-              <button id="physicalZoomIn" type="button">Zoom in</button>
-              <button id="physicalReset" type="button">Reset view</button>
-            </div>
-          </div>
+        <div class="dpad" aria-label="Direction pad" role="group">
+          <button data-move="north" aria-label="Move up" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#arrow"/></svg></button>
+          <button data-move="west" aria-label="Move left" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#arrow"/></svg></button>
+          <button data-move="south" aria-label="Move down" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#arrow"/></svg></button>
+          <button data-move="east" aria-label="Move right" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#arrow"/></svg></button>
         </div>
-        <p id="undoReason" class="control-note">Make a move to enable Undo.</p>
-      </section>
-      <details id="mechanicMore" class="mechanic-more">
-        <summary>More actions</summary>
-        <div id="secondaryMechanics">
-          <button id="scanBtn" aria-describedby="scanReason">Scan edge landings</button>
-          <p id="scanReason" class="control-note"></p>
-          <div id="detectiveTools" class="detective-tools">
-            <label for="surfaceGuess">Surface hypothesis</label>
-            <select id="surfaceGuess">
-              <option value="">Choose a surface</option><option>Cylinder</option><option>Torus</option>
-              <option>Möbius strip</option><option>Klein bottle</option><option>Projective plane</option>
-            </select>
-            <button id="submitGuess">Test hypothesis</button>
-          </div>
-        </div>
-      </details>
-      <p id="toast" class="toast" aria-live="polite"></p>
-      <p id="hint" class="level-hint" hidden></p>
-      <div id="tutorial" class="tutorial" role="group" aria-label="Quick guide" hidden>
-        <div class="onboarding-route" aria-hidden="true">
-          <span class="onboarding-mochi"></span><span class="onboarding-mouse">🐁</span>
-        </div>
-        <span id="tutorialText" aria-live="polite"></span>
-        <button id="tutorialSkip" type="button">Skip guide</button>
-      </div>
-    </aside>
-
-    <details class="learning-dock" id="fieldTools" aria-label="Learning tools">
-      <summary>Field notes and tools</summary>
-      <div class="field-notes">
-        <details class="world-rules"><summary>World rules</summary>
-          <div class="world-chip" id="worldChip"></div><p id="missionDetail"></p>
-          <div class="metrics" aria-label="Additional game statistics">
-            <span>Insight <b id="insight">0</b></span><span>Keys <b id="keys">0</b></span>
-            <span>Orientation <b id="orientation">→</b></span><span>Wind <b id="wind">0,0</b></span>
-            <span id="phaseMetric">Phase <b id="phase">1/1</b></span>
-          </div>
-          <div class="charge-panel">
-            <div><span>Topology charge</span><b id="chargeText">1 / 3</b></div>
-            <div class="charge-track"><span id="chargeBar"></span></div>
-          </div>
-          <div id="bonusTrack" class="bonus-track"></div><span id="streakText"></span>
-        </details>
-      <details class="concept-card" id="conceptPanel"><summary>Math lens</summary><h2 id="conceptTitle">Quotient space</h2><p id="conceptText"></p></details>
-      <details class="evidence-card" id="evidencePanel"><summary>Experiment log</summary><div id="evidence"><p class="muted">Seam crossings will leave evidence here.</p></div></details>
-      <div class="legend-card"><span><i class="key-dot"></i> key</span><span><i class="crystal-dot"></i> orientation crystal</span><span><i class="enemy-dot"></i> patrol</span><span><i class="ghost-dot"></i> solver ghost</span><span><i class="phase-dot"></i> phase switch</span></div>
-      <details class="game-extras">
-        <summary>Advanced tools</summary>
-        <div class="rank-pill" title="Earn XP from mission bonuses">
-          <span class="rank-orb" id="rankOrb">I</span><span><small>Topology rank</small><strong id="rankName">Explorer</strong></span><b id="xpText">0 XP</b>
-        </div>
-        <div class="utility-actions"><button id="journalBtn">Journal</button><button id="forgeBtn">Forge</button><button id="eulerBtn">Euler Lab</button></div>
-      </details>
-      </div>
-    </details>
-    <p id="gameAnnouncements" class="sr-only" aria-live="polite"></p>
+        <p id="atlas-feedback" class="feedback" aria-live="polite" aria-atomic="true"></p>
+      </aside>
+    </div>
   </main>
-
-  <dialog id="liveTopologyDialog" aria-label="Puzzle surface">
-    <section id="liveTopology" hidden></section>
+  <dialog id="atlas-pause-dialog" aria-labelledby="atlas-pause-title">
+    <h2 id="atlas-pause-title">Paused</h2>
+    <button id="atlas-resume" class="primary" type="button" autofocus>Resume</button>
+    <button id="atlas-return" class="quiet" type="button">Return to atlas</button>
   </dialog>
-
-  <dialog id="levelPreview" aria-labelledby="previewTitle">
-    <div class="dialog-head"><h2 id="previewTitle"></h2><button id="closePreview">Close</button></div>
-    <p id="previewObjective"></p>
-    <p id="previewStatus"></p>
-    <button id="playLevel" class="primary">Play level</button>
+  <dialog id="atlas-preferences" aria-labelledby="atlas-preferences-title">
+    <h2 id="atlas-preferences-title">Settings</h2>
+    <label><input id="atlas-sound" type="checkbox"> Sound effects</label>
+    <label><input id="atlas-calm" type="checkbox"> Reduce motion</label>
+    <label><input id="atlas-text" type="checkbox"> Larger text</label>
+    <label><input id="atlas-left" type="checkbox"> Left-handed layout</label>
+    <button id="atlas-close-settings" class="primary" type="button">Done</button>
   </dialog>
-  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
-    <div class="dialog-head"><h2 id="settingsTitle">Settings</h2><button id="closeSettings">Close</button></div>
-    <div class="home-actions">
-      <button id="replayTutorial">Replay tutorial</button>
-      <button id="debugToggle" hidden>Animation previews</button>
-    </div>
-    <fieldset class="audio-settings"><legend>Audio</legend>
-      <button id="mute" aria-pressed="false">Mute all audio</button>
-      <label><span>Master</span><input id="vol-master" type="range" min="0" max="100" value="72"><output for="vol-master"></output></label>
-      <label><span>Sound effects</span><input id="vol-effects" type="range" min="0" max="100" value="70"><output for="vol-effects"></output></label>
-      <label><span>Ambience</span><input id="vol-ambient" type="range" min="0" max="100" value="22"><output for="vol-ambient"></output></label>
-      <label><span>Music</span><input id="vol-music" type="range" min="0" max="100" value="26"><output for="vol-music"></output></label>
-      <label><span>Mochi</span><input id="vol-mochi" type="range" min="0" max="100" value="35"><output for="vol-mochi"></output></label>
-      <label class="audio-toggle"><input id="playAmbience" type="checkbox"> Enable cosmic ambience</label>
-      <label class="audio-toggle"><input id="playMusic" type="checkbox"> Enable celestial music</label>
-      <label class="audio-toggle"><input id="gentleAudio" type="checkbox"> Gentle audio</label>
-      <button id="soundPreview" type="button">Preview sound</button>
-    </fieldset>
-    <fieldset class="magic-settings"><legend>Visual effects</legend>
-      <label>Visual quality <select id="visualQuality"><option value="auto">Auto</option><option value="low">Low</option><option value="balanced" selected>Balanced</option><option value="high">High</option></select></label>
-      <label><input id="ambientMagic" type="checkbox"> Ambient effects</label>
-      <label><input id="calmMotion" type="checkbox"> Reduce motion</label>
-      <label>Portal intensity <select id="portalIntensity"><option value="full">Full</option><option value="soft">Soft</option><option value="off">Static</option></select></label>
-    </fieldset>
-    <fieldset class="magic-settings"><legend>Mochi companion</legend>
-      <label><input id="companionFollow" type="checkbox"> Follow mouse pointer</label>
-      <label>Behavior <select id="companionMode"><option value="follow">Follow</option><option value="ambient">Ambient</option><option value="hidden">Hidden</option></select></label>
-      <label>Size <select id="companionSize"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
-      <label><input id="companionEffects" type="checkbox"> Cursor effects</label>
-      <label>Animation <select id="companionMotion"><option value="gentle">Gentle</option><option value="normal">Normal</option></select></label>
-      <label><input id="companionSound" type="checkbox"> Companion sounds</label>
-    </fieldset>
+  <dialog id="atlas-victory" aria-labelledby="atlas-victory-title">
+    <svg class="victory-mark" aria-hidden="true"><use href="docs/fold-atlas-icons.svg#beacon"/></svg>
+    <h2 id="atlas-victory-title">Beacon reached</h2>
+    <p id="atlas-stars"></p>
+    <p id="atlas-lesson"></p>
+    <button id="atlas-next" class="primary" type="button" autofocus>Next board</button>
+    <button id="atlas-victory-home" class="quiet" type="button">Return to atlas</button>
   </dialog>
-  <dialog id="discoveriesDialog" aria-labelledby="discoveriesTitle">
-    <div class="dialog-head"><h2 id="discoveriesTitle">Discoveries</h2><button id="closeDiscoveries">Close</button></div>
-    <p id="discoverySummary"></p><ul id="discoveryList"></ul>
-  </dialog>
-
-  <dialog id="ov" class="result-dialog" aria-labelledby="resultTitle">
-    <div class="result-card">
-      <button id="closeResult" class="modal-close" aria-label="Close results">×</button>
-      <div class="star-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="stars" id="stars" role="img"></div>
-      <div id="victoryMagic" class="magic-lane"></div>
-      <h2 id="resultTitle"></h2>
-      <p id="res" class="result-score"></p>
-      <div class="victory-summary"><span>World <b id="victoryLevel">—</b></span><span>Rank <b id="victoryRank">—</b></span></div>
-      <div class="victory-progress" aria-label="Campaign completion"><span id="victoryProgress"></span></div>
-      <div id="rewards" class="rewards"></div>
-      <section id="chapterRestoration" class="chapter-restoration" hidden></section>
-      <p id="nextWorld"></p>
-      <div class="button-row"><button id="next" class="primary">Next level</button><button id="again">Replay</button><button id="resultLevels">Level map</button></div>
-      <details class="math-result"><summary>Why this works</summary><p id="why"></p></details>
-    </div>
-  </dialog>
-
-  <dialog id="howDialog" aria-labelledby="howTitle">
-    <div class="dialog-head"><div><p class="eyebrow">Field guide</p><h2 id="howTitle">How to play</h2></div><button id="closeHow" aria-label="Close how to play">Close</button></div>
-    <div class="how-grid">
-      <article><b>1</b><div><h3>Reach the beacon</h3><p>Move with arrows, WASD, the pad, or swipe on the board.</p></div></article>
-      <article><b>2</b><div><h3>Read the seams</h3><p>Matching edge colours are glued. Leaving one side returns you through its matching edge.</p></div></article>
-      <article><b>3</b><div><h3>Watch for twists</h3><p>A reversed edge gradient flips the world—and your orientation.</p></div></article>
-    </div>
-    <p><label>Field Study <select id="fieldStudy"></select></label> <button id="playFieldStudy">Open study</button></p>
-    <p id="fieldStudyObjective"></p>
-    <p class="shortcut-note"><strong>Shortcuts:</strong> Z undo · R restart · H hint · Q scan · Enter next</p>
-  </dialog>
-
-  <dialog id="labDialog" aria-labelledby="labTitle">
-    <div class="dialog-head"><div><p class="eyebrow">Wrap World Lab</p><h2 id="labTitle"></h2></div><button id="closeLab" aria-label="Close lab">Close</button></div>
-    <div id="labContent"></div>
-  </dialog>
-
-  <details id="animationLab" class="animation-lab" hidden>
-    <summary>Animation lab</summary>
-    <div><button data-preview="cursor">Cursor trail</button><button data-preview="tile">Tile ripple</button><button data-preview="blink">Idle blink</button><button data-preview="firefly">Idle firefly</button><button data-preview="seam">Seam crossing</button><button data-preview="twist">Twisted seam</button><button data-preview="victory">Normal victory</button><button data-preview="perfect">Perfect victory</button><button data-preview="boss">Boss victory</button></div>
-    <small>Development previews only · save data is never changed</small>
-    <div><label>Mochi pose <select id="mochiPreview"></select></label><button id="previewMochi">Preview pose</button><button id="previewRestoration">Preview chapter restoration</button></div>
-  </details>
-
-  <dialog id="advancedLab" aria-labelledby="advancedTitle">
-    <div class="dialog-head"><h2 id="advancedTitle">Advanced Mechanics Lab</h2><button id="advancedClose">Close</button></div>
-    <label id="advancedPickerLabel" class="advanced-picker">Experiment <select id="advancedPicker"></select></label>
-    <p id="expeditionChapter" class="eyebrow" hidden></p>
-    <p id="advancedInstruction"></p>
-    <details id="expeditionHint" hidden>
-      <summary>Hint</summary><p id="expeditionHintText"></p>
-      <button id="expeditionHintMove">Show next move</button><p id="expeditionHintStatus" role="status"></p>
-    </details>
-    <div id="expeditionIntro" hidden>
-      <p id="expeditionIntroTitle"></p><button id="expeditionSkip">Skip intro</button>
-    </div>
-    <div id="advancedBoards"></div>
-    <div id="advancedPhysical" class="advanced-physical-stage" aria-label="Physical expedition boards" hidden></div>
-    <p id="advancedPhysicalStatus" class="advanced-physical-status" hidden></p>
-    <div class="advanced-physical-tools">
-      <button id="advancedPhysicalToggle" type="button" aria-pressed="false" hidden>Physical boards</button>
-      <button id="advancedPhysicalRotate" type="button" hidden>Rotate boards</button>
-      <button id="advancedPhysicalTop" type="button" hidden>Top-down</button>
-      <button id="advancedPhysicalReset" type="button" hidden>Reset view</button>
-      <button id="advancedViewTopology" type="button">View in 3D</button>
-    </div>
-    <section id="advancedTopology" aria-label="Advanced topology view" hidden></section>
-    <div id="customPrediction" hidden><p id="customPredictionText"></p><button id="customCommitPrediction">Confirm crossing</button><button id="customCancelPrediction">Cancel</button></div>
-    <p id="advancedStatus" role="status"></p>
-    <div id="advancedControls" class="advanced-controls" aria-label="Experiment controls"></div>
-    <div class="button-row advanced-actions-row">
-      <button id="advancedUndo">Undo</button><button id="advancedRestart">Restart</button><button id="advancedReplay">Replay moves</button>
-    </div>
-    <div id="customPlayback" class="button-row advanced-actions-row" hidden>
-      <button id="customSolution">Replay verified solution</button><button id="customPause">Pause replay</button>
-      <button id="customStep">Step forward</button><button id="customReplayRestart">Restart replay</button>
-    </div>
-    <section id="expeditionResult" hidden aria-label="Level results">
-      <div id="expeditionMagic" class="magic-lane" hidden></div>
-      <p id="expeditionStars"></p><p id="expeditionUnlock"></p>
-      <section id="expeditionRestoration" class="chapter-restoration" hidden></section>
-      <button id="expeditionNext" class="primary">Next level</button>
-      <button id="expeditionMap">World map</button>
-    </section>
-  </dialog>
-  <dialog id="topologyExplorer" aria-label="Topology Explorer">
-    <div id="topologyExplorerContent"></div>
-  </dialog>
+  <noscript><p>Wrap World needs JavaScript to run.</p></noscript>
   <script type="module" src="src/browser-entry.js"></script>
 </body>
 </html>

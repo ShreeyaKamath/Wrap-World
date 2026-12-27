@@ -1,0 +1,26 @@
+import { initialState, isGoal, restitch, step } from "../engine/index.js";
+import { solve, verifyStitches } from "../engine/solver.js";
+import { validateLevel } from "./schema.js";
+import { LEVELS } from "./index.js";
+
+export function proveCampaign(levels = LEVELS) {
+  const ids = new Set();
+  return levels.map(level => {
+    if (ids.has(level.id)) throw new Error(`Duplicate level ID: ${level.id}`);
+    ids.add(level.id);
+    try {
+      const board = validateLevel(level);
+      const result = solve(board);
+      if (!result) throw new Error("No solution");
+      if (result.par !== level.par) throw new Error(`Target par ${level.par}; solver par ${result.par}`);
+      if (!result.lessonOnRoute || result.skippedShortRoutes) throw new Error("A short solution bypasses the lesson");
+      const finish = result.path.reduce((state, action) =>
+        action.move ? step(state, action.move) : restitch(state, action.stitch), initialState(board));
+      if (!finish || !isGoal(finish)) throw new Error("Solver route failed replay");
+      if (board.stitches && verifyStitches(board).unsafe.length) throw new Error("A stitch creates a dead end that one undo cannot recover");
+      return { id: board.id, ...result };
+    } catch (error) {
+      throw new Error(`${level.id}: ${error.message}`, { cause: error });
+    }
+  });
+}

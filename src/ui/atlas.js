@@ -59,7 +59,8 @@ function announce(message) {
 function updateBoard() {
   const { state } = run;
   const { board } = state;
-  const previews = DIRECTIONS.map(direction => step(state, direction)).filter(next => next?.crossed);
+  const directions = onboarding ? [board.cueDirection] : DIRECTIONS;
+  const previews = directions.map(direction => step(state, direction)).filter(next => next?.crossed);
   renderer.set({
     state, previews, path, ghost: echoPosition(state),
     beam: board.beam && traceBeam(state, board.goal, board.beam.direction)
@@ -116,7 +117,7 @@ function renderHome() {
       button.textContent = String(index + 1).padStart(2, "0");
       const stars = progress.stars[board.id];
       button.toggleAttribute("data-cleared", Boolean(stars));
-      button.setAttribute("aria-label", `${index + 1}. ${names[board.id]}${stars ? `, ${stars} of 3 stars` : ""}`);
+      button.setAttribute("aria-label", `${button.textContent}. ${names[board.id]}${stars ? `, ${stars} of 3 stars` : ""}`);
       button.onclick = () => start(board);
       return button;
     });

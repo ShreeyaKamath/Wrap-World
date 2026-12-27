@@ -2,7 +2,7 @@
 
 ![The Dawn Meadow board as the explorer crosses the right seam and reappears beside the left beacon](design-audit/after-v3/wrap.gif)
 
-**A topology puzzle adventure for the browser.** Guide a small explorer through 48 handcrafted puzzles on ten chapter worlds. The board’s edges are part of the rules. Cross an ordinary seam to take a shortcut, predict a landing before moving, or carry your reversed orientation through a twisted world.
+**A topology puzzle adventure for the browser.** Fold Atlas opens with three short boards that teach movement and wrapping, then continues through 18 puzzles in Flat Land and The Cylinder. Use the keyboard, D-pad, swipe, or tap a tile twice to preview and follow a route. The original 48-puzzle game, shown below, is available with `?engine=legacy`.
 
 **Play online** · Public link pending deployment  
 [Portfolio case study and interactive demo](showcase/index.html) · [Release trailer](release/final/media/trailer.mp4) · [Gameplay with sound](release/final/media/gameplay-with-audio.webm) · [Deployment guide](release/final/DEPLOYMENT.md)
@@ -13,13 +13,14 @@
 
 ## What you can play
 
-- A 48-level campaign with ordinary and twisted seams, prediction, portals, gravity, crates, phase switches, and coupled mirror worlds.
+- Fold Atlas includes the 2D campaign, stitched seam previews, undo, and three stages of hints.
+- The legacy game includes a 48-level campaign with ordinary and twisted seams, prediction, portals, gravity, crates, phase switches, and coupled mirror worlds.
 - A Topology Explorer for inspecting quotient surfaces and a Creator for designing, validating, and sharing puzzles.
 - Challenges and replays, plus Mochi’s Observatory and the chapter Atlas.
 
 ## Rules V3 Field Studies
 
-Open **Extras → How to play**, choose a Field Study, and select **Open study**. The 12 optional boards cover temporary wall and one-way pins, three-move departure echoes, winding loops, and surface identification with a move budget. Use the arrow keys, WASD, the direction pad, or swipe to move. Press **Z** to undo a move or pin placement.
+In the legacy game, open **Extras → How to play**, choose a Field Study, and select **Open study**. The 12 optional boards cover temporary wall and one-way pins, three-move departure echoes, winding loops, and surface identification with a move budget. Use the arrow keys, WASD, the direction pad, or swipe to move. Press **Z** to undo a move or pin placement.
 
 [Desktop screenshot](docs/screens/field-study-1440.png) · [Mobile screenshot](docs/screens/field-study-390.png) · [Rules and solver notes](docs/RULES_V3.md)
 

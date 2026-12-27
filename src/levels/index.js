@@ -36,9 +36,9 @@ export const LEVELS = [
 ];
 
 export const ONBOARDING = [
-  { ...LEVELS[0], cue: "Move right onto the beacon." },
-  { ...LEVELS[8], cue: "Step off the left edge to reach the beacon on the right." },
+  { ...LEVELS[0], cue: "Move right onto the beacon.", cueDirection: "east" },
+  { ...LEVELS[8], cue: "Step off the left edge to reach the beacon on the right.", cueDirection: "west" },
   level("tor", 3, 1, ["S#.", "###", "G#."], 1,
     "A torus joins the top and bottom as well as the left and right.",
-    { word: "a b a^-1 b^-1", idea: "wrap", cue: "Step off the top edge to cross the torus." })
+    { word: "a b a^-1 b^-1", idea: "wrap", cue: "Step off the top edge to cross the torus.", cueDirection: "north" })
 ];

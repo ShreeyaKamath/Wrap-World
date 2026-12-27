@@ -55,7 +55,7 @@ h1, h2, p { margin: 0; }
 #atlas-progress { font-size: var(--text-small); }
 .atlas-print { inline-size: 100%; max-height: 25rem; color: var(--thread-saffron); overflow: visible; }
 .atlas-print path { stroke-linejoin: round; fill: none; }
-.atlas-print text { fill: var(--thread-saffron); font: 650 18px var(--font-display); }
+.atlas-print .print-label { stroke: var(--thread-saffron); stroke-width: 1.8; stroke-linecap: round; }
 .atlas-print .print-grid { stroke: var(--ink-line); stroke-width: .7; }
 .atlas-print .print-thread { stroke: var(--thread-saffron); stroke-width: 1.4; stroke-dasharray: 2 6; }
 .atlas-print .print-sheet { fill: var(--vellum); stroke: var(--ink); stroke-width: 2; }

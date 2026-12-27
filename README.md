@@ -2,7 +2,7 @@
 
 ![The Dawn Meadow board as the explorer crosses the right seam and reappears beside the left beacon](design-audit/after-v3/wrap.gif)
 
-**A topology puzzle adventure for the browser.** Fold Atlas opens with three short boards that teach movement and wrapping, then continues through 18 puzzles in Flat Land and The Cylinder. Use the keyboard, D-pad, swipe, or tap a tile twice to preview and follow a route. The original 48-puzzle game, shown below, is available with `?engine=legacy`.
+**A topology puzzle adventure for the browser.** Fold Atlas opens with three short boards that teach movement and wrapping. The campaign has 72 puzzles across seven chapters, plus a daily chart keyed to the UTC date. Use the keyboard, D-pad, swipe, or tap a tile twice to preview and follow a route. The original 48-puzzle game, shown below, is available with `?engine=legacy`.
 
 **Play online** · Public link pending deployment  
 [Portfolio case study and interactive demo](showcase/index.html) · [Release trailer](release/final/media/trailer.mp4) · [Gameplay with sound](release/final/media/gameplay-with-audio.webm) · [Deployment guide](release/final/DEPLOYMENT.md)

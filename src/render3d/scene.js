@@ -1,5 +1,5 @@
 import * as THREE from "../vendor/three-r180/three.module.min.js";
-import { echoPosition } from "../engine/index.js";
+import { echoPosition, traceBeam } from "../engine/index.js";
 import { alongMove, cellUV, chapterPapers, MATERIALS, qualityFor, surfacePoint, surfaceSpec } from "./surface.js";
 import { haloMap, paperMap, travellerMap } from "./paper.js";
 
@@ -74,6 +74,8 @@ class SurfaceScene {
       color: palette.green, transparent: true, opacity: .92
     }));
     this.root.add(this.trail);
+    this.ray = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: palette.gold }));
+    this.root.add(this.ray);
     const sparksGeometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(18), 3));
     this.sparks = new THREE.Points(sparksGeometry, new THREE.PointsMaterial({
       color: palette.saffron, size: .035, transparent: true, depthWrite: false
@@ -82,6 +84,8 @@ class SurfaceScene {
     this.root.add(this.sparks);
     this.geometryFold = -1;
     this.positions = [];
+    this.rayPositions = [];
+    this.rebuildRay();
     this.handlers = new AbortController();
     this.image = new Image();
     this.image.onload = () => {
@@ -223,7 +227,27 @@ class SurfaceScene {
     } : null;
     if (move?.crossed && this.options.calm()) this.fade();
     this.rebuildTrail();
+    if (this.state.board.beam) this.rebuildRay();
     this.invalidate();
+  }
+
+  rebuildRay() {
+    const board = this.state.board;
+    if (!board.beam) return;
+    const { points } = traceBeam(this.state, board.goal, board.beam.direction);
+    this.rayPositions = [];
+    for (let index = 1; index < points.length; index++) {
+      const { position: to, crossed } = points[index];
+      const move = { from: points[index - 1].position, to, crossed };
+      for (let sample = 0; sample < 4; sample++) {
+        const end = sample === 1 ? .5 - Number.EPSILON : (sample + 1) / 4;
+        this.rayPositions.push(alongMove(board, move, sample / 4), alongMove(board, move, end));
+      }
+    }
+    this.ray.geometry.dispose();
+    this.ray.geometry = new THREE.BufferGeometry().setAttribute("position",
+      new THREE.Float32BufferAttribute(new Float32Array(this.rayPositions.length * 3), 3));
+    this.ray.frustumCulled = false;
   }
 
   rebuildTrail() {
@@ -327,6 +351,14 @@ class SurfaceScene {
       trailPositions.setXYZ(index, ...point);
     });
     if (trailPositions) trailPositions.needsUpdate = true;
+    const ray = this.ray.geometry.getAttribute("position");
+    if (ray) {
+      this.rayPositions.forEach((uv, index) => {
+        const [x, y, z] = this.project(uv, fold);
+        ray.setXYZ(index, x, y, z + .022);
+      });
+      ray.needsUpdate = true;
+    }
     const { board, orientation, position } = this.state;
     const uv = move ? alongMove(board, move, phase) : cellUV(board, position);
     this.place(this.player, uv, fold, .16, true);

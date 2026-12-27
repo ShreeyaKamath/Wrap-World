@@ -100,7 +100,12 @@ function updateBoard(move) {
 
 function updateStitches() {
   const { state } = run;
-  const holder = $("stitch-tools");
+  for (const [name, fromSheet] of [["stitch-tools", false], ["sheet-stitches", true]]) {
+    fillStitchControls($(name), state, fromSheet);
+  }
+}
+
+function fillStitchControls(holder, state, fromSheet) {
   holder.hidden = !state.board.stitches;
   if (holder.hidden) return;
   const heading = document.createElement("p");
@@ -111,7 +116,7 @@ function updateStitches() {
     button.textContent = edit.id;
     button.disabled = edit.from !== state.topology.word || !state.stitches;
     button.onclick = () => {
-      if (!commandsAllowed() || !run.stitch(edit.id)) return;
+      if (!commandsAllowed(fromSheet) || !run.stitch(edit.id)) return;
       clearMotion();
       clearPreview();
       const { topology } = run.state;
@@ -119,6 +124,7 @@ function updateStitches() {
       const duration = foldTiming(progress.preferences.foldMode, calm(), 360).map;
       updateBoard({ duration });
       if (isGoal(run.state)) finish();
+      else if (fromSheet) (holder.querySelector("button:enabled") ?? $("close-surface")).focus();
       else canvas.focus();
     };
     return button;
@@ -426,7 +432,12 @@ $("guess").onsubmit = event => {
   const { board } = run.state;
   const possible = possibleSurfaces(board, observations);
   const answer = $("suspect").value;
-  if (!possible.includes(answer)) { announce("That surface predicts a different landing or glove. Check your recorded probes and try again."); return; }
+  if (!possible.includes(answer)) {
+    const topology = suspects.find(candidate => candidate.surface === answer);
+    const conflict = observations.find(({ probe, result }) => observe(board, probe, topology) !== result);
+    announce(`That surface predicts ${observe(board, conflict.probe, topology)} for the ${conflict.probe.direction} probe. You observed ${conflict.result}. Try again.`);
+    return;
+  }
   if (possible.length !== 1) { announce("More than one surface fits. Try another edge probe before choosing."); return; }
   if (answer !== board.topology.surface) return;
   surveyed = true;

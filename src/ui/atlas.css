@@ -95,7 +95,7 @@ svg use { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: r
 .surface-tools button { border-color: var(--ink-line); }
 .surface-tools button { padding-inline: var(--space-1); }
 [data-survey] .view-tools, [data-survey] .tools, [data-survey] .dpad { display: none; }
-#atlas-stitch-tools button, #atlas-probes button { margin: var(--space-1); }
+#atlas-stitch-tools button, #atlas-sheet-stitches button, #atlas-probes button { margin: var(--space-1); }
 #atlas-guess:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 #atlas-guess select { min-height: var(--target); max-width: 100%; }
 #atlas-daily { margin-top: var(--space-3); }

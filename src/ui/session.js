@@ -90,5 +90,12 @@ export function describeRun(state) {
   const seams = state.topology.seams.map((seam, index) => seam && index < seam.to
     ? `${DIRECTIONS[index]} joins ${DIRECTIONS[seam.to]} via thread ${seam.label}${seam.flip ? ", twisted" : ""}.` : "")
     .filter(Boolean);
-  return [`${state.topology.surface}, ${board.width} columns and ${board.height} rows.`, ...rows, ...seams].join(" ");
+  const locks = [...board.doors].map(([key, rule]) => {
+    const [x, y] = key.split(",").map(Number);
+    if (rule.echo) return `Lock at column ${x + 1}, row ${y + 1} requires an echo at column ${rule.echo.x + 1}, row ${rule.echo.y + 1}.`;
+    if (rule.orientation) return `Lock at column ${x + 1}, row ${y + 1} requires the ${rule.orientation < 0 ? "mirrored" : "original"} glove.`;
+    return `Locked tile at column ${x + 1}, row ${y + 1}.`;
+  });
+  if (board.goalRule.echo) locks.push(`The beacon needs an echo at column ${board.goalRule.echo.x + 1}, row ${board.goalRule.echo.y + 1}.`);
+  return [`${state.topology.surface}, ${board.width} columns and ${board.height} rows.`, ...rows, ...seams, ...locks].join(" ");
 }

@@ -55,6 +55,13 @@ export function paperMap(state, palette, tone) {
     c.fillStyle = palette.blue;
     c.fillRect((x + .5) * cellW - 7, (y + .5) * cellH - 7, 14, 14);
   }
+  for (const rule of [...board.doors.values(), board.goalRule]) {
+    if (!rule.echo) continue;
+    const [x, y] = [(rule.echo.x + .5) * cellW, (rule.echo.y + .5) * cellH];
+    c.strokeStyle = palette.rose;
+    c.lineWidth = 3;
+    c.strokeRect(x - 12, y - 12, 24, 24);
+  }
   const goalX = (board.goal.x + .5) * cellW;
   const goalY = (board.goal.y + .5) * cellH;
   const star = Math.min(cellW, cellH) * .23;

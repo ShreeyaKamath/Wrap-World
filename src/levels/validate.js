@@ -2,6 +2,7 @@ import { initialState, isGoal, restitch, step } from "../engine/index.js";
 import { solve, verifyStitches } from "../engine/solver.js";
 import { validateLevel } from "./schema.js";
 import { LEVELS, ONBOARDING } from "./index.js";
+import { proveMystery } from "../engine/deduction.js";
 
 export function proveCampaign(levels = [...LEVELS, ...ONBOARDING.filter(level => !LEVELS.some(board => board.id === level.id))]) {
   const ids = new Set();
@@ -18,7 +19,8 @@ export function proveCampaign(levels = [...LEVELS, ...ONBOARDING.filter(level =>
         action.move ? step(state, action.move) : restitch(state, action.stitch), initialState(board));
       if (!finish || !isGoal(finish)) throw new Error("Solver route failed replay");
       if (board.stitches && verifyStitches(board).unsafe.length) throw new Error("A stitch creates a dead end that one undo cannot recover");
-      return { id: board.id, ...result };
+      const evidence = board.mystery ? proveMystery(board) : undefined;
+      return { id: board.id, ...result, ...(evidence ? { evidence } : {}) };
     } catch (error) {
       throw new Error(`${level.id}: ${error.message}`, { cause: error });
     }

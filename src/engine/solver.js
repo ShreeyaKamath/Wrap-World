@@ -1,4 +1,4 @@
-import { DIRECTIONS, initialState, isGoal, restitch, step, traceBeam } from "./index.js";
+import { DIRECTIONS, echoPosition, initialState, isGoal, restitch, step, traceBeam } from "./index.js";
 
 const cell = point => [point.x, point.y];
 
@@ -6,7 +6,7 @@ function stateKey(state, trackLoop) {
   return JSON.stringify([
     cell(state.position), state.orientation, state.topology.word, state.stitches, state.items,
     state.echoTrail.map(cell),
-    trackLoop ? [cell(state.anchor), state.anchorOrientation, state.lift, state.loop?.name] : null
+    trackLoop ? [cell(state.anchor), state.anchorOrientation, state.lift, state.laps, state.loop?.name, state.loop?.lift, state.loop?.laps] : null
   ]);
 }
 
@@ -23,7 +23,14 @@ function teaches(state, action, next) {
   switch (state.board.idea) {
     case "movement": return Boolean(action.move);
     case "wrap": return Boolean(next.crossed);
-    case "loop": return Boolean(next.loop?.nonContractible);
+    case "flip": return Boolean(next.crossed?.flip);
+    case "echo": {
+      const key = next.position;
+      const plate = next.board.doors.get(`${key.x},${key.y}`)?.echo ?? (isGoal(next) && next.board.goalRule.echo);
+      const ghost = echoPosition(next);
+      return Boolean(plate && ghost && plate.x === ghost.x && plate.y === ghost.y);
+    }
+    case "loop": return Boolean(next.loop && (next.board.goalRule.loop ? isGoal(next) : next.loop.nonContractible));
     case "beam": {
       const beam = state.board.beam;
       if (!beam || !isGoal(next)) return false;
@@ -70,7 +77,7 @@ export function solve(board, { start = initialState(board), maxStates = 100_000 
   if (!winner) return null;
   const path = [];
   for (let cursor = winner; cursor.parent; cursor = cursor.parent) path.push(cursor.action);
-  return { par: winner.depth, path: path.reverse(), skippedShortRoutes, lessonOnRoute: winner.taught };
+  return { par: winner.depth, explored: seen.size, path: path.reverse(), skippedShortRoutes, lessonOnRoute: winner.taught };
 }
 
 export function verifyStitches(board, { maxStates = 100_000 } = {}) {

@@ -1,4 +1,17 @@
-/* M1 design reference. The current app does not load this stylesheet. */
+@font-face {
+  font-family: Fraunces;
+  src: url("../css/fonts/fraunces.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url("../css/fonts/inter.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
 :root {
   --ink: #18232a;
   --ink-raised: #24343d;
@@ -9,6 +22,11 @@
   --thread-rose: #943e56;
   --focus-on-ink: #f8d27e;
   --focus-on-paper: #244f86;
+  --chart-rule: #a99d82;
+  --paper-light: #fff5de;
+  --ink-line: #55646b;
+  --thread-blue: #244f86;
+  --thread-gold: #864b13;
   --paper-wax: #d7e3e8;
   --paper-copper: #eac5a0;
   --paper-pearl: #eee7dc;
@@ -32,7 +50,7 @@
   --radius-control: 8px;
   --shadow-paper: 0 3px 0 #18232a40, 0 8px 20px #18232a30;
   --motion-press: 100ms;
-  --motion-fold: 440ms;
+  --motion-fold: 320ms;
   --motion-reveal: 1400ms;
   --ease-fold: cubic-bezier(.22,.7,.24,1);
 }

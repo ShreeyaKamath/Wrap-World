@@ -270,9 +270,6 @@ class SurfaceScene {
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
     }
-    const horizontal = Math.cos(this.pitch) * this.distance;
-    this.camera.position.set(Math.sin(this.yaw) * horizontal, Math.sin(this.pitch) * this.distance, Math.cos(this.yaw) * horizontal);
-    this.camera.lookAt(0, 0, 0);
     if (this.transition) {
       const { start, duration, from, to } = this.transition;
       const time = clamp((now - start) / duration, 0, 1);
@@ -284,6 +281,11 @@ class SurfaceScene {
     // The curved sheet opens slightly, then meets at the moment of crossing.
     const pulse = move?.crossed && !this.flattened ? Math.sin(2 * Math.PI * phase) ** 2 * .19 : 0;
     const fold = clamp(this.fold - pulse, 0, 1);
+    const fit = (1.06 - fold * .29) / this.camera.aspect;
+    const distance = this.distance * Math.max(1, fit);
+    const horizontal = Math.cos(this.pitch) * distance;
+    this.camera.position.set(Math.sin(this.yaw) * horizontal, Math.sin(this.pitch) * distance, Math.cos(this.yaw) * horizontal);
+    this.camera.lookAt(0, 0, 0);
     this.root.rotation.z = this.roll + (move?.crossed?.flip ? Math.PI * ease(phase) : 0);
     if (fold !== this.geometryFold) {
       const geometry = this.sheet.geometry;
@@ -314,7 +316,12 @@ class SurfaceScene {
     this.echo.visible = Boolean(echo);
     if (echo) {
       this.place(this.echo, cellUV(board, echo), fold, .12, true);
-      this.echo.scale.x = .58 * orientation;
+      let source = this.state;
+      for (let steps = 0; source.previous && steps < 3;) {
+        if (source.topology === source.previous.topology) steps++;
+        source = source.previous;
+      }
+      this.echo.scale.x = .58 * source.orientation;
     }
     this.sparks.visible = high && Boolean(move?.crossed) && phase > .24 && phase < .78;
     if (this.sparks.visible) {

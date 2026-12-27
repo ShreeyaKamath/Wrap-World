@@ -116,6 +116,7 @@ export function mountSurfaceView($, palette, options) {
   $("orbit").onclick = () => scene?.orbit(.28, 0);
   $("zoom-in").onclick = () => scene?.zoom(.84);
   $("zoom-out").onclick = () => scene?.zoom(1.19);
+  $("skip-surface").onclick = () => scene?.skip();
   const actions = {
     ArrowLeft: () => scene?.orbit(-.24, 0), ArrowRight: () => scene?.orbit(.24, 0),
     ArrowUp: () => scene?.orbit(0, .21), ArrowDown: () => scene?.orbit(0, -.21),

@@ -5,8 +5,8 @@ export function mountHomeTorus(canvas, fallback, calm, palette) {
   if (!context) return () => {};
   canvas.hidden = false;
   fallback.hidden = true;
-  const rings = 24;
-  const bands = 8;
+  const rings = 18;
+  const bands = 6;
   const vertices = [];
   const facets = [];
   for (let ring = 0; ring < rings; ring++) {
@@ -65,7 +65,7 @@ export function mountHomeTorus(canvas, fallback, calm, palette) {
       context.lineTo(projected[c][0], projected[c][1]);
       context.lineTo(projected[d][0], projected[d][1]);
       context.closePath();
-      context.fillStyle = index % bands > 4 ? palette["paper-copper"] : palette.paper;
+      context.fillStyle = index % bands > 3 ? palette["paper-copper"] : palette.paper;
       context.fill();
       context.strokeStyle = index % bands === 0 ? palette.green : palette.rule;
       context.lineWidth = index % bands === 0 ? 1.4 : .63;

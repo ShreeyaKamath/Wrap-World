@@ -32,13 +32,14 @@ export const LEVELS = [
   level("cyl", 2, 9, ["SG.."], 5, "A loop around a cylinder cannot shrink to a point.",
     { idea: "loop", goalRule: { loop: "nonContractible" } }),
   level("cyl", 2, 10, ["S####.", "#####.", "#####.", "#####.", "G####."], 6,
-    "A cylinder route can be traced across copies of the flat map.")
+    "A cylinder route can be traced across copies of the flat map."),
+  ...TORUS_LEVELS, ...TWIST_LEVELS, ...BOTTLE_LEVELS, ...STITCH_LEVELS, ...EXAM_LEVELS
 ];
 
 export const ONBOARDING = [
   { ...LEVELS[0], cue: "Move right onto the beacon.", cueDirection: "east" },
   { ...LEVELS[8], cue: "Step off the left edge to reach the beacon on the right.", cueDirection: "west" },
-  level("tor", 3, 1, ["S#.", "###", "G#."], 1,
-    "A torus joins the top and bottom as well as the left and right.",
-    { word: "a b a^-1 b^-1", idea: "wrap", cue: "Step off the top edge to cross the torus.", cueDirection: "north" })
+  TORUS_LEVELS[0]
 ];
+import { TORUS_LEVELS, TWIST_LEVELS, BOTTLE_LEVELS, STITCH_LEVELS, EXAM_LEVELS } from "./late-campaign.js";
+

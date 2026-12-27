@@ -34,3 +34,11 @@ export const LEVELS = [
   level("cyl", 2, 10, ["S####.", "#####.", "#####.", "#####.", "G####."], 6,
     "A cylinder route can be traced across copies of the flat map.")
 ];
+
+export const ONBOARDING = [
+  { ...LEVELS[0], cue: "Move right onto the beacon." },
+  { ...LEVELS[8], cue: "Step off the left edge to reach the beacon on the right." },
+  level("tor", 3, 1, ["S#.", "###", "G#."], 1,
+    "A torus joins the top and bottom as well as the left and right.",
+    { word: "a b a^-1 b^-1", idea: "wrap", cue: "Step off the top edge to cross the torus." })
+];

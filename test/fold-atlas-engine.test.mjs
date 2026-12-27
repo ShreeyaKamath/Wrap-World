@@ -5,6 +5,7 @@ import {
 import { solve, verifyStitches } from "../src/engine/solver.js";
 import { proveCampaign } from "../src/levels/validate.js";
 import { validateLevel } from "../src/levels/schema.js";
+import { ONBOARDING } from "../src/levels/index.js";
 
 const topologies = [
   [". . . .", "plane", 1, 1], [". a . a^-1", "cylinder", 0, 2],
@@ -120,6 +121,8 @@ const bypass = fixture({ word: ". . . .", tiles: ["...", "S#G", "..."], idea: "w
 assert.equal(solve(bypass).skippedShortRoutes, 2);
 assert.throws(() => proveCampaign([{ ...bypass, par: 4 }]), /bypasses the lesson/);
 const proofs = proveCampaign();
-assert.equal(proofs.length, 18);
+assert.equal(proofs.length, 19);
+assert.deepEqual(proveCampaign(ONBOARDING).map(result => [result.id, result.par, result.path[0].move]),
+  [["flat-01", 1, "east"], ["cyl-01", 1, "west"], ["tor-01", 1, "north"]]);
 assert.deepEqual(proofs.map(proof => proof.skippedShortRoutes), proofs.map(() => 0));
-console.log("PASS Fold Atlas topology, seeded loops, stitches, echoes, beams, and solver proofs for 18 levels");
+console.log("PASS Fold Atlas topology, seeded loops, stitches, echoes, beams, and all campaign/onboarding proofs");

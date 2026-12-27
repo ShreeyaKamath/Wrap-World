@@ -1,9 +1,9 @@
 import { initialState, isGoal, restitch, step } from "../engine/index.js";
 import { solve, verifyStitches } from "../engine/solver.js";
 import { validateLevel } from "./schema.js";
-import { LEVELS } from "./index.js";
+import { LEVELS, ONBOARDING } from "./index.js";
 
-export function proveCampaign(levels = LEVELS) {
+export function proveCampaign(levels = [...LEVELS, ...ONBOARDING.filter(level => !LEVELS.some(board => board.id === level.id))]) {
   const ids = new Set();
   return levels.map(level => {
     if (ids.has(level.id)) throw new Error(`Duplicate level ID: ${level.id}`);

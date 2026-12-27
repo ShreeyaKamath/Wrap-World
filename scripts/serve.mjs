@@ -1,6 +1,7 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { createGzip } from "node:zlib";
 
 const root = resolve(process.cwd());
 const port = Number(process.env.PORT || 8080);
@@ -11,10 +12,14 @@ const types = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".webm": "video/webm",
   ".mp4": "video/mp4",
   ".woff2": "font/woff2",
   ".webmanifest": "application/manifest+json; charset=utf-8"
 };
+const textAssets = new Set([".css", ".html", ".js", ".json", ".svg", ".webmanifest"]);
 
 createServer((request, response) => {
   let pathname;
@@ -32,6 +37,14 @@ createServer((request, response) => {
   const extension = extname(file);
   const size = statSync(file).size;
   const headers = { "Content-Type": types[extension] || "application/octet-stream", "Content-Length": size };
+  const acceptsGzip = (request.headers["accept-encoding"] || "").split(",").some(value =>
+    /^gzip(?:;\s*q=(?!0(?:\.0+)?\s*$)[\d.]+)?\s*$/i.test(value.trim()));
+  const compressed = textAssets.has(extension) && acceptsGzip && size >= 1024;
+  if (textAssets.has(extension)) headers.Vary = "Accept-Encoding";
+  if (compressed) {
+    headers["Content-Encoding"] = "gzip";
+    delete headers["Content-Length"];
+  }
   let options, status = 200;
   if (extension === ".mp4") {
     headers["Accept-Ranges"] = "bytes";
@@ -50,7 +63,11 @@ createServer((request, response) => {
   }
   response.writeHead(status, headers);
   if (request.method === "HEAD") response.end();
-  else createReadStream(file, options).pipe(response);
+  else {
+    const stream = createReadStream(file, options);
+    if (compressed) stream.pipe(createGzip()).pipe(response);
+    else stream.pipe(response);
+  }
 }).listen(port, "127.0.0.1", () => {
   console.log(`Wrap World is running at http://localhost:${port}`);
 });

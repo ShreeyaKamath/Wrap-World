@@ -1,7 +1,7 @@
 import { cellUV, markerUV, surfacePoint } from "./surfaces.js";
 import { connectionId } from "./topology-state.js";
 
-const seamInk = { x: "#94fff2", y: "#d2a4ff" };
+const seamInk = { x: "#ffd486", y: "#ecf5cc" };
 const mix = (a, b, t) => a + (b - a) * t;
 const lerp3 = (a, b, t) => a.map((n, i) => mix(n, b[i], t));
 
@@ -44,10 +44,10 @@ export function drawTopology(context, board, size, options) {
   const cellPoint = cell => shape(...cellUV(board, cell));
   context.clearRect(0, 0, width, height);
   const background = context.createRadialGradient(width * .53, height * .42, 0, width * .53, height * .42, width * .72);
-  background.addColorStop(0, "#1c3152"); background.addColorStop(1, "#0b1428");
+  background.addColorStop(0, "#36594a"); background.addColorStop(1, "#152a23");
   context.fillStyle = background; context.fillRect(0, 0, width, height);
   for (let i = 1; i <= 36; i++) {
-    dot(context, [((i * 71) % 113) / 113 * width, ((i * 41) % 109) / 109 * height], i % 7 ? .55 : 1.15, i % 7 ? "#b9ccf15e" : "#e1d4ff96");
+    dot(context, [((i * 71) % 113) / 113 * width, ((i * 41) % 109) / 109 * height], i % 7 ? .55 : 1.15, i % 7 ? "#e6f5d75e" : "#ffdfa296");
   }
 
   const bend = !graph && spec.kind !== "plane";
@@ -63,7 +63,7 @@ export function drawTopology(context, board, size, options) {
     layers.push({ depth, draw() {
       context.beginPath(); quad.forEach(([px, py], i) => i ? context.lineTo(px, py) : context.moveTo(px, py)); context.closePath();
       const shade = Math.round(10 * depth + ((x + y) % 2) * 2);
-      context.fillStyle = wall ? `rgb(${34 + shade} ${44 + shade} ${76 + shade})` : `rgb(${59 + shade} ${110 + shade} ${143 + shade})`;
+      context.fillStyle = wall ? `rgb(${34 + shade} ${63 + shade} ${49 + shade})` : `rgb(${111 + shade} ${158 + shade} ${124 + shade})`;
       context.fill();
       context.strokeStyle = context.fillStyle; context.lineWidth = .65; context.stroke();
       if (grid && (x % subX === 0 || y % subY === 0)) {
@@ -72,15 +72,30 @@ export function drawTopology(context, board, size, options) {
       }
     } });
   }
-  const marker = (p, color, size, text, direction) => {
+  const marker = (p, color, size, text, direction, explorer = false) => {
     const coords = projected(p);
     layers.push({ depth: coords[2] + .09, draw() {
       const [x, y] = coords;
       dot(context, coords, size + 3, "#0e182ec7");
-      dot(context, coords, size, color);
+      if (explorer) {
+        context.fillStyle = "#cf684d";
+        context.strokeStyle = "#ffe1bb";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.roundRect(x - size, y - size, size * 2, size * 2, [size, size, 3, 3]);
+        context.fill();
+        context.stroke();
+        context.fillStyle = "#172536";
+        context.beginPath();
+        context.roundRect(x - 4.5, y - 3.5, 9, 6, 2.5);
+        context.fill();
+        dot(context, [x - 2, y - .5], .9, "#e3ffff");
+        dot(context, [x + 2, y - .5], .9, "#e3ffff");
+      } else dot(context, coords, size, color);
       if (text) {
         context.font = "700 10px system-ui"; context.textAlign = "center"; context.textBaseline = "middle";
-        context.fillStyle = "#142137"; context.fillText(text, x, y + .5);
+        context.fillStyle = explorer ? "#fff3d5" : "#142137";
+        context.fillText(text, x, y + (explorer ? size + 7 : .5));
       }
       if (direction) arrow(context, coords, direction, color);
     } });
@@ -102,7 +117,7 @@ export function drawTopology(context, board, size, options) {
   const [du, dv] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[facing] || [0, 0];
   const arrowTo = graph && motion?.chain?.length && t < 1 ? undefined : point(uv[0] + .045 * du, uv[1] + .045 * dv);
   const sign = motion?.flipped && t < .5 ? -board.orientation : board.orientation;
-  marker(traveller, "#ffabc0", 7, orientation ? (sign < 0 ? "−" : "+") : "", arrowTo);
+  marker(traveller, "#ffb894", 7, orientation ? (sign < 0 ? "−" : "+") : "", arrowTo, true);
   layers.sort((a, b) => a.depth - b.depth).forEach(layer => layer.draw());
   for (const segment of board.trail || []) {
     const pieces = segment.wrapped && !continuous ? [[0, .499], [.501, 1]] : [[0, 1]];

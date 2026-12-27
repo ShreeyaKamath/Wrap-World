@@ -1,0 +1,33 @@
+@font-face {
+  font-family: Fraunces;
+  src: url("fonts/fraunces.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Atkinson;
+  src: url("fonts/atkinson.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --atlas-paper: #f2e6ca;
+  --atlas-sheet: #fff6e2;
+  --atlas-ink: #18212a;
+  --atlas-muted: #53483a;
+  --atlas-blue: #1746a2;
+  --atlas-persimmon: #e85d3f;
+  --atlas-rust: #993421;
+  --atlas-rule: #877359;
+  --atlas-seam: repeating-linear-gradient(90deg, var(--atlas-blue) 0 12px, transparent 12px 16px, var(--atlas-persimmon) 16px 22px, transparent 22px 26px);
+  --atlas-space: 8px;
+  --atlas-radius: 5px;
+  --atlas-depth: 0 3px 0 #18212a38;
+  --atlas-fold: 320ms;
+  --atlas-press: 120ms;
+  --atlas-ease: cubic-bezier(.22,.7,.24,1);
+  --atlas-display: Fraunces, Georgia, serif;
+  --atlas-body: Atkinson, sans-serif;
+}

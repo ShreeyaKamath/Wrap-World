@@ -1,0 +1,181 @@
+{
+  "levels": [
+    {
+      "width": 1440,
+      "id": "flat-03",
+      "actions": 4
+    },
+    {
+      "width": 1440,
+      "id": "cyl-08",
+      "actions": 4
+    },
+    {
+      "width": 1440,
+      "id": "tor-05",
+      "actions": 5
+    },
+    {
+      "width": 1440,
+      "id": "tor-09",
+      "actions": 6
+    },
+    {
+      "width": 1440,
+      "id": "twist-02",
+      "actions": 2
+    },
+    {
+      "width": 1440,
+      "id": "twist-09",
+      "actions": 3
+    },
+    {
+      "width": 1440,
+      "id": "bottle-06",
+      "actions": 9
+    },
+    {
+      "width": 1440,
+      "id": "bottle-11",
+      "actions": 9
+    },
+    {
+      "width": 1440,
+      "id": "stitch-09",
+      "actions": 5
+    },
+    {
+      "width": 1440,
+      "id": "exam-05",
+      "actions": 2
+    },
+    {
+      "width": 390,
+      "id": "flat-03",
+      "actions": 4
+    },
+    {
+      "width": 390,
+      "id": "cyl-08",
+      "actions": 4
+    },
+    {
+      "width": 390,
+      "id": "tor-05",
+      "actions": 5
+    },
+    {
+      "width": 390,
+      "id": "tor-09",
+      "actions": 6
+    },
+    {
+      "width": 390,
+      "id": "twist-02",
+      "actions": 2
+    },
+    {
+      "width": 390,
+      "id": "twist-09",
+      "actions": 3
+    },
+    {
+      "width": 390,
+      "id": "bottle-06",
+      "actions": 9
+    },
+    {
+      "width": 390,
+      "id": "bottle-11",
+      "actions": 9
+    },
+    {
+      "width": 390,
+      "id": "stitch-09",
+      "actions": 5
+    },
+    {
+      "width": 390,
+      "id": "exam-05",
+      "actions": 2
+    }
+  ],
+  "accessibility": [
+    {
+      "width": 1440,
+      "height": 900,
+      "home": {
+        "passed": 15,
+        "violations": []
+      },
+      "game": {
+        "passed": 19,
+        "violations": []
+      },
+      "rapidWrapsCommittedWithoutQueue": 4,
+      "consoleErrors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "home": {
+        "passed": 15,
+        "violations": []
+      },
+      "game": {
+        "passed": 19,
+        "violations": []
+      },
+      "rapidWrapsCommittedWithoutQueue": 4,
+      "consoleErrors": []
+    }
+  ],
+  "performance": [
+    {
+      "id": "cyl-10",
+      "width": 390,
+      "rate": 4,
+      "frames": 236,
+      "medianMs": 16.7,
+      "p95Ms": 33.5
+    },
+    {
+      "id": "bottle-07",
+      "width": 390,
+      "rate": 1,
+      "frames": 250,
+      "medianMs": 16.7,
+      "p95Ms": 16.8
+    },
+    {
+      "id": "bottle-07",
+      "width": 390,
+      "rate": 4,
+      "frames": 183,
+      "medianMs": 16.7,
+      "p95Ms": 34.8
+    },
+    {
+      "id": "twist-09",
+      "width": 390,
+      "rate": 1,
+      "frames": 239,
+      "medianMs": 16.7,
+      "p95Ms": 17
+    },
+    {
+      "id": "twist-09",
+      "width": 390,
+      "rate": 4,
+      "frames": 237,
+      "medianMs": 16.7,
+      "p95Ms": 18.5
+    }
+  ],
+  "offline": {
+    "status": 200,
+    "fromServiceWorker": true,
+    "completedDaily": true
+  }
+}

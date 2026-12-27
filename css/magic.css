@@ -1,4 +1,4 @@
-.magic-lane { position: relative; min-height: 64px; overflow: hidden; }
+.magic-lane { position: relative; min-height: 64px; overflow: visible; }
 #homeMagic { grid-column: 1 / -1; align-self: start; margin-top: -2rem; }
 #gameMagic { min-height: 55px; margin-top: -.5rem; }
 #victoryMagic { width: 124px; margin-inline: auto; }
@@ -43,9 +43,9 @@
   position: absolute;
   width: 91%;
   left: 9%;
-  bottom: -10%;
-  aspect-ratio: 1;
-  background: url("art/mochi-poses.png") no-repeat 0 0 / 300% 300%;
+  bottom: 9%;
+  aspect-ratio: 3 / 2;
+  background: no-repeat 0 0 / 300% 300%;
   transform-origin: 55% 84%;
   rotate: var(--lean, 0deg);
 }
@@ -61,7 +61,7 @@ body:not([data-cursor-effects="true"]) :is(.stage-cursor,.cursor-trail),
 body.predicting :is(.stage-cursor,.cursor-trail) { display: none; }
 @keyframes coat-breath { 50% { scale: 1.012 1.025; } }
 @keyframes grooming-rock { to { rotate: -3deg; translate: 0 1px; } }
-@keyframes companion-hop { 38% { translate: 0 -12%; rotate: -5deg; } 77% { scale: 1.035 .95; } }
+@keyframes companion-hop { 38% { translate: 0 -6%; rotate: -3deg; } 77% { scale: 1.02 .98; } }
 .mochi[data-pose="BLINK"] .mochi-sprite::after {
   content: "";
   position: absolute;

@@ -1,25 +1,35 @@
 const scope = self.registration.scope;
 const prefix = `wrapworld:${scope}:`;
-const version = `${prefix}34`;
+const version = `${prefix}84`;
 const files = [
-  "index.html", "manifest.webmanifest", "icons/icon.svg",
-  "css/art/mochi-poses.png",
+  "index.html", "legacy.html", "manifest.webmanifest", "icons/icon.svg", "icons/app-192.png", "icons/app-512.png",
+  "docs/fold-atlas-icons.svg", "docs/fold-atlas-tokens.css", "src/ui/atlas.css",
+  "css/art/mochi-poses-v2.png",
+  "css/art/mochi-poses-v3.webp",
+  "src/vendor/three-r180/three.module.min.js", "src/vendor/three-r180/three.core.min.js", "src/vendor/three-r180/LICENSE",
   ...["style", "adventure", "magic", "polish", "identity", "cinematic", "advanced", "topology",
-    "creator", "observatory", "challenges", "release", "atelier"].map(name => `css/${name}.css`),
-  ...["inter", "jetbrains-mono", "space-grotesk"].map(name => `css/fonts/${name}.woff2`),
-  ...["main", "dialogs", "engine", "levels", "expansion", "campaign", "save", "simulation", "advanced", "advanced-ui",
-    "render", "audio", "labs", "magic", "mochi", "companion", "sky", "challenges", "challenge-catalog", "challenge-records",
+    "creator", "observatory", "challenges", "release", "atelier", "atlas-tokens", "diorama-tokens", "diorama"].map(name => `css/${name}.css`),
+  ...["inter", "jetbrains-mono", "space-grotesk", "atkinson", "fraunces"].map(name => `css/fonts/${name}.woff2`),
+  ...["browser-entry", "main", "dialogs", "engine", "levels", "expansion", "campaign", "save", "simulation", "field-studies", "advanced", "advanced-ui",
+    "render", "physical-world", "diorama-biomes", "diorama-motion", "spatial-scenes", "vfx", "audio", "audio-session", "audio-preferences", "labs", "magic", "mochi", "mochi-3d", "companion", "sky", "chapter-art", "chapter-world", "challenges", "challenge-catalog", "challenge-records",
     "surfaces", "topology-state", "topology-draw", "topology-viewer", "creator-model", "creator-schema", "creator-ui",
     "creator-validation", "creator-worker", "creator-store", "creator-share", "observatory", "observatory-state",
-    "observatory-art"].map(name => `src/${name}.js`)
+    "observatory-art", "engine/gluing", "engine/index", "engine/solver", "levels/index", "levels/schema",
+    "levels/validate", "save/fold-atlas", "save/atlas-progress", "render2d/board", "ui/session", "ui/atlas",
+    "render3d/surface", "render3d/paper", "render3d/scene", "render3d/home-torus", "ui/surface-view",
+    "engine/deduction", "levels/daily", "levels/late-campaign"].map(name => `src/${name}.js`)
 ];
 const assets = new Set(files.map(path => new URL(path, scope).href));
+const onDemand = new Set([
+  "src/audio.js", "src/physical-world.js"
+].map(path => new URL(path, scope).href));
 const entry = new URL("index.html", scope).href;
+const legacy = new URL("legacy.html", scope).href;
 
 self.addEventListener("install", event => {
   // Stage a complete release before activation. Existing tabs keep their previous modules.
   event.waitUntil(caches.open(version).then(cache => cache.addAll(
-    [...assets].map(url => new Request(url, { cache: "reload" }))
+    [...assets].filter(url => !onDemand.has(url)).map(url => new Request(url, { cache: "reload" }))
   )));
 });
 self.addEventListener("activate", event => {
@@ -30,8 +40,16 @@ self.addEventListener("fetch", event => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
+  url.hash = "";
   const entryRequest = request.mode === "navigate" && (url.pathname === new URL(scope).pathname || url.pathname === new URL(entry).pathname);
-  const target = entryRequest ? entry : request.url;
+  const legacyRequest = request.mode === "navigate" && url.pathname === new URL(legacy).pathname;
+  const target = entryRequest ? entry : legacyRequest ? legacy : url.href;
   if (!assets.has(target) || url.origin !== self.location.origin) return;
-  event.respondWith(caches.open(version).then(async cache => (await cache.match(target)) || fetch(request)));
+  event.respondWith(caches.open(version).then(async cache => {
+    const cached = await cache.match(target);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok && onDemand.has(target)) await cache.put(target, response.clone()).catch(() => {});
+    return response;
+  }));
 });

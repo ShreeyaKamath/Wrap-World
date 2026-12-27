@@ -1,0 +1,29 @@
+[
+  {
+    "screen": "home",
+    "device": "desktop",
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100
+    }
+  },
+  {
+    "screen": "board",
+    "device": "desktop",
+    "scores": {
+      "performance": 53,
+      "accessibility": 100,
+      "best-practices": 100
+    }
+  },
+  {
+    "screen": "home",
+    "device": "mobile",
+    "scores": {
+      "performance": 56,
+      "accessibility": 100,
+      "best-practices": 100
+    }
+  }
+]

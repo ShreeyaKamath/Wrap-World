@@ -2,7 +2,7 @@ import { installMochiArt, mascot, perchPoint } from "./mochi.js";
 import { companionSettings, companionTiming, createCompanion } from "./companion.js";
 
 const states = {
-  IDLE: [0, 0], WALK: [0, 0], RUN: [0, 0], CLIMB: [0, 0], TURN: [1, 260],
+  IDLE: [0, 0], WALK: [0, 0], TROT: [0, 0], RUN: [0, 0], CLIMB: [0, 0], TURN: [1, 260],
   SNIFF: [1, 850], BLINK: [1, 420], SIT: [1, 1400], SLEEP: [0, 0],
   GROOM: [1, 1700], RETURN_HOME: [0, 0],
   WAKE: [2, 540], CURIOUS: [2, 900], SURPRISED: [3, 600],
@@ -185,6 +185,15 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
       const bounds = lane.getBoundingClientRect();
       const localX = event.clientX - bounds.left;
       if (lane === gameLane) {
+        if (event.target.closest?.(".stage")) {
+          target = x;
+          facing = localX < geometry.petWidth / 2 ? -1 : 1;
+          if (state === "IDLE" && lastActivity - followedAt > 2000) {
+            followedAt = lastActivity;
+            react("CURIOUS");
+          }
+          return;
+        }
         if (lastActivity > chaseUntil && event.clientY >= bounds.top && event.clientY <= bounds.bottom) {
           const height = Math.max(0, Math.min(vertical, event.clientY - bounds.top));
           const { rim, width: laneWidth, petWidth } = geometry;
@@ -389,6 +398,10 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
   }
   return {
     mount, frame, react, discover, calm,
+    companionVisual: () => options,
+    companionAction(tail = false) {
+      if (options.mode !== "hidden") (tail ? tailButton : petButton).click();
+    },
     roomAction(fraction, next, accessory) {
       if (screen !== "observatory") return;
       if (Number.isFinite(fraction)) target = Math.max(0, Math.min(width, width * fraction));
@@ -415,6 +428,12 @@ export function createMagic({ save, persist, renderer, systemMotion, finePointer
         if (event === "goal") react("HAPPY", undefined, true);
         else if (time >= expires) react("CURIOUS");
       }
+    },
+    previewPoses: Object.keys(states),
+    previewPose(next) {
+      if (!Object.hasOwn(states, next)) return;
+      react(next, undefined, true);
+      expires = time + Math.max(2500, states[next][1]);
     },
     portalSurprise(eligible) {
       if (!eligible || !preferences.ambient || preferences.intensity === "off" || calm() || time < portalCooldown || Math.random() > .045) return false;

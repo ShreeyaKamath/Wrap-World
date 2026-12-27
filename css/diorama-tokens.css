@@ -1,0 +1,37 @@
+@font-face {
+  font-family: Fraunces;
+  src: url("fonts/fraunces.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Atkinson;
+  src: url("fonts/atkinson.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --d-ink: #192721;
+  --d-text: #fbffef;
+  --d-muted: #d6e3d5;
+  --d-surface: #20382f;
+  --d-sky: #263f37;
+  --d-horizon: #507662;
+  --d-clay: #8ac397;
+  --d-sun: #ffd486;
+  --d-line: #91ad9c;
+  --d-unit: 8px;
+  --d-round: 18px;
+  --d-depth: 0 3px 0 #101d1a, 0 9px 25px #101d1a42;
+  --d-display: Fraunces, Georgia, serif;
+  --d-body: Atkinson, sans-serif;
+  --d-title: clamp(3.2rem, 9vw, 9rem);
+  --d-quick: 120ms;
+  --d-fold: 340ms;
+  --d-award: 520ms;
+  --d-atlas-flight: 560ms;
+  --d-drift: 24s;
+  --d-ease: cubic-bezier(.2,.75,.23,1);
+  --d-hud: 5;
+}

@@ -3,7 +3,7 @@ import { SURFACE_INFO } from "./surfaces.js";
 import { connectionId, viewBoard } from "./topology-state.js";
 import { applyMove } from "./simulation.js";
 import { DIRS, initialState, parse } from "./engine.js";
-import { sfx } from "./audio.js";
+import { sfx } from "./audio-session.js";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const defaults = () => ({ yaw: .68, pitch: -.57, zoom: .98 });
@@ -20,6 +20,7 @@ export function mountTopology(host, snapshot, { onClose, onFold } = {}) {
     <div class="surface-toolbar">
       <div class="topology-tools" role="group" aria-label="Surface">
         <button data-act="fold" title="Show the geometric fold or unfold">Fold world</button><button data-act="skip" hidden>Finish fold</button>
+        <label class="diorama-fold-slider">Flat <input type="range" min="0" max="100" value="100" aria-label="Surface fold" data-fold-slider> Folded</label>
         <label><input type="checkbox" data-check="compare"> Compare 2D / 3D</label>
       </div>
       <details><summary>Camera</summary><div class="topology-tools">
@@ -41,6 +42,7 @@ export function mountTopology(host, snapshot, { onClose, onFold } = {}) {
   const query = selector => host.querySelector(selector);
   const gridHost = query(".topology-canvases"), act = name => query(`[data-act="${name}"]`);
   const inspection = query(".topology-seam-note"), canvases = [];
+  const foldSlider = query("[data-fold-slider]");
   let boardList = [], camera = defaults(), fold = 1, folding, selected = "", selectedLink, raf = 0;
   let identity, showGrid = true, showSeams = true, showOrientation = true;
   const listen = (target, name, handler, options = {}) => target.addEventListener(name, handler, { ...options, signal });
@@ -55,6 +57,7 @@ export function mountTopology(host, snapshot, { onClose, onFold } = {}) {
       fold = folding.from + (folding.to - folding.from) * (t * t * t * (t * (t * 6 - 15) + 10));
       if (t === 1) { folding = null; act("skip").hidden = true; }
     }
+    foldSlider.value = String(Math.round(fold * 100));
     boardList.forEach((board, i) => {
       const { canvas, context } = canvases[i], width = canvas.clientWidth, height = canvas.clientHeight;
       if (!context || !width || !height) return;
@@ -190,6 +193,7 @@ export function mountTopology(host, snapshot, { onClose, onFold } = {}) {
     if (query(".topology-state").textContent !== stateText) query(".topology-state").textContent = stateText;
     const canFold = boardList.some(board => ["cylinder", "torus", "mobius"].includes(board.spec.kind));
     act("fold").hidden = !canFold;
+    foldSlider.parentElement.hidden = !canFold;
     act("fold").textContent = (folding?.to ?? fold) >= .5 ? "Unfold world" : "Fold world";
     for (const axis of ["x", "y"]) act(axis).hidden = restricted || !boardList.some(board => board.topology[axis]);
     query('[data-check="seams"]').disabled = restricted;
@@ -221,6 +225,13 @@ export function mountTopology(host, snapshot, { onClose, onFold } = {}) {
     skip: () => { if (folding) fold = folding.to; folding = null; act("skip").hidden = true; }
   };
   for (const [name, action] of Object.entries(controls)) listen(act(name), "click", () => { action(); invalidate(); });
+  listen(foldSlider, "input", () => {
+    folding = null;
+    fold = Number(foldSlider.value) / 100;
+    act("skip").hidden = true;
+    act("fold").textContent = fold >= .5 ? "Unfold world" : "Fold world";
+    invalidate();
+  });
   listen(query('[data-check="grid"]'), "change", event => { showGrid = event.target.checked; invalidate(); });
   listen(query('[data-check="seams"]'), "change", event => { showSeams = event.target.checked; invalidate(); });
   listen(query('[data-check="orientation"]'), "change", event => { showOrientation = event.target.checked; invalidate(); });
@@ -252,14 +263,16 @@ export function mountTopology(host, snapshot, { onClose, onFold } = {}) {
 }
 
 const examples = {
-  plane: { x: 0, y: 0 }, cylinder: { x: 1, y: 0 }, torus: { x: 1, y: 1 }, mobius: { x: 2, y: 0 }, klein: { x: 1, y: 2 }
+  plane: { x: 0, y: 0 }, cylinder: { x: 1, y: 0 }, torus: { x: 1, y: 1 }, mobius: { x: 2, y: 0 },
+  klein: { x: 1, y: 2 }, projective: { x: 2, y: 2 }
 };
 export function mountExplorer(host, onClose) {
   const buttons = document.createElement("div"), view = document.createElement("section");
   buttons.className = "topology-tools";
   buttons.innerHTML = `<label>Surface <select data-explore>
-    <option value="plane">Plane</option><option value="cylinder">Cylinder</option><option value="torus">Torus</option>
-    <option value="mobius">Möbius strip</option><option value="klein">Klein bottle connections</option></select></label>
+    <option value="plane">Plane</option><option value="cylinder">Cylinder</option><option value="torus" selected>Torus</option>
+    <option value="mobius">Möbius strip</option><option value="klein">Klein bottle connections</option>
+    <option value="projective">Projective plane connections</option></select></label>
     <details class="explorer-controls"><summary>Marker controls and exercises</summary><div>
     <button data-move="left">Step left</button><button data-move="right">Step right</button>
     <button data-move="up">Step up</button><button data-move="down">Step down</button>
@@ -274,12 +287,15 @@ export function mountExplorer(host, onClose) {
   function reset() {
     world = parse({ map: [".....", "S...G", ".....", "....."], t: examples[choice.value] });
     player = initialState(world); motion = null; trail = []; crossed = false;
-    const note = choice.value === "klein" ? "A Klein bottle cannot be embedded in ordinary 3D without self-intersection. This is its connection diagram." : "Try moving left from the starting tile.";
+    const note = {
+      klein: "A Klein bottle cannot be embedded in ordinary 3D without self-intersection. This is its connection diagram.",
+      projective: "Both pairs of opposite edges match in reverse. Cross either seam to flip the marker's frame."
+    }[choice.value] || "Try moving left from the starting tile.";
     message.textContent = note;
   }
   reset();
   const viewer = mountTopology(view, () => ({
-    id: choice.value, title: choice.value === "klein" ? "Klein bottle connections" : SURFACE_INFO[choice.value][0],
+    id: choice.value, title: choice.selectedOptions[0].textContent,
     boards: [{ ...viewBoard(world, player, { motion }), trail: buttons.querySelector("[data-trace]").checked ? trail : [] }]
   }), { onClose });
   choice.onchange = () => {

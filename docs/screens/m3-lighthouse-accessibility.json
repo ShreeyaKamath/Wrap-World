@@ -1,0 +1,30 @@
+[
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "home",
+    "accessibility": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "game",
+    "accessibility": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "home",
+    "accessibility": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "game",
+    "accessibility": 100,
+    "failedAudits": []
+  }
+]

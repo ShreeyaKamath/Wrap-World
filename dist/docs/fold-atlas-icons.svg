@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 224" role="img" aria-labelledby="title">
+  <title id="title">Fold Atlas icon sketches on vellum</title>
+  <defs fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <symbol id="beacon" viewBox="0 0 24 24"><path d="M12 1c0 7 4 11 11 11-7 0-11 4-11 11 0-7-4-11-11-11C8 12 12 8 12 1Z"/></symbol>
+    <symbol id="replay" viewBox="0 0 24 24"><path d="M6 8a7 7 0 1 1-1 8m1-13v5h5"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="m8 5-5 5 5 5m-5-5h11a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+  </defs>
+  <rect width="576" height="224" fill="#f8ebcf"/>
+  <g fill="#18232a" font-family="Georgia, serif" font-size="18">
+    <text x="24" y="32">Fold Atlas · icon studies</text>
+  </g>
+  <g fill="none" stroke="#18232a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path transform="translate(48 55)" d="M3 8h18m-16 3 3-3-3-3m14 10H1m16-3-3 3 3 3" stroke="#266457"/>
+    <path transform="translate(192 55)" d="M2 5c8 0 12 14 20 14M2 19c8 0 12-14 20-14m-7 2 5 5" stroke="#943e56"/>
+    <path transform="translate(336 55)" d="M3 12h5m8 0h5M3 7v10m18-10v10"/>
+    <path transform="translate(480 55)" d="M5 12V8a1.5 1.5 0 0 1 3 0v3-7a1.5 1.5 0 0 1 3 0v6-7a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8l2-2a1.5 1.5 0 0 1 2 2l-3 5v2H8v-2Z"/>
+    <path transform="translate(48 137)" d="M2 20 21 3m-9 5 4 4m-9 1 4 4m8-15 3 3"/>
+    <path transform="translate(192 137)" d="M4 20v-8a8 8 0 0 1 16 0v8l-4-3-4 3-4-3Zm5-8h.01m6 0h.01"/>
+    <use href="#replay" x="336" y="137" width="24" height="24"/>
+    <use href="#beacon" x="480" y="137" width="24" height="24"/>
+  </g>
+  <g fill="#18232a" font-family="sans-serif" font-size="12" text-anchor="middle">
+    <text x="60" y="104">Joined seam</text><text x="204" y="104">Twist</text>
+    <text x="348" y="104">Open edge</text><text x="492" y="104">Handedness</text>
+    <text x="60" y="186">Re-stitch</text><text x="204" y="186">Echo</text>
+    <text x="348" y="186">Replay crossing</text><text x="492" y="186">Beacon</text>
+  </g>
+</svg>

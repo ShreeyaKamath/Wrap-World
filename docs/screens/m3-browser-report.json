@@ -1,0 +1,134 @@
+{
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900,
+      "firstWrapMs": 695.4000000059605,
+      "interactions": {
+        "bufferedFinishMs": 850.9000000059605
+      },
+      "home": {
+        "passedRules": 15,
+        "needsReview": [],
+        "violations": []
+      },
+      "game": {
+        "passedRules": 19,
+        "needsReview": [],
+        "violations": []
+      },
+      "targets": [
+        [
+          48,
+          48
+        ],
+        [
+          48,
+          48
+        ],
+        [
+          48,
+          48
+        ],
+        [
+          48,
+          48
+        ]
+      ],
+      "overflows": {
+        "horizontal": 0,
+        "vertical": 0
+      },
+      "consoleErrors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "firstWrapMs": 425.40000000596046,
+      "interactions": {
+        "tapPreviewAndCommit": true,
+        "swipeWithReducedMotion": true,
+        "leftHandedLayout": true
+      },
+      "home": {
+        "passedRules": 16,
+        "needsReview": [],
+        "violations": []
+      },
+      "game": {
+        "passedRules": 20,
+        "needsReview": [],
+        "violations": []
+      },
+      "targets": [
+        [
+          48,
+          48
+        ],
+        [
+          48,
+          48
+        ],
+        [
+          48,
+          48
+        ],
+        [
+          48,
+          48
+        ]
+      ],
+      "overflows": {
+        "horizontal": 0,
+        "vertical": 0
+      },
+      "consoleErrors": []
+    }
+  ],
+  "campaign": {
+    "solved": 18,
+    "consoleErrors": []
+  },
+  "offline": {
+    "status": 200,
+    "fromServiceWorker": true,
+    "playable": true,
+    "consoleErrors": []
+  },
+  "legacy": {
+    "reachedBoard": true,
+    "consoleErrors": []
+  },
+  "contrast": [
+    {
+      "foreground": "vellum",
+      "background": "ink",
+      "ratio": 13.54
+    },
+    {
+      "foreground": "ink-muted",
+      "background": "vellum",
+      "ratio": 7.44
+    },
+    {
+      "foreground": "thread-saffron",
+      "background": "ink",
+      "ratio": 8.81
+    },
+    {
+      "foreground": "thread-verdigris",
+      "background": "vellum",
+      "ratio": 5.84
+    },
+    {
+      "foreground": "thread-blue",
+      "background": "vellum",
+      "ratio": 7
+    },
+    {
+      "foreground": "thread-rose",
+      "background": "vellum",
+      "ratio": 5.77
+    }
+  ]
+}

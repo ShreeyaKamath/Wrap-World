@@ -1,6 +1,6 @@
 import { roomArt } from "./observatory-art.js";
 import { accessoriesFor, discoverSecret, openObservatory, progressFor, roomChoices, roomSequence, SECRETS, selectCosmetic } from "./observatory-state.js";
-import { sfx } from "./audio.js";
+import { sfx } from "./audio-session.js";
 import { achievements, medalName, openChallenges } from "./challenge-records.js";
 
 const svgNS = "http://www.w3.org/2000/svg";
@@ -52,7 +52,7 @@ function constellation(chapter) {
   return image;
 }
 
-export function initObservatory(root, { save, home, roomAction, setRoomAudio, calm }) {
+export function initObservatory(root, { save, home, roomAction, setRoomAudio, calm, toggleSpatial, zoomSpatial }) {
   const storage = openObservatory(() => localStorage);
   root.innerHTML = `<div class="obs-heading"><div><h1 tabindex="-1">Mochi’s Observatory</h1><p data-obs-progress></p></div><button data-room="home">Return home</button></div>
     <div class="obs-layout"><div class="obs-room-wrap"><div class="obs-room">${roomArt}
@@ -65,6 +65,13 @@ export function initObservatory(root, { save, home, roomAction, setRoomAudio, ca
     </nav><div class="obs-panel" aria-live="polite"></div></aside></div>`;
   const $ = selector => root.querySelector(selector);
   const room = $(".obs-room"), panel = $(".obs-panel");
+  const spatialToggle = node("button", "3D room");
+  const spatialZoom = node("button", "Room zoom");
+  spatialToggle.hidden = spatialZoom.hidden = true;
+  spatialToggle.type = spatialZoom.type = "button";
+  spatialToggle.onclick = toggleSpatial;
+  spatialZoom.onclick = zoomSpatial;
+  $(".obs-room-controls").append(spatialToggle, spatialZoom);
   const progressText = $("[data-obs-progress]"), activity = $("[data-obs-action]");
   let progress = progressFor(save), challenge, view = "welcome", scopeIndex = 0, visited = 0;
   let loop, active = false, drawNext = roomSequence(), lastMeteor = -Infinity, glint = false, dragX;
@@ -357,6 +364,15 @@ export function initObservatory(root, { save, home, roomAction, setRoomAudio, ca
   panel.addEventListener("pointercancel", () => { dragX = undefined; });
   document.addEventListener("visibilitychange", () => { if (active) schedule(11000); });
   return {
+    spatialHost: room,
+    setSpatial(enabled, available) {
+      spatialToggle.hidden = !available;
+      spatialZoom.hidden = !enabled;
+      spatialToggle.setAttribute("aria-pressed", String(enabled));
+      room.toggleAttribute("data-space-view", enabled);
+    },
+    activateSpatial: action => handle(action),
+    spatialState: () => ({ options: state(), accessory: wear(), restored: progress.restored }),
     enter() {
       active = true; progress = progressFor(save);
       challenge = openChallenges(() => localStorage).data;

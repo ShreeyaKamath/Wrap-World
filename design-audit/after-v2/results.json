@@ -1,0 +1,574 @@
+[
+  {
+    "screen": "home",
+    "width": 1366,
+    "height": 768,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "map",
+    "width": 1366,
+    "height": 768,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "board",
+    "width": 1366,
+    "height": 768,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": false,
+    "shortButtons": []
+  },
+  {
+    "screen": "torus",
+    "width": 1366,
+    "height": 768,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "projective",
+    "width": 1366,
+    "height": 768,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "observatory",
+    "width": 1366,
+    "height": 768,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "creator",
+    "width": 1366,
+    "height": 768,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "home",
+    "width": 1280,
+    "height": 720,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "map",
+    "width": 1280,
+    "height": 720,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "board",
+    "width": 1280,
+    "height": 720,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": false,
+    "shortButtons": []
+  },
+  {
+    "screen": "torus",
+    "width": 1280,
+    "height": 720,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "projective",
+    "width": 1280,
+    "height": 720,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "observatory",
+    "width": 1280,
+    "height": 720,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "creator",
+    "width": 1280,
+    "height": 720,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "home",
+    "width": 1024,
+    "height": 600,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "map",
+    "width": 1024,
+    "height": 600,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "board",
+    "width": 1024,
+    "height": 600,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": false,
+    "shortButtons": []
+  },
+  {
+    "screen": "torus",
+    "width": 1024,
+    "height": 600,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "projective",
+    "width": 1024,
+    "height": 600,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "observatory",
+    "width": 1024,
+    "height": 600,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "creator",
+    "width": 1024,
+    "height": 600,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "home",
+    "width": 768,
+    "height": 1024,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "map",
+    "width": 768,
+    "height": 1024,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "board",
+    "width": 768,
+    "height": 1024,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": false,
+    "shortButtons": []
+  },
+  {
+    "screen": "torus",
+    "width": 768,
+    "height": 1024,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "projective",
+    "width": 768,
+    "height": 1024,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "observatory",
+    "width": 768,
+    "height": 1024,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "creator",
+    "width": 768,
+    "height": 1024,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "home",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "map",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "board",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": false,
+    "shortButtons": []
+  },
+  {
+    "screen": "torus",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "projective",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": -15,
+    "homePlayVisible": true,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "observatory",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "creator",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": -15,
+    "homePlayVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": []
+  },
+  {
+    "screen": "home",
+    "width": 1440,
+    "height": 900,
+    "horizontalOverflow": -15,
+    "documentHeight": 900,
+    "homePlayVisible": true,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  },
+  {
+    "screen": "map",
+    "width": 1440,
+    "height": 900,
+    "horizontalOverflow": -15,
+    "documentHeight": 900,
+    "homePlayVisible": null,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": [],
+    "chapterInks": [
+      "#315b79",
+      "#814148",
+      "#5c4381",
+      "#6d512d",
+      "#326853",
+      "#813f2f",
+      "#285969",
+      "#4d612e",
+      "#6d425f",
+      "#34467f"
+    ]
+  },
+  {
+    "screen": "map-locked",
+    "width": 1440,
+    "height": 900,
+    "horizontalOverflow": -15,
+    "documentHeight": 900,
+    "homePlayVisible": null,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  },
+  {
+    "screen": "board",
+    "width": 1440,
+    "height": 900,
+    "horizontalOverflow": -15,
+    "documentHeight": 900,
+    "homePlayVisible": null,
+    "boardActionsVisible": true,
+    "boardHudOverlap": false,
+    "shortButtons": [],
+    "axe": [],
+    "keyboardMoves": "1",
+    "physicalCanvas": true,
+    "idle": {
+      "fps": 14.118809784335179,
+      "p95Ms": 133.29999999999927
+    },
+    "wrap": {
+      "fps": 14.54598349030873,
+      "p95Ms": 166.79999999999927
+    },
+    "reducedMotion": {
+      "preference": true,
+      "screenAnimation": "none",
+      "guideAnimation": "none"
+    },
+    "audio": {
+      "engineLoadedBeforeOptIn": false,
+      "savedMutedAfterOptIn": false,
+      "onboardingSeen": true
+    }
+  },
+  {
+    "screen": "torus",
+    "width": 1440,
+    "height": 900,
+    "horizontalOverflow": -15,
+    "documentHeight": 900,
+    "homePlayVisible": true,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  },
+  {
+    "screen": "projective",
+    "width": 1440,
+    "height": 900,
+    "horizontalOverflow": -15,
+    "documentHeight": 900,
+    "homePlayVisible": true,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  },
+  {
+    "screen": "observatory",
+    "width": 1440,
+    "height": 900,
+    "horizontalOverflow": -15,
+    "documentHeight": 904,
+    "homePlayVisible": null,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  },
+  {
+    "screen": "creator",
+    "width": 1440,
+    "height": 900,
+    "horizontalOverflow": -15,
+    "documentHeight": 1559,
+    "homePlayVisible": null,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  },
+  {
+    "screen": "home",
+    "width": 360,
+    "height": 640,
+    "horizontalOverflow": -15,
+    "documentHeight": 658,
+    "homePlayVisible": true,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  },
+  {
+    "screen": "map",
+    "width": 360,
+    "height": 640,
+    "horizontalOverflow": -15,
+    "documentHeight": 760,
+    "homePlayVisible": null,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": [],
+    "chapterInks": [
+      "#315b79",
+      "#814148",
+      "#5c4381",
+      "#6d512d",
+      "#326853",
+      "#813f2f",
+      "#285969",
+      "#4d612e",
+      "#6d425f",
+      "#34467f"
+    ]
+  },
+  {
+    "screen": "map-locked",
+    "width": 360,
+    "height": 640,
+    "horizontalOverflow": -15,
+    "documentHeight": 854,
+    "homePlayVisible": null,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  },
+  {
+    "screen": "board",
+    "width": 360,
+    "height": 640,
+    "horizontalOverflow": -15,
+    "documentHeight": 747,
+    "homePlayVisible": null,
+    "boardActionsVisible": true,
+    "boardHudOverlap": false,
+    "shortButtons": [],
+    "axe": [],
+    "keyboardMoves": "1",
+    "physicalCanvas": true,
+    "idle": {
+      "fps": 60.00600060005997,
+      "p95Ms": 16.700000000000728
+    },
+    "wrap": {
+      "fps": 40.00400040004002,
+      "p95Ms": 50
+    },
+    "reducedMotion": {
+      "preference": true,
+      "screenAnimation": "none",
+      "guideAnimation": "none"
+    },
+    "audio": {
+      "engineLoadedBeforeOptIn": false,
+      "savedMutedAfterOptIn": false,
+      "onboardingSeen": true
+    },
+    "touchMoves": "1"
+  },
+  {
+    "screen": "torus",
+    "width": 360,
+    "height": 640,
+    "horizontalOverflow": -15,
+    "documentHeight": 658,
+    "homePlayVisible": true,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  },
+  {
+    "screen": "projective",
+    "width": 360,
+    "height": 640,
+    "horizontalOverflow": -15,
+    "documentHeight": 658,
+    "homePlayVisible": true,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  },
+  {
+    "screen": "observatory",
+    "width": 360,
+    "height": 640,
+    "horizontalOverflow": -15,
+    "documentHeight": 917,
+    "homePlayVisible": null,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  },
+  {
+    "screen": "creator",
+    "width": 360,
+    "height": 640,
+    "horizontalOverflow": -15,
+    "documentHeight": 2379,
+    "homePlayVisible": null,
+    "boardActionsVisible": null,
+    "boardHudOverlap": null,
+    "shortButtons": [],
+    "axe": []
+  }
+]

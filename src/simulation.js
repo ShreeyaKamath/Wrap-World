@@ -10,6 +10,9 @@ export function applyMove(world, state, direction, prediction) {
       !Object.values(DIRS).some(([x, y]) => direction[0] === x && direction[1] === y)) {
     return { status: "invalid-action" };
   }
+  if (world.probeLimit && !state.detectiveSolved && state.fold?.probes >= world.probeLimit) {
+    return { status: "probes-exhausted" };
+  }
   const transition = step(world, state.pos.x, state.pos.y, ...direction, state);
   if (!transition) return { status: "blocked" };
   if (transition.wrapped && world.predictionRequired && !prediction) return { status: "prediction-required" };
@@ -58,6 +61,7 @@ export function serializeState(state) {
   return JSON.stringify({
     pos: [state.pos.x, state.pos.y], orientation: state.orientation, crystal: state.hasCrystal,
     keys: state.keys, collected: [...state.collected].sort(), wind: [state.wind.x, state.wind.y],
-    word: state.word, insight: state.insight, detectiveSolved: state.detectiveSolved, phase: state.phase
+    word: state.word, insight: state.insight, detectiveSolved: state.detectiveSolved, phase: state.phase,
+    ...(state.fold ? { fold: state.fold } : {})
   });
 }

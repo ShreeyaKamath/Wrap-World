@@ -1,6 +1,6 @@
 import { DIRS, topologyFor } from "./engine.js";
 import { initialDemo, playDemo } from "./advanced.js";
-import { sfx } from "./audio.js";
+import { sfx } from "./audio-session.js";
 import { categories, CHALLENGE_VERSION, daily, mastery, meetsObjective, resolveTrial, speedTrials, weekly } from "./challenge-catalog.js";
 import { achievements, createClock, finishRun, frameAt, MAX_TRACE, medalName, openChallenges, readReplay, resultFor, weeklyUnlocked } from "./challenge-records.js";
 

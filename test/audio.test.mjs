@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { activateAudio, audioDefaults, normalizeAudio, pauseAudio, setAudioPreferences, setMuted, sfx } from "../src/audio.js";
+import { activateAudio, audioDefaults, normalizeAudio, pauseAudio, setAudioPreferences, setChapterAudio, setMuted, setSoundScene, sfx } from "../src/audio.js";
 
 class Parameter {
   setValueAtTime(value) { this.value = value; }
@@ -63,6 +63,7 @@ for (const [cue, argument] of [
   ["move"], ["bump"], ["wrap", { flipped: true, duration: .48 }], ["seam"], ["pulse"],
   ["predict"], ["missed"], ["goal"], ["win", "boss"], ["unlock"], ["constellation"],
   ["button"], ["tile"], ["menu", true], ["mochi", "HAPPY"], ["collect"], ["scan"], ["phase"], ["lose"], ["bossIntro"],
+  ["landing"], ["hint"], ["restart"], ["preview"], ["portal"], ["hover"],
   ["observatory", "telescope"], ["observatory", "star"], ["observatory", "steps"], ["observatory", "sleep"]
 ]) {
   const before = context.sources.length;
@@ -107,5 +108,19 @@ assert.equal(AudioContext.instances.length, 1);
 assert.equal(context.state, "running");
 sfx.goal();
 assert.ok(context.sources.length > paused);
+const beforeMusic = context.sources.length;
+setAudioPreferences({ ...audioDefaults, ambience: false, playMusic: true });
+assert.equal(context.sources.length - beforeMusic, 10, "music can start with ambience disabled");
+const firstPhrase = context.sources.slice(beforeMusic);
+setSoundScene("game");
+setChapterAudio(1);
+await Promise.resolve();
+assert.ok(firstPhrase.every(source => source.stopAt <= context.currentTime + .65), "previous score fades on scene change");
+const campaignPhrase = context.sources.length;
+setChapterAudio(2);
+await Promise.resolve();
+activateAudio();
+assert.equal(context.sources.length, campaignPhrase, "levels sharing a theme never restart it");
+setAudioPreferences(audioDefaults);
 pauseAudio();
 console.log("PASS audio cues, mix defaults, cleanup, polyphony, and gesture-gated resume");

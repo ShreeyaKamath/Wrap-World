@@ -43,6 +43,9 @@ rich.boards.push({ ...newPuzzle().boards[0], mirror: true, alternate: [2, 0], fa
 const richEncoded = shareCode(rich);
 assert.deepEqual(readShareCode(richEncoded), rich);
 assert.deepEqual(readShareCode(shareLink(richEncoded, "http://localhost:8080/")), rich);
+const pagesLink = shareLink(richEncoded, "https://shreeyakamath.github.io/Wrap-World/");
+assert.equal(new URL(pagesLink).pathname, "/Wrap-World/");
+assert.deepEqual(readShareCode(pagesLink), rich);
 const compiled = compilePuzzle(rich).demo.boards;
 assert.ok(compiled[0].portals["1,0"].flip);
 assert.equal(compiled[0].seamSwitches[0].target, 1);

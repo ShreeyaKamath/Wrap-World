@@ -1,6 +1,6 @@
 import { DIRS, topologyFor } from "./engine.js";
 import { DEMOS, demoSession, prepareDemo, solveDemo } from "./advanced.js";
-import { sfx } from "./audio.js";
+import { sfx } from "./audio-session.js";
 import { showGameDialog } from "./dialogs.js";
 
 const messages = {
@@ -20,13 +20,70 @@ export function initAdvancedLab(callbacks) {
   const intro = $("expeditionIntro"), resultPanel = $("expeditionResult"), hintPanel = $("expeditionHint");
   let topologyView, topologyMotion = [], topologyOpening = false;
   let custom, predictionAction, predictionMissing = [], predictions = [], playback, assistedReplay = false;
+  let physicalAvailable = false, physicalPreferred = true, sandboxPreferred = false, physicalActive = false;
+  const physicalStage = $("advancedPhysical"), physicalToggle = $("advancedPhysicalToggle");
+  const physicalStatus = $("advancedPhysicalStatus");
+  let activePredictionBoard = 0;
+  let physicalStates = [];
+  function updatePhysicalMode() {
+    physicalActive = physicalAvailable && (chapter ? physicalPreferred : sandboxPreferred);
+    physicalStage.hidden = physicalStatus.hidden = !physicalActive;
+    $("advancedBoards").hidden = physicalActive;
+    physicalToggle.hidden = !physicalAvailable;
+    physicalToggle.setAttribute("aria-pressed", String(physicalActive));
+    for (const id of ["advancedPhysicalRotate", "advancedPhysicalTop", "advancedPhysicalReset"]) $(id).hidden = !physicalActive;
+  }
+  physicalToggle.onclick = () => {
+    if (chapter) physicalPreferred = !physicalPreferred;
+    else sandboxPreferred = !sandboxPreferred;
+    updatePhysicalMode();
+    if (predictionMissing.length) (physicalActive ? physicalStage : $("advancedBoards").querySelector("button"))?.focus();
+  };
+  function pickPrediction(board, x, y) {
+    predictions[board] = { x, y };
+    physicalStates[board].predictionDraft = predictions[board];
+    activePredictionBoard = board;
+    physicalStatus.textContent = `World ${board + 1} · Selected column ${x + 1}, row ${y + 1}`;
+    $("customCommitPrediction").disabled = !predictionMissing.every(index => predictions[index]);
+  }
+  physicalStage.onclick = event => {
+    const picked = callbacks.pickPhysical?.(event.clientX, event.clientY);
+    if (!picked || !predictionMissing.includes(picked.board)) return;
+    const { x, y, board } = picked;
+    pickPrediction(board, x, y);
+  };
+  physicalStage.tabIndex = 0;
+  physicalStage.addEventListener("keydown", event => {
+    if (!predictionMissing.length) return;
+    const board = activePredictionBoard, world = demo.boards[board];
+    const dir = { ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowUp: [0,-1], ArrowDown: [0,1] }[event.key];
+    if (dir) {
+      event.preventDefault();
+      const { x, y } = predictions[board] ?? physicalStates[board].pos;
+      pickPrediction(board, Math.max(0, Math.min(world.W - 1, x + dir[0])), Math.max(0, Math.min(world.H - 1, y + dir[1])));
+    } else if (event.key === "PageDown" || event.key === "PageUp") {
+      event.preventDefault();
+      activePredictionBoard = predictionMissing[(predictionMissing.indexOf(board) + (event.key === "PageDown" ? 1 : predictionMissing.length - 1)) % predictionMissing.length];
+      physicalStatus.textContent = `Selecting in world ${activePredictionBoard + 1}`;
+    }
+  });
+  for (const [id, action] of [["advancedPhysicalRotate", "rotate"], ["advancedPhysicalTop", "top"], ["advancedPhysicalReset", "reset"]]) {
+    $(id).onclick = () => { if (!predictionMissing.length) callbacks.cameraPhysical?.(action); };
+  }
   const topologyButton = $("advancedViewTopology");
   const demos = DEMOS.map(prepareDemo);
   const option = item => Object.assign(document.createElement("option"), { value: item.id, textContent: item.name });
   picker.replaceChildren(...demos.map(option));
 
-  function render(highlights = []) {
+  function render(highlights = [], change) {
     const state = session.state;
+    physicalStates = state.players.map((player, i) => ({
+      ...player, blocks: state.boards[i].blocks, gravity: state.boards[i].gravity, motion: topologyMotion[i], won: state.won,
+      predictionDraft: predictions[i], predicting: predictionMissing.includes(i), predictionResult: change?.result.predictions?.[i],
+      revealed: !demo.boards[i].predictionRequired || state.won,
+    }));
+    physicalStatus.textContent = physicalStates.map((player, i) =>
+      `World ${i + 1} · ${player.orientation < 0 ? "Reversed" : "Original"} frame${player.gravity ? " · Gravity " + player.gravity : ""}${demo.boards[i].phases ? " · Seam phase " + (player.phase + 1) : ""}`).join(" | ");
     $("advancedBoards").replaceChildren(...demo.boards.map((world, i) => {
       const player = state.players[i], topology = topologyFor(world, player);
       const section = document.createElement("section");
@@ -67,6 +124,18 @@ export function initAdvancedLab(callbacks) {
           cell.classList.add("trace");
           cell.style.setProperty("--hop", hop);
         }
+        if (change) {
+          const { result, previous } = change;
+          const before = previous.boards[i], after = state.boards[i];
+          const destination = is(player.pos);
+          if (after.blocks.some(is) && !before.blocks.some(is)) cell.dataset.motion = "crate";
+          else if (hop >= 0) cell.dataset.motion = "portal";
+          else if (destination && result.predictions?.[i] === "missed") cell.dataset.motion = "missed";
+          else if (destination && (result.predictions?.[i] === "correct" || state.won)) cell.dataset.motion = "earned";
+          else if (destination && player.orientation !== previous.players[i].orientation) cell.dataset.motion = "mirror";
+          else if (destination && before.gravity !== after.gravity) cell.dataset.motion = "gravity";
+          else if (destination && (player.phase !== previous.players[i].phase || result.seamsChanged)) cell.dataset.motion = "switch";
+        }
         if (is(player.pos)) { cell.classList.add("traveller"); icon = glyph[player.facing]; label += ", traveller"; }
         cell.title = label;
         cell.textContent = icon;
@@ -75,9 +144,8 @@ export function initAdvancedLab(callbacks) {
           cell.setAttribute("aria-label", `World ${i + 1}, column ${x + 1}, row ${y + 1}: ${label}`);
           cell.setAttribute("aria-pressed", String(is(predictions[i])));
           cell.onclick = () => {
-            predictions[i] = { x, y };
+            pickPrediction(i, x, y);
             grid.querySelectorAll("[aria-pressed]").forEach(button => button.setAttribute("aria-pressed", String(button === cell)));
-            $("customCommitPrediction").disabled = !predictionMissing.every(board => predictions[board]);
           };
           cell.onkeydown = event => {
             if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
@@ -111,6 +179,7 @@ export function initAdvancedLab(callbacks) {
     clearTimeout(introTimer);
     intro.hidden = true;
     $("advancedBoards").inert = false;
+    physicalStage.inert = false;
     $("advancedControls").inert = false;
     if (focus && dialog.open) $("advancedClose").focus();
   }
@@ -125,6 +194,7 @@ export function initAdvancedLab(callbacks) {
     hintPanel.open = false;
     $("expeditionHintStatus").textContent = "";
     render();
+    updatePhysicalMode();
     status.textContent = chapter ? `Ready · Par ${demo.par}` : "Ready.";
   }
   function select() {
@@ -140,11 +210,12 @@ export function initAdvancedLab(callbacks) {
     const result = session.move(action, options ?? (custom ? { predictions } : undefined));
     if (result.status === "prediction-required" && custom && !replay) {
       predictionAction = action; predictionMissing = result.missing;
+      activePredictionBoard = predictionMissing[0];
       $("customPrediction").hidden = false;
-      $("customPredictionText").textContent = `Choose a landing tile in ${predictionMissing.map(i => `World ${i + 1}`).join(" and ")}, then confirm the crossing.`;
+      $("customPredictionText").textContent = `Choose a landing tile in ${predictionMissing.map(i => `World ${i + 1}`).join(" and ")}, then confirm. On the physical board, use arrows and Page Up or Page Down to switch worlds.`;
       $("customCommitPrediction").disabled = !predictionMissing.every(i => predictions[i]);
       render();
-      $("advancedBoards").querySelector(".advanced-grid button")?.focus();
+      (physicalActive ? physicalStage : $("advancedBoards").querySelector(".advanced-grid button"))?.focus();
       return;
     }
     if (result.status !== "moved") {
@@ -169,13 +240,19 @@ export function initAdvancedLab(callbacks) {
     if (!result.state.won && result.predictions?.includes("missed")) status.textContent = "Prediction missed. Watch the landing and try another crossing.";
     else if (!result.state.won && result.predictions?.includes("correct")) status.textContent = "Prediction correct.";
     const portalMove = hops || result.wrapped;
-    if (portalMove) sfx.wrap({ duration: .3, flipped: result.flipped });
+    if (hops) sfx.portal();
+    else if (result.wrapped) sfx.wrap({ duration: .3, flipped: result.flipped });
+    if (result.gravityChanged) sfx.gravity();
+    if (result.state.boards.some((board, i) => board.blocks.some(block =>
+      !previous.boards[i].blocks.some(before => before.x === block.x && before.y === block.y)))) sfx.crate();
     if (result.state.won) sfx.goal();
     else if (!portalMove) {
-      if (result.gravityChanged || result.seamsChanged) sfx.phase();
-      else sfx.move();
+      if (result.seamsChanged) sfx.phase();
+      else if (!result.gravityChanged) sfx.move();
     }
-    render(result.exits);
+    if (result.predictions?.includes("missed")) sfx.missed();
+    else if (result.predictions?.includes("correct")) sfx.predict();
+    render(result.exits, { result, previous });
     if (custom && result.state.won && !replay && !assistedReplay) custom.complete?.();
     if (chapter && result.state.won && !replay) {
       const awarded = callbacks.clear(demo.id, session.actions.length, hinted || hintPanel.open);
@@ -314,6 +391,10 @@ export function initAdvancedLab(callbacks) {
     } finally { topologyOpening = false; topologyButton.disabled = false; }
   };
   return {
+    setPhysicalAvailable(available) { physicalAvailable = available; updatePhysicalMode(); },
+    physicalView() {
+      return physicalActive && dialog.open && demo ? { host: physicalStage, worlds: demo.boards, states: physicalStates, chapter: chapter?.id } : null;
+    },
     openCustom(spec, options) {
       stopIntro(); clearPrediction();
       chapter = undefined; custom = options;
@@ -355,6 +436,7 @@ export function initAdvancedLab(callbacks) {
         intro.hidden = false;
         $("expeditionIntroTitle").textContent = `${chapter.name} · ${demo.name}`;
         $("advancedBoards").inert = true;
+        physicalStage.inert = true;
         $("advancedControls").inert = true;
         $("expeditionSkip").focus();
         sfx.bossIntro(chapter.motif);

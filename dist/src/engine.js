@@ -58,14 +58,26 @@ export function step(w, x, y, dx, dy, state = {}) {
     nx = (nx + (topology.shift.y || 0) * crossing + w.W) % w.W;
     wrapped = true; axis = "y";
   }
+  const pin = state.fold?.pin;
+  if (wrapped && pin?.axis === axis && pin.remaining > 0 && pin.direction !== crossing) return null;
   return w.grid[ny]?.[nx] === "#" ? null : { x: nx, y: ny, wrapped, flipped, axis, crossing };
+}
+
+export function pinSeam(world, state, axis, direction = 0) {
+  if (!["x", "y"].includes(axis) || ![0, -1, 1].includes(direction) ||
+      !world.foldCharges || !state.fold?.charges || !topologyFor(world, state)[axis]) return null;
+  return { ...state, fold: { ...state.fold, charges: state.fold.charges - 1,
+    pin: { axis, direction, remaining: world.pinDuration ?? 3 } } };
 }
 
 export function initialState(w, overrides = {}) {
   return {
     pos: { ...w.start }, orientation: 1, hasCrystal: false, keys: 0,
     collected: [], wind: { x: 0, y: 0 }, word: "", insight: 0,
-    detectiveSolved: !w.detective, phase: 0, ...overrides
+    detectiveSolved: !w.detective, phase: 0,
+    ...(w.foldCharges || w.echoPlates || w.loopStudy || w.probeLimit ? {
+      fold: { charges: w.foldCharges ?? 0, pin: null, echo: null, loop: false, probes: 0 }
+    } : {}), ...overrides
   };
 }
 
@@ -84,6 +96,7 @@ function capsFor(w) {
 
 // Applies collectibles, orientation reversal, winding, loop words, and doors.
 export function advanceState(w, state, dx, dy, { autoInsight = false } = {}) {
+  if (w.probeLimit && !state.detectiveSolved && state.fold.probes >= w.probeLimit) return null;
   const transition = step(w, state.pos.x, state.pos.y, dx, dy, state);
   if (!transition) return null;
   const caps = capsFor(w);
@@ -96,9 +109,22 @@ export function advanceState(w, state, dx, dy, { autoInsight = false } = {}) {
   };
   if (transition.flipped) next.orientation *= -1;
   if (transition.wrapped) {
-    next.wind[transition.axis] = Math.max(-caps.wind, Math.min(caps.wind, next.wind[transition.axis] + transition.crossing));
+    const winding = next.wind[transition.axis] + transition.crossing;
+    next.wind[transition.axis] = w.loopStudy ? winding : Math.max(-caps.wind, Math.min(caps.wind, winding));
     next.word = ((state.word || "") + wordLetter(transition)).slice(-caps.word);
     if (autoInsight) next.insight = Math.min(caps.insight, (state.insight || 0) + 1);
+  }
+  if (state.fold) {
+    const { pin, echo } = state.fold;
+    next.fold = {
+      ...state.fold,
+      pin: pin?.remaining > 1 ? { ...pin, remaining: pin.remaining - 1 } : null,
+      echo: w.echoPlates && transition.wrapped ? { ...state.pos, remaining: 3 }
+        : echo?.remaining > 0 ? { ...echo, remaining: echo.remaining - 1 } : null,
+      probes: w.probeLimit && !state.detectiveSolved ? state.fold.probes + 1 : state.fold.probes,
+      loop: state.fold.loop || Boolean(w.loopStudy && next.pos.x === w.start.x && next.pos.y === w.start.y &&
+        (next.wind.x || next.wind.y))
+    };
   }
   const item = w.items.find(candidate => candidate.x === next.pos.x && candidate.y === next.pos.y && !next.collected.includes(candidate.id));
   if (item) {
@@ -114,6 +140,9 @@ export function advanceState(w, state, dx, dy, { autoInsight = false } = {}) {
 }
 
 export function ruleSatisfied(rule = {}, state) {
+  if (rule.echo && (!state.fold?.echo || rule.echo[0] !== state.fold.echo.x || rule.echo[1] !== state.fold.echo.y)) return false;
+  if (rule.loop && !state.fold?.loop) return false;
+  if (rule.pin && state.fold?.pin?.axis !== rule.pin) return false;
   if ((rule.keys || 0) > (state.keys || 0)) return false;
   if (rule.crystal && !state.hasCrystal) return false;
   if (rule.orientation && rule.orientation !== state.orientation) return false;
@@ -134,7 +163,7 @@ export const goalSatisfied = (w, state) => ruleSatisfied(w.goalRule, state);
 
 function stateKey(state) {
   return [state.pos.x, state.pos.y, state.orientation, Number(state.hasCrystal), state.keys,
-    [...state.collected].sort().join(";"), state.wind.x, state.wind.y, state.word, state.insight, state.phase || 0].join("|");
+    [...state.collected].sort().join(";"), state.wind.x, state.wind.y, state.word, state.insight, state.phase || 0, JSON.stringify(state.fold ?? null)].join("|");
 }
 
 // Breadth-first search over position and puzzle state. Dynamic enemies are excluded,
@@ -147,9 +176,12 @@ export function solve(w, from = w.start, seed = {}) {
     if (current.pos.x === w.goal.x && current.pos.y === w.goal.y && goalSatisfied(w, current)) {
       return { dist: record.d, first: record.first, path: record.path, state: current };
     }
-    for (const direction of Object.values(DIRS)) {
-      const next = advanceState(w, current, ...direction, { autoInsight: true });
-      if (!next) continue;
+    const actions = [...Object.values(DIRS), ...(w.foldCharges && current.fold?.charges
+      ? ["x", "y"].map(pin => ({ pin })) : [])];
+    for (const direction of actions) {
+      const next = Array.isArray(direction) ? advanceState(w, current, ...direction, { autoInsight: true })
+        : pinSeam(w, current, direction.pin);
+      if (!next || (w.loopStudy && Math.max(Math.abs(next.wind.x), Math.abs(next.wind.y)) > w.W * w.H)) continue;
       const key = stateKey(next);
       if (!seen.has(key)) {
         const path = [...record.path, direction];
@@ -163,6 +195,9 @@ export function solve(w, from = w.start, seed = {}) {
 
 export function requirementText(rule = {}) {
   const parts = [];
+  if (rule.pin) parts.push(`active ${rule.pin.toUpperCase()} pin`);
+  if (rule.echo) parts.push(`echo on column ${rule.echo[0] + 1}, row ${rule.echo[1] + 1}`);
+  if (rule.loop) parts.push("close a winding loop through the start");
   if (rule.keys) parts.push(`${rule.keys} key${rule.keys === 1 ? "" : "s"}`);
   if (rule.crystal) parts.push("orientation crystal");
   if (rule.orientation) parts.push(rule.orientation < 0 ? "reversed orientation" : "original orientation");

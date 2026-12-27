@@ -1,6 +1,6 @@
 # Fold Atlas engine · M2
 
-The new engine runs as ES modules in Node. The browser continues to boot the legacy game by default and at `?engine=legacy`. The migration adapter is covered by tests and is ready for the new campaign's browser entry point.
+The engine runs as ES modules in Node and powers the default 2D campaign as of M3. The browser still offers the legacy game at `?engine=legacy`. The new campaign applies the tested save adapter on first load.
 
 ## Data model
 
@@ -47,7 +47,7 @@ Run `npm run solve -- cyl-09` to print a route and its par, or `npm test` for th
 
 The save adapter copies stars from the 24 original lesson IDs into the namespaced `foldAtlas` record. It retains every original star, including the expansion boards, and preserves XP, medals, preferences, and other save fields. Two fixtures come from Chrome runs of the legacy campaign. A third comes from the repository's legacy visual QA seed.
 
-## Browser verification
+## M2 browser verification
 
 Playwright completed the legacy first level and checked the saved stars at 1440×900 and 390×844 with zero console errors. A separate offline reload of `?engine=legacy` returned HTTP 200 from the service worker and accepted a keyboard move.
 

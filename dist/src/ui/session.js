@@ -1,4 +1,4 @@
-import { DIRECTIONS, initialState, isGoal, step, undo } from "../engine/index.js";
+import { DIRECTIONS, initialState, isGoal, restitch, step, undo } from "../engine/index.js";
 import { solve } from "../engine/solver.js";
 
 export function createRun(board) {
@@ -23,6 +23,14 @@ export function createRun(board) {
       hints = 0;
       return state;
     },
+    stitch(id) {
+      const next = restitch(state, id);
+      if (!next || isGoal(state)) return null;
+      state = next;
+      moves++;
+      hints = 0;
+      return state;
+    },
     undo() {
       const previous = undo(state);
       if (!previous) return false;
@@ -41,21 +49,10 @@ export function createRun(board) {
   };
 }
 
-export function createInputBuffer(onMove) {
-  let busy = false;
-  let pending = [];
-  function pump() {
-    if (!busy && pending.length) onMove(pending.shift());
-  }
-  return {
-    enqueue(directions) {
-      pending.push(...directions);
-      pump();
-    },
-    lock() { busy = true; },
-    release() { busy = false; pump(); },
-    clear() { pending = []; busy = false; }
-  };
+export function foldTiming(mode, calm, full = 320) {
+  if (calm || mode === "off") return { map: 0, surface: 0 };
+  if (mode === "short") return { map: 150, surface: 150 };
+  return { map: full, surface: 430 };
 }
 
 export function previewRoute(state, target) {
@@ -93,5 +90,12 @@ export function describeRun(state) {
   const seams = state.topology.seams.map((seam, index) => seam && index < seam.to
     ? `${DIRECTIONS[index]} joins ${DIRECTIONS[seam.to]} via thread ${seam.label}${seam.flip ? ", twisted" : ""}.` : "")
     .filter(Boolean);
-  return [`${state.topology.surface}, ${board.width} columns and ${board.height} rows.`, ...rows, ...seams].join(" ");
+  const locks = [...board.doors].map(([key, rule]) => {
+    const [x, y] = key.split(",").map(Number);
+    if (rule.echo) return `Lock at column ${x + 1}, row ${y + 1} requires an echo at column ${rule.echo.x + 1}, row ${rule.echo.y + 1}.`;
+    if (rule.orientation) return `Lock at column ${x + 1}, row ${y + 1} requires the ${rule.orientation < 0 ? "mirrored" : "original"} glove.`;
+    return `Locked tile at column ${x + 1}, row ${y + 1}.`;
+  });
+  if (board.goalRule.echo) locks.push(`The beacon needs an echo at column ${board.goalRule.echo.x + 1}, row ${board.goalRule.echo.y + 1}.`);
+  return [`${state.topology.surface}, ${board.width} columns and ${board.height} rows.`, ...rows, ...seams, ...locks].join(" ");
 }

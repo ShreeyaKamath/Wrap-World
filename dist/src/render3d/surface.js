@@ -4,9 +4,12 @@ export const MATERIALS = {
   cylinder: { name: "Blue-grey wax paper", tone: "paper-wax", roughness: .77 },
   torus: { name: "Copper paper", tone: "paper-copper", roughness: .72 },
   "Möbius strip": { name: "Pearl paper", tone: "paper-pearl", roughness: .75 },
+  "projective plane": { name: "Pearl chart", tone: "paper-pearl", roughness: .88,
+    note: "This flat 3D diagram shows the two twisted seams of the projective plane." },
   "Klein bottle": { name: "Green glass", tone: "paper-glass", roughness: .52,
     note: "An immersion in 3D. Where the surface passes through itself, the crossing is not a seam." }
 };
+export const chapterPapers = ["vellum", "paper-wax", "paper-copper", "paper-pearl", "paper-glass", "paper-stitch", "paper-exam"];
 
 export function surfaceSpec(topology) {
   const kind = topology.surface;
@@ -20,7 +23,7 @@ export function surfacePoint(spec, u, v, fold = 1) {
   const x = spec.swap ? v : u;
   const y = spec.swap ? u : v;
   const flat = [(u - .5) * 3.8, (.5 - v) * 2.65, 0];
-  if (spec.kind === "plane" || fold === 0) return flat;
+  if (spec.kind === "plane" || spec.kind === "projective plane" || fold === 0) return flat;
   const angle = TAU * x;
   const transverse = y - .5;
   let curved;

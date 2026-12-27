@@ -33,7 +33,7 @@ const isRecord = value => value !== null && typeof value === "object" && !Array.
 
 export function adaptLegacySave(source) {
   const save = migrateSave(source);
-  if (isRecord(save.foldAtlas) && save.foldAtlas.version > 1) return save;
+  if (isRecord(save.foldAtlas) && save.foldAtlas.version > 2) return save;
   const atlas = isRecord(save.foldAtlas) ? save.foldAtlas : {};
   const stars = isRecord(atlas.stars) ? { ...atlas.stars } : {};
   for (const [oldId, newId] of Object.entries(LEGACY_TO_ATLAS)) {
@@ -42,5 +42,8 @@ export function adaptLegacySave(source) {
       stars[newId] = Math.max(current, save.stars[oldId]);
     }
   }
-  return { ...save, foldAtlas: { ...atlas, version: 1, stars } };
+  return { ...save, foldAtlas: { ...atlas, version: 2, stars,
+    stitchBest: isRecord(atlas.stitchBest) ? { ...atlas.stitchBest } : {},
+    daily: isRecord(atlas.daily) ? { ...atlas.daily } : { streak: 0 }
+  } };
 }

@@ -55,7 +55,7 @@ export function validateLevel(level) {
   check(["teach", "twist", "master"].includes(level.role), "Expected a teaching role");
   check(typeof level.lesson === "string" && level.lesson.trim(), "Expected a lesson");
   check(Number.isSafeInteger(level.par) && level.par >= 1, "Expected a positive par target");
-  check(["movement", "wrap", "loop", "beam", "stitch"].includes(level.idea), "Unknown lesson event");
+  check(["movement", "wrap", "loop", "beam", "stitch", "flip", "echo"].includes(level.idea), "Unknown lesson event");
   const { tiles } = level;
   check(Array.isArray(tiles) && tiles.length > 0 && typeof tiles[0] === "string" && tiles[0].length > 0, "Missing tile grid");
   const width = tiles[0].length;
@@ -86,13 +86,17 @@ export function validateLevel(level) {
     itemIds.add(item.id);
   }
   function rule(input = {}, door = false) {
-    check(Object.keys(input).every(key => ["orientation", "items", "echo", "surface", "loop"].includes(key)), "Unknown rule property");
+    check(Object.keys(input).every(key => ["orientation", "items", "echo", "surface", "loop", "winding", "laps"].includes(key)), "Unknown rule property");
     check(input.orientation === undefined || [1, -1].includes(input.orientation), "Invalid required orientation");
     check(input.items === undefined || (Array.isArray(input.items) && input.items.every(id => itemIds.has(id))), "Rule refers to an unknown item");
     check(input.echo === undefined || (level.echo && onBoard(input.echo)), "Echo rule needs an enabled echo and a reachable tile");
     check(input.surface === undefined || [topology, ...edits.map(edit => edit.topology)].some(candidate => candidate.surface === input.surface),
       "Rule names a surface absent from the level");
     check(input.loop === undefined || (!door && ["flipped", "nonContractible", "contractible"].includes(input.loop)), "Invalid loop goal");
+    check(input.winding === undefined || (!door && input.loop && Array.isArray(input.winding) && input.winding.length === 2 &&
+      input.winding.every(value => value === null || (Number.isInteger(value) && value >= 0))), "Invalid winding requirement");
+    check(input.laps === undefined || (!door && input.loop && Array.isArray(input.laps) && input.laps.length === 2 &&
+      [0, 1].includes(input.laps[0]) && Number.isInteger(input.laps[1]) && input.laps[1] > 0), "Invalid lap requirement");
     return input;
   }
   const doors = new Map();

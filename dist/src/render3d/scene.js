@@ -1,6 +1,6 @@
 import * as THREE from "../vendor/three-r180/three.module.min.js";
-import { echoPosition } from "../engine/index.js";
-import { alongMove, cellUV, MATERIALS, qualityFor, surfacePoint, surfaceSpec } from "./surface.js";
+import { echoPosition, traceBeam } from "../engine/index.js";
+import { alongMove, cellUV, chapterPapers, MATERIALS, qualityFor, surfacePoint, surfaceSpec } from "./surface.js";
 import { haloMap, paperMap, travellerMap } from "./paper.js";
 
 const ease = value => value * value * (3 - 2 * value);
@@ -58,8 +58,10 @@ class SurfaceScene {
     this.scene.add(key);
     this.camera = new THREE.PerspectiveCamera(39, 1, .1, 40);
     const material = MATERIALS[spec.kind];
-    this.sheet = new THREE.Mesh(sheetGeometry(), new THREE.MeshStandardMaterial({
-      map: paperMap(state, palette, palette[material.tone]),
+    this.tone = palette[chapterPapers[state.board.chapter - 1]] ?? palette[material.tone];
+    const geometry = this.quality === "low" ? sheetGeometry(28, 18) : sheetGeometry();
+    this.sheet = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+      map: paperMap(state, palette, this.tone),
       side: THREE.DoubleSide, roughness: material.roughness, metalness: .02
     }));
     this.root.add(this.sheet);
@@ -72,6 +74,8 @@ class SurfaceScene {
       color: palette.green, transparent: true, opacity: .92
     }));
     this.root.add(this.trail);
+    this.ray = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: palette.gold }));
+    this.root.add(this.ray);
     const sparksGeometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(18), 3));
     this.sparks = new THREE.Points(sparksGeometry, new THREE.PointsMaterial({
       color: palette.saffron, size: .035, transparent: true, depthWrite: false
@@ -80,6 +84,8 @@ class SurfaceScene {
     this.root.add(this.sparks);
     this.geometryFold = -1;
     this.positions = [];
+    this.rayPositions = [];
+    this.rebuildRay();
     this.handlers = new AbortController();
     this.image = new Image();
     this.image.onload = () => {
@@ -195,18 +201,53 @@ class SurfaceScene {
 
   set(state, move = null) {
     if (this.state === state && !move) return;
-    if (this.state.items.join(",") !== state.items.join(",")) {
+    const changedSurface = this.state.topology !== state.topology;
+    if (changedSurface) {
+      const spec = surfaceSpec(state.topology);
+      if (spec) this.spec = spec;
+      this.geometryFold = -1;
+      this.flattened = false;
+      if (!this.options.calm() && move?.duration !== 0) {
+        this.fold = .15;
+        this.transition = { kind: "flatten", start: performance.now(), duration: move?.duration ?? 360, from: .15, to: 1 };
+      } else {
+        this.transition = null;
+        this.fold = 1;
+        this.fade();
+      }
+    }
+    if (changedSurface || this.state.items.join(",") !== state.items.join(",")) {
       this.sheet.material.map.dispose();
-      this.sheet.material.map = paperMap(state, this.palette, this.palette[MATERIALS[this.spec.kind].tone]);
+      this.sheet.material.map = paperMap(state, this.palette, this.tone);
     }
     this.state = state;
     if (this.movement?.crossed?.flip) this.roll += Math.PI;
-    this.movement = move && !this.options.calm() ? {
-      ...move, start: performance.now(), duration: move.crossed ? 430 : 100
+    this.movement = move?.from && move.duration !== 0 && !this.options.calm() ? {
+      ...move, start: performance.now(), duration: move.duration ?? (move.crossed ? 430 : 100)
     } : null;
     if (move?.crossed && this.options.calm()) this.fade();
     this.rebuildTrail();
+    if (this.state.board.beam) this.rebuildRay();
     this.invalidate();
+  }
+
+  rebuildRay() {
+    const board = this.state.board;
+    if (!board.beam) return;
+    const { points } = traceBeam(this.state, board.goal, board.beam.direction);
+    this.rayPositions = [];
+    for (let index = 1; index < points.length; index++) {
+      const { position: to, crossed } = points[index];
+      const move = { from: points[index - 1].position, to, crossed };
+      for (let sample = 0; sample < 4; sample++) {
+        const end = sample === 1 ? .5 - Number.EPSILON : (sample + 1) / 4;
+        this.rayPositions.push(alongMove(board, move, sample / 4), alongMove(board, move, end));
+      }
+    }
+    this.ray.geometry.dispose();
+    this.ray.geometry = new THREE.BufferGeometry().setAttribute("position",
+      new THREE.Float32BufferAttribute(new Float32Array(this.rayPositions.length * 3), 3));
+    this.ray.frustumCulled = false;
   }
 
   rebuildTrail() {
@@ -266,7 +307,7 @@ class SurfaceScene {
     this.lastFrame = now;
     this.quality = qualityFor(this.options.quality(), this.quality, this.frameMs);
     const high = this.quality === "high";
-    const dpr = Math.min(devicePixelRatio || 1, high ? 1.65 : 1);
+    const dpr = Math.min(devicePixelRatio || 1, high ? 1.65 : .85);
     if (this.width !== w || this.height !== h || this.dpr !== dpr) {
       this.width = w;
       this.height = h;
@@ -310,6 +351,14 @@ class SurfaceScene {
       trailPositions.setXYZ(index, ...point);
     });
     if (trailPositions) trailPositions.needsUpdate = true;
+    const ray = this.ray.geometry.getAttribute("position");
+    if (ray) {
+      this.rayPositions.forEach((uv, index) => {
+        const [x, y, z] = this.project(uv, fold);
+        ray.setXYZ(index, x, y, z + .022);
+      });
+      ray.needsUpdate = true;
+    }
     const { board, orientation, position } = this.state;
     const uv = move ? alongMove(board, move, phase) : cellUV(board, position);
     this.place(this.player, uv, fold, .16, true);

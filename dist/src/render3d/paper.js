@@ -15,6 +15,7 @@ export function paperMap(state, palette, tone) {
   const { board, topology } = state;
   const cellW = size / board.width;
   const cellH = size / board.height;
+  const sparseKlein = topology.surface === "Klein bottle" && innerWidth <= 740;
   c.fillStyle = tone;
   c.fillRect(0, 0, size, size);
   for (let i = 0; i < 2400; i++) {
@@ -27,7 +28,9 @@ export function paperMap(state, palette, tone) {
       const top = y * cellH;
       c.strokeStyle = palette.rule;
       c.lineWidth = 1.2;
-      c.strokeRect(left, top, cellW, cellH);
+      if (!sparseKlein || (x % 2 === 0 && y % 2 === 0)) {
+        c.strokeRect(left, top, cellW, cellH);
+      }
       if (!board.walls.has(`${x},${y}`)) continue;
       c.save();
       c.beginPath();
@@ -37,7 +40,7 @@ export function paperMap(state, palette, tone) {
       c.fillRect(left, top, cellW, cellH);
       c.strokeStyle = palette.inkLine;
       c.lineWidth = 2;
-      for (let i = -cellH; i < cellW; i += 8) {
+      for (let i = -cellH; i < cellW; i += sparseKlein ? 21 : 8) {
         c.beginPath();
         c.moveTo(left + i, top + cellH);
         c.lineTo(left + i + cellH, top);
@@ -51,6 +54,13 @@ export function paperMap(state, palette, tone) {
     const [x, y] = key.split(",").map(Number);
     c.fillStyle = palette.blue;
     c.fillRect((x + .5) * cellW - 7, (y + .5) * cellH - 7, 14, 14);
+  }
+  for (const rule of [...board.doors.values(), board.goalRule]) {
+    if (!rule.echo) continue;
+    const [x, y] = [(rule.echo.x + .5) * cellW, (rule.echo.y + .5) * cellH];
+    c.strokeStyle = palette.rose;
+    c.lineWidth = 3;
+    c.strokeRect(x - 12, y - 12, 24, 24);
   }
   const goalX = (board.goal.x + .5) * cellW;
   const goalY = (board.goal.y + .5) * cellH;

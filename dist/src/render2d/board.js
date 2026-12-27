@@ -86,7 +86,7 @@ export class PaperBoard {
 
   paint(progress = 1) {
     if (!this.view || !this.ctx) return;
-    const { state, previews, path, ghost, beam } = this.view;
+    const { state, previews, path, ghost, beam, tone } = this.view;
     const { board, topology } = state;
     const width = this.canvas.clientWidth;
     const height = this.canvas.clientHeight;
@@ -99,7 +99,7 @@ export class PaperBoard {
       this.canvas.height = pixelsY;
     }
     const ctx = this.ctx;
-    const p = this.palette;
+    const p = { ...this.palette, paper: tone ?? this.palette.paper };
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
     const margin = width < 450 ? 34 : 56;
@@ -130,7 +130,7 @@ export class PaperBoard {
         const left = x + column * size;
         const top = y + row * size;
         const wall = board.walls.has(`${column},${row}`);
-        ctx.fillStyle = wall ? p.ink : (row + column) % 2 ? p.sheet : p.paper;
+        ctx.fillStyle = wall ? p.ink : p.paper;
         ctx.fillRect(left, top, size, size);
         ctx.strokeStyle = p.rule;
         ctx.lineWidth = .65;
@@ -147,6 +147,21 @@ export class PaperBoard {
           ctx.restore();
         }
       }
+    }
+    const plates = [...board.doors.values(), board.goalRule].flatMap(rule => rule.echo ? [rule.echo] : []);
+    for (const plate of plates) {
+      const [px, py] = center(plate);
+      ctx.strokeStyle = p.rose;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px - 12, py - 12, 24, 24);
+    }
+    for (const [key, rule] of board.doors) {
+      const [x, y] = key.split(",").map(Number);
+      const [dx, dy] = center({ x, y });
+      ctx.fillStyle = p.ink;
+      ctx.font = "bold 11px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(rule.echo ? "ECHO" : rule.orientation === -1 ? "MIRROR" : rule.orientation === 1 ? "ORIGINAL" : "LOCK", dx, dy + size * .32);
     }
     const seamLabels = [...new Set(topology.seams.filter(Boolean).map(seam => seam.label))];
     topology.seams.forEach((seam, index) => {

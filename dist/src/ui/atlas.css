@@ -93,6 +93,13 @@ svg use { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: r
 .surface-tools, .view-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 .surface-tools button, .view-tools button { padding-inline: var(--space-2); }
 .surface-tools button { border-color: var(--ink-line); }
+.surface-tools button { padding-inline: var(--space-1); }
+[data-survey] .view-tools, [data-survey] .tools, [data-survey] .dpad { display: none; }
+#atlas-stitch-tools button, #atlas-sheet-stitches button, #atlas-probes button { margin: var(--space-1); }
+#atlas-guess:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+#atlas-guess select { min-height: var(--target); max-width: 100%; }
+#atlas-daily { margin-top: var(--space-3); }
+#atlas-daily-streak { margin-top: var(--space-1); font-size: var(--text-small); }
 .view-tools button[aria-pressed="true"] { color: var(--thread-saffron); border-bottom-color: var(--thread-saffron); border-radius: 0; }
 #atlas-open-surface { display: none; }
 .surface-note { padding: var(--space-2); font-size: var(--text-small); }
@@ -193,4 +200,6 @@ dialog select { min-height: var(--target); background: var(--paper-light); color
   [data-guide] #atlas-board { background-image: none; }
   #atlas-open-surface { display: inline-block; }
   #atlas-view-split, #atlas-view-map, #atlas-view-surface { display: none; }
+  .view-tools { flex-wrap: nowrap; }
+  #atlas-surface { font-size: var(--text-small); }
 }

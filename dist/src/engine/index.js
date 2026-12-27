@@ -21,7 +21,7 @@ export function initialState(board) {
   return {
     board, position: { ...board.start }, orientation: 1, heading: null, crossed: null,
     topology: board.topology, stitches: board.stitches, items: [], echoTrail: [],
-    anchor: { ...board.start }, anchorOrientation: 1, lift: [0, 0], loop: null, previous: null
+    anchor: { ...board.start }, anchorOrientation: 1, lift: [0, 0], laps: [0, 0], loop: null, previous: null
   };
 }
 
@@ -58,9 +58,15 @@ function transportLift(topology, lift, crossing) {
 export function loopResult(lift, flipped) {
   const contractible = lift.every(value => value === 0);
   return {
-    flipped, contractible,
+    flipped, contractible, lift,
     name: flipped ? "orientation-reversing loop" : contractible ? "contractible loop" : "non-contractible loop"
   };
+}
+
+function matchesLoop(rule, loop) {
+  return (!rule.loop || loop?.[rule.loop]) &&
+    (!rule.winding || rule.winding.every((value, index) => value === null || Math.abs(loop?.lift[index]) === value)) &&
+    (!rule.laps || Math.abs(loop?.laps[rule.laps[0]]) === rule.laps[1]);
 }
 
 export function echoPosition(state) {
@@ -73,7 +79,7 @@ function allows(state, rule = {}) {
   const echo = echoPosition(state);
   if (rule.echo && (!echo || !sameCell(echo, rule.echo))) return false;
   if (rule.surface && state.topology.surface !== rule.surface) return false;
-  if (rule.loop && !state.loop?.[rule.loop]) return false;
+  if (!matchesLoop(rule, state.loop)) return false;
   return true;
 }
 
@@ -84,12 +90,14 @@ export function step(state, direction) {
   const orientation = move.crossed?.flip ? -state.orientation : state.orientation;
   const echoTrail = board.echo ? [...state.echoTrail, state.position].slice(-3) : [];
   const lift = transportLift(state.topology, state.lift, move.crossed);
+  const laps = [...state.laps];
+  if (board.goalRule.laps && move.crossed) laps[1 - move.crossed.from % 2] += move.crossed.sign;
   const closed = sameCell(move.position, state.anchor);
   const loop = closed ? loopResult(lift, orientation !== state.anchorOrientation) : null;
-  if (loop) loop.nonContractible = !loop.contractible;
+  if (loop) Object.assign(loop, { nonContractible: !loop.contractible, laps });
   const next = {
-    ...state, ...move, orientation, echoTrail, lift, previous: state,
-    loop: loop && !state.loop?.[board.goalRule?.loop] ? loop : state.loop
+    ...state, ...move, orientation, echoTrail, lift, laps, previous: state,
+    loop: loop && (!state.loop || matchesLoop(board.goalRule, loop) || !matchesLoop(board.goalRule, state.loop)) ? loop : state.loop
   };
   if (!allows(next, board.doors.get(cellKey(next.position)))) return null;
   const item = board.items.get(cellKey(next.position));
@@ -102,7 +110,7 @@ export function restitch(state, editId) {
   if (!edit || state.stitches <= 0) return null;
   return {
     ...state, topology: edit.topology, stitches: state.stitches - 1, crossed: null,
-    anchor: state.position, anchorOrientation: state.orientation, lift: [0, 0], loop: null, previous: state
+    anchor: state.position, anchorOrientation: state.orientation, lift: [0, 0], laps: [0, 0], loop: null, previous: state
   };
 }
 
@@ -113,16 +121,18 @@ export function undo(state) {
 export function traceBeam(state, origin, direction) {
   let position = origin;
   let heading = direction;
+  let orientation = state.orientation;
   const points = [{ position, heading, crossed: null }];
-  const seen = new Set([`${cellKey(position)}:${heading}`]);
+  const seen = new Set([`${cellKey(position)}:${heading}:${orientation}`]);
   for (;;) {
     const move = lookup(state, position, heading);
-    if (!move || !allows({ ...state, position: move.position }, state.board.doors.get(cellKey(move.position)))) {
+    if (move?.crossed?.flip) orientation *= -1;
+    if (!move || !allows({ ...state, orientation, position: move.position }, state.board.doors.get(cellKey(move.position)))) {
       return { points, closed: false };
     }
     points.push(move);
     ({ position, heading } = move);
-    const key = `${cellKey(position)}:${heading}`;
+    const key = `${cellKey(position)}:${heading}:${orientation}`;
     if (seen.has(key)) return { points, closed: true };
     seen.add(key);
   }

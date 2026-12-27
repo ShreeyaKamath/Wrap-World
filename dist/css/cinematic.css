@@ -102,6 +102,11 @@
 .result-dialog.boss .result-card { border-color: #aa92f0ba; box-shadow: 0 16px 76px #9270e850; }
 .result-dialog .result-card { max-height: 89svh; overflow: auto; }
 .result-dialog .button-row { justify-content: center; }
+#skipVictory {
+  position: absolute;
+  inset: auto .65rem .65rem auto;
+  z-index: 3;
+}
 body[data-ambient="false"] .mochi[data-pose="IDLE"] * { animation: none; }
 body:has(dialog[open]) #gameMagic .mochi * { animation-play-state: paused; }
 body[data-page-paused] :is(.mochi *, .boss-scene *),

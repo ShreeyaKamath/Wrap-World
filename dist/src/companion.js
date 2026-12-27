@@ -124,8 +124,10 @@ export function createCompanion(pet, pose, calm, settings) {
     if (locked) return;
     let next = "IDLE";
     if (!pointer.present && speed > 15) next = "RETURN_HOME";
-    else if (speed > (gait === "RUN" ? 105 : 135)) next = "RUN";
-    else if (speed > (gait === "WALK" ? 10 : 18)) next = now < turnUntil ? "TURN" : "WALK";
+    else if (now < turnUntil && speed > 18) next = "TURN";
+    else if (speed > (gait === "RUN" ? 113 : 145)) next = "RUN";
+    else if (speed > (gait === "TROT" ? 56 : 76)) next = "TROT";
+    else if (speed > (gait === "WALK" ? 10 : 18)) next = "WALK";
     else if (pointer.present && nearPet) next = "CURIOUS";
     else if (pointer.present && !overControl && now - pointer.time < companionTiming.sniff && now - pointer.time > 170) next = "SNIFF";
     if (next !== gait) { gait = next; if (next !== "IDLE") pose(next); }

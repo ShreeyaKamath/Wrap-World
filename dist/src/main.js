@@ -1,6 +1,7 @@
 import { CHAPTERS, LEVELS } from "./levels.js";
 import { advanceState, DIRS, initialState, parse, rate, requirementText, shapeName, solve, step, SURFACE_FACTS, topologyFor } from "./engine.js";
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_LEVELS, expansionAccess, legacyPar, levelIndex, recordExpansionClear, recordLegacyBest } from "./campaign.js";
+import { setChapterAudio, setSoundScene } from "./audio.js";
 import { EXPANSION_LEVELS } from "./expansion.js";
 import { openSave } from "./save.js";
 import { showGameDialog } from "./dialogs.js";
@@ -10,7 +11,9 @@ import { Renderer } from "./render.js";
 import { initLabs } from "./labs.js";
 import { activateAudio, normalizeAudio, pauseAudio, setAudioPreferences, setBossAudio, setObservatoryAudio, sfx, setMuted } from "./audio.js";
 import { createMagic } from "./magic.js";
-import { setupSky, drawLinks } from "./sky.js";
+import { setupSky, drawLinks, showRestoration } from "./sky.js";
+import { applyChapterArt } from "./chapter-art.js";
+import { QUALITY, resolveQuality } from "./vfx.js";
 
 const $ = id => document.getElementById(id);
 const { save, persist: writeSave } = openSave(() => localStorage);
@@ -27,7 +30,7 @@ function syncMute() {
   $("mute").textContent = save.muted ? "Unmute audio" : "Mute all audio";
   $("mute").setAttribute("aria-pressed", String(save.muted));
 }
-for (const key of ["master", "effects", "ambient", "mochi"]) {
+for (const key of ["master", "effects", "ambient", "music", "mochi"]) {
   const slider = $("vol-" + key);
   const readout = slider.nextElementSibling;
   slider.value = save.audio[key];
@@ -39,7 +42,7 @@ for (const key of ["master", "effects", "ambient", "mochi"]) {
   });
   slider.addEventListener("change", persist);
 }
-for (const [id, key] of [["playAmbience", "ambience"], ["gentleAudio", "gentle"]]) {
+for (const [id, key] of [["playAmbience", "ambience"], ["playMusic", "playMusic"], ["gentleAudio", "gentle"]]) {
   const control = $(id);
   control.checked = save.audio[key];
   control.addEventListener("change", () => {
@@ -52,7 +55,12 @@ for (const type of ["keydown", "mousedown", "touchend", "click"]) {
   document.addEventListener(type, event => { if (event.isTrusted) activateAudio(); }, { capture: true, passive: true });
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseAudio(); });
+document.addEventListener("pointerover", event => {
+  const option = event.target.closest?.(".home-destinations button, #continueBtn, .action-row > button");
+  if (event.pointerType === "mouse" && option && !option.disabled && !option.contains(event.relatedTarget)) sfx.hover();
+});
 addEventListener("pagehide", pauseAudio);
+$("soundPreview").addEventListener("click", sfx.preview);
 document.addEventListener("click", event => {
   const button = event.target.closest?.("button:not(:disabled)");
   if (button && !button.matches("[data-d], #mute, #worldPulse, #next, #scanBtn, #continueBtn, #chooseBtn, #levelsBtn, #settingsBtn, #closeSettings, #howBtn, #closeHow, #closeResult, #resultLevels, #discoveriesBtn, #closeDiscoveries, .map-node")) sfx.button();
@@ -73,13 +81,111 @@ const RANKS = [
 const currentRank = () => [...RANKS].reverse().find(rank => save.xp >= rank.min);
 
 const renderer = new Renderer($("c"));
+let physical, physicalModule, physicalBoard = true, physicalDisabled = new URLSearchParams(location.search).has("flat");
+const mochiLabRequested = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).has("mochi3d");
+const mochiTrackingRequested = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).has("mochi-follow-capture");
+const mochiLab = { clip: "Idle", elevation: .55, zoom: 1, speed: 1, light: 2.1, paused: false, bones: false, wireframe: false, turntable: false };
+let mochiStatsAt = 0;
+const island = $("physicalMenu");
+island.addEventListener("pointermove", event => {
+  if (physical?.mode !== "menu" || event.pointerType !== "mouse") return;
+  physical.menuHover = physical.pickScenery(event.clientX, event.clientY, true)?.object ?? null;
+});
+island.addEventListener("pointerleave", () => { if (physical) physical.menuHover = null; });
+island.addEventListener("click", event => {
+  if (physical?.mode !== "menu") return;
+  const result = physical.pickScenery(event.clientX, event.clientY);
+  if (physical.interactIsland(result, performance.now())) {
+    if (result.action === "spirit") sfx.mochi("HAPPY");
+    else sfx.tile();
+  }
+});
+let mochiCelebrationPending = false;
+let atlasPreferred = false, atlasProgress = [], roomPreferred = true;
+let roomSignal = { fraction: .5, pose: "SIT" };
+function syncPhysical() {
+  const menu = $("physicalMenu"), host = $("c").parentElement;
+  const available = Boolean(physical && screen === "game" && !s.custom && physicalModule.supportsPhysicalBoard(s.w));
+  const active = available && physicalBoard;
+  const mapActive = Boolean(physical && screen === "map" && atlasPreferred && $("atlasMode").getAttribute("aria-pressed") !== "true");
+  const roomActive = Boolean(physical && screen === "observatory" && roomPreferred && observatory);
+  $("atlas3dToggle").hidden = !physical;
+  $("atlas3dToggle").setAttribute("aria-pressed", String(mapActive));
+  $("atlas3dView").hidden = !mapActive;
+  observatory?.setSpatial(roomActive, Boolean(physical));
+  $("physicalToggle").hidden = !available;
+  $("physicalToggle").setAttribute("aria-pressed", String(active));
+  $("physicalCamera").hidden = !active;
+  menu.classList.toggle("physical-host", Boolean(physical && screen === "home"));
+  $("homeLightGateway").hidden = !(physical && screen === "home" && !mochiLabRequested);
+  $("mochi3dLab").hidden = !(physical && screen === "home" && mochiLabRequested);
+  host.classList.toggle("physical-host", active);
+  if (physical && screen === "home") physical.mount(menu, mochiLabRequested ? "mochi" : "menu");
+  else if (active) physical.mount(host, "board", s.w);
+  else if (mapActive) physical.mount($("atlas3dView"), "atlas", CAMPAIGN_CHAPTERS);
+  else if (roomActive) physical.mount(observatory.spatialHost, "room");
+  else physical?.releaseScene();
+}
+function failPhysical() {
+  physicalDisabled = true;
+  physical?.dispose();
+  physical = null;
+  advanced.setPhysicalAvailable(false);
+  syncPhysical();
+}
+async function startPhysical() {
+  if (physicalDisabled) return;
+  try {
+    physicalModule = await import("./physical-world.js");
+    physical = new physicalModule.PhysicalWorld(failPhysical);
+    advanced.setPhysicalAvailable(true);
+    if (mochiLabRequested) setupMochiLab();
+    syncPhysical();
+  } catch { failPhysical(); }
+}
+function setupMochiLab() {
+  const clip = $("mochi3dClip");
+  clip.replaceChildren(...physicalModule.mochiClipNames.map(name => new Option(name, name)));
+  clip.onchange = () => { mochiLab.clip = clip.value; };
+  for (const [id, key] of [["mochi3dSpeed", "speed"], ["mochi3dZoom", "zoom"], ["mochi3dLight", "light"]]) {
+    $(id).oninput = () => { mochiLab[key] = $(id).valueAsNumber; };
+  }
+  for (const [id, key] of [["mochi3dPause", "paused"], ["mochi3dBones", "bones"], ["mochi3dWire", "wireframe"], ["mochiTurntable", "turntable"]]) {
+    $(id).onchange = () => { mochiLab[key] = $(id).checked; };
+  }
+  const angles = { front: Math.PI / 2, side: 0, rear: -Math.PI / 2, elevated: .7 };
+  document.querySelectorAll("[data-mochi-view]").forEach(button => {
+    button.onclick = () => {
+      if (!physical) return;
+      $("mochiTurntable").checked = mochiLab.turntable = false;
+      physical.azimuth = angles[button.dataset.mochiView];
+      mochiLab.elevation = button.dataset.mochiView === "elevated" ? 1.1 : .28;
+    };
+  });
+}
+const qualityKey = "wrap-world:visual-quality";
+const qualityMenu = $("visualQuality");
+function setVisualQuality(setting) {
+  const profile = resolveQuality(setting, (navigator.hardwareConcurrency || 4) <= 4);
+  qualityMenu.value = setting === "auto" ? setting : profile;
+  document.body.dataset.visualQuality = profile;
+  renderer.effects.clear();
+  renderer.effects.quality = QUALITY[profile];
+}
+try { setVisualQuality(localStorage.getItem(qualityKey)); }
+catch { setVisualQuality("balanced"); }
+qualityMenu.onchange = () => {
+  setVisualQuality(qualityMenu.value);
+  try { localStorage.setItem(qualityKey, qualityMenu.value); } catch { /* Settings remain active in this tab. */ }
+  refitBoard();
+};
 $("c").hidden = !renderer.x;
 $("boardFallback").hidden = Boolean(renderer.x);
 let s, toastTimer;
 let queuedDirection;
 let topologyView, topologyOpening = false, explorerView, creator, observatory, challenges;
 let transitionFinish;
-let previousSeamKey = "", chapterReveal = false;
+let previousSeamKey = "";
 const seenBossIntros = new Set();
 const guideKey = "wrapworld.quick-guide.v1";
 const GUIDE = { movement: 1, wrapping: 2, prediction: 4 };
@@ -90,30 +196,37 @@ try {
 } catch {}
 let screen = "home", tutorialActive = "";
 const resumeIndex = () => Math.max(0, LEVELS.findIndex(level => !save.stars[level.id]));
+const nextExpansionDestination = () => LEVELS.every(level => save.stars[level.id])
+  ? EXPANSION_LEVELS.find(level => !save.stars[level.id] && expansionAccess(level.id, save.stars).unlocked)
+  : undefined;
 function showScreen(name) {
   queuedDirection = undefined;
+  if (name !== "game") renderer.effects.clear();
   if (name !== "game") topologyView?.close();
   if (name !== "creator") creator?.close();
   if (name !== "observatory") observatory?.leave();
   if (name !== "challenge") challenges?.leave();
   transitionFinish?.(false);
-  if (screen !== name && !(chapterReveal && name === "map")) sfx.menu(name !== "home");
+  if (screen !== name) sfx.menu(name !== "home");
   screen = name;
+  setSoundScene(name);
+  setChapterAudio(name === "game" ? s?.w.chapter : 0);
   setBossAudio(name === "game" && Boolean(s?.boss));
   if (name !== "game") $("animationLab").hidden = true;
   for (const id of ["home", "map", "game", "creator", "observatory", "challenge"]) $(id + "Screen").hidden = id !== name;
+  syncPhysical();
   magic.mount(name);
   if (name === "map") {
     renderNavigation();
-    if (chapterReveal) { chapterReveal = false; sfx.constellation(); }
     const node = $("worldMap").querySelector('[aria-current="step"]');
     if (node) magic.onGame("star", { fraction: (Array.from(node.parentElement.children).indexOf(node) - .5) / 4 });
     $("mapScreen").querySelector("h1").focus();
   }
   if (name === "game") {
-    renderer.resize(s.w);
+    refitBoard();
     (renderer.x ? $("c") : $("boardFallback")).focus({ preventScroll: true });
   }
+  if (name === "home") renderNavigation();
   window.scrollTo(0, 0);
 }
 document.querySelector(".skip-link").onclick = event => {
@@ -181,9 +294,19 @@ observatoryLaunch.onclick = async () => {
       observatory = initObservatory($("observatoryScreen"), {
         save,
         home: () => { showScreen("home"); observatoryLaunch.focus(); },
-        roomAction: magic.roomAction,
+        roomAction(fraction, pose, accessory) {
+          if (pose) roomSignal = { fraction, pose };
+          magic.roomAction(fraction, pose, accessory);
+        },
+        toggleSpatial: () => { roomPreferred = !roomPreferred; syncPhysical(); },
+        zoomSpatial: () => { if (physical?.mode === "room") physical.roomZoom = (physical.roomZoom ?? 1) >= 1.2 ? 1 : 1.24; },
         setRoomAudio: setObservatoryAudio,
         calm: magic.calm
+      });
+      observatory.spatialHost.addEventListener("click", event => {
+        if (physical?.mode !== "room" || event.target !== physical.canvas) return;
+        const hit = physical.pickScenery(event.clientX, event.clientY);
+        if (hit?.action) observatory.activateSpatial(hit.action);
       });
     }
     if (screen === "home") {
@@ -271,8 +394,28 @@ $("topologyExplorer").addEventListener("close", () => {
   $("topologyExplorerContent").replaceChildren();
 });
 const syncAtlas = setupSky(CAMPAIGN_CHAPTERS);
+$("atlasMode").addEventListener("click", syncPhysical);
+$("atlas3dToggle").onclick = () => {
+  atlasPreferred = !atlasPreferred;
+  if (atlasPreferred && $("atlasMode").getAttribute("aria-pressed") === "true") $("atlasMode").click();
+  syncPhysical();
+};
+$("atlas3dView").onclick = event => {
+  if (physical?.mode !== "atlas") return;
+  const hit = physical.pickScenery(event.clientX, event.clientY);
+  if (!hit?.chapter) return;
+  $("chapters").value = hit.chapter;
+  $("chapters").dispatchEvent(new Event("change"));
+};
 let activeExpansion;
 const advanced = initAdvancedLab({
+  pickPhysical: (x, y) => physical?.mode === "advanced" ? physical.pick(x, y) : null,
+  cameraPhysical(action) {
+    if (physical?.mode !== "advanced") return;
+    if (action === "rotate") physical.orbit(Math.PI / 4);
+    else if (action === "top") physical.overhead();
+    else physical.reset();
+  },
   clear(id, moves, hinted) {
     const result = recordExpansionClear(save, id, moves, hinted);
     if (!result) return null;
@@ -283,11 +426,15 @@ const advanced = initAdvancedLab({
   next: openExpansion,
   map: () => showScreen("map"),
   closed() {
+    setChapterAudio(screen === "game" ? s?.w.chapter : 0);
     setBossAudio(screen === "game" && s.boss);
     magic.mount(screen);
     document.querySelector(`.map-node[data-level-id="${activeExpansion}"]`)?.focus({ preventScroll: true });
   },
   celebrate(level, result) {
+    const restored = result.restored && CAMPAIGN_CHAPTERS.find(chapter => chapter.id === level.chapter);
+    showRestoration($("expeditionRestoration"), restored, "Constellation added to your Observatory.", magic.calm());
+    if (restored) sfx.constellation();
     $("expeditionMagic").hidden = false;
     magic.mount("expedition");
     const accessory = level.boss ? "hat" : result.stars === 3 ? "crown" : undefined;
@@ -301,9 +448,12 @@ function openExpansion(id) {
   const chapter = CAMPAIGN_CHAPTERS.find(item => item.id === level.chapter);
   if (screen !== "map") showScreen("map");
   activeExpansion = id;
+  setChapterAudio(chapter.id);
   setBossAudio(level.boss, chapter.motif);
   renderNavigation();
   advanced.open(level, chapter);
+  const atmosphere = applyChapterArt($("advancedLab"), chapter.id);
+  $("expeditionChapter").title = atmosphere;
 }
 const trailDots = Array.from({ length: 6 }, () => {
   const dot = document.createElement("i"); trailRoot.append(dot); return dot;
@@ -375,16 +525,21 @@ stage.addEventListener("pointerdown", event => {
 });
 $("c").addEventListener("click", () => { if (!transitionFinish && !s?.anim) sfx.tile(); });
 
+let endVictory;
+$("skipVictory").onclick = () => endVictory?.();
 function closeResult() {
+  endVictory = undefined;
+  $("skipVictory").hidden = true;
   if ($("ov").open) $("ov").close();
   document.body.classList.remove("celebrating");
 }
 $("ov").addEventListener("close", () => {
-  if (!$("ov").open) magic.mount(screen);
+  if (!$("ov").open) { setSoundScene(screen); magic.mount(screen); }
 });
 
 function openResult() {
   if (!$("ov").open) {
+    if (s?.won) setSoundScene("victory");
     $("ov").querySelector(".math-result").open = false;
     showGameDialog($("ov"), renderer.x ? $("c") : $("boardFallback"));
   }
@@ -433,12 +588,14 @@ function buildGhostPositions(w, path) {
 }
 
 function load(target) {
+  renderer.effects.clear();
   queuedDirection = undefined;
   previousSeamKey = "";
   clearTimeout(toastTimer);
   $("toast").textContent = "";
   const custom = typeof target === "object", level = custom ? target : LEVELS[target], index = custom ? -1 : target;
   const w = parse(level), solved = solve(w);
+  if (screen === "game") setChapterAudio(w.chapter);
   if (!solved) throw new Error(`${level.name} is not solvable`);
   const base = initialState(w);
   s = {
@@ -451,7 +608,6 @@ function load(target) {
   };
   $("gameScreen").dataset.bossWorld = String(s.boss);
   $("gameScreen").style.setProperty("--board-aspect", String(w.H / w.W));
-  $("gameScreen").style.setProperty("--board-width", String(w.W));
   $("gameScreen").style.setProperty("--board-height", String(w.H));
   $("mechanicMore").open = false;
   setBossAudio(screen === "game" && s.boss);
@@ -459,30 +615,46 @@ function load(target) {
   $("conceptPanel").open = false; $("evidencePanel").open = Boolean(w.detective);
   renderer.setHover(null); renderer.hoverSeam = null;
   renderer.resize(w); ui();
+  syncPhysical();
 }
 
 function renderNavigation() {
   const completed = CAMPAIGN_LEVELS.filter(level => save.stars[level.id]).length;
   $("progressBar").style.width = `${completed / CAMPAIGN_LEVELS.length * 100}%`;
   $("progressText").textContent = `${completed} / ${CAMPAIGN_LEVELS.length} levels solved`;
+  if (screen === "home") {
+    const inProgress = !s?.custom && !s?.won && !s?.lost && s?.steps;
+    const destination = nextExpansionDestination() || (inProgress ? s.w : LEVELS[resumeIndex()]);
+    const chapter = CAMPAIGN_CHAPTERS.find(item => item.id === destination.chapter);
+    $("continueBtn").textContent = completed || inProgress ? "Continue Adventure" : "Play Adventure";
+    $("homeDestination").textContent = `${chapter?.name || ""} · ${destination.name}`;
+    $("homeDestination").hidden = false;
+  }
   if (screen !== "map") return;
+  atlasProgress = CAMPAIGN_CHAPTERS.map(chapter => {
+    const worlds = CAMPAIGN_LEVELS.filter(level => level.chapter === chapter.id);
+    const solved = worlds.filter(level => save.stars[level.id]).length;
+    return { restored: solved === worlds.length, mastered: worlds.every(level => save.stars[level.id] === 3),
+      unlocked: worlds.some(level =>
+      levelIndex(level.id) >= 0 || expansionAccess(level.id, save.stars).unlocked) };
+  });
   $("worldMap").replaceChildren(...CAMPAIGN_CHAPTERS.map(chapter => {
     const region = document.createElement("section");
     region.className = "map-region";
     region.dataset.chapter = chapter.id;
+    const atmosphere = applyChapterArt(region, chapter.id);
     const levels = CAMPAIGN_LEVELS.filter(level => level.chapter === chapter.id);
     const solved = levels.filter(level => save.stars[level.id]).length;
     region.classList.toggle("mastered", solved === levels.length);
     const title = document.createElement("h2");
     title.textContent = chapter.name;
     const progress = document.createElement("p");
-    progress.textContent = `${solved} of ${levels.length} solved · ${levels.reduce((sum, level) => sum + (save.stars[level.id] || 0), 0)} stars`;
+    progress.textContent = `${atmosphere} · ${solved} of ${levels.length} solved · ${levels.reduce((sum, level) => sum + (save.stars[level.id] || 0), 0)} stars`;
     const path = document.createElement("div");
     path.className = "map-path";
     const circuit = chapter.circuit || [[0, -4, 4, -3], [-4, 2, -3, 5], [4, -5, 2, 0]][(chapter.id - 1) % 3];
     if (chapter.circuit) {
       region.classList.add("expansion-region");
-      region.style.setProperty("--region", chapter.accent);
     }
     path.append(drawLinks(levels, save.stars, circuit));
     levels.forEach((level, position) => {
@@ -547,6 +719,8 @@ function renderEvidence() {
 function ui() {
   const currentTopology = topologyFor(s.w, s), world = shapeName(currentTopology), visibleWorld = s.revealed ? world : "unknown surface";
   const chapter = CHAPTERS.find(item => item.id === s.w.chapter) || CHAPTERS.at(-1);
+  const atmosphere = applyChapterArt(document.body, s.custom ? null : s.w.chapter);
+  $("chapterName").title = atmosphere;
   const rank = currentRank(), boss = !s.custom && (s.i + 1) % 4 === 0;
   document.body.classList.toggle("phase-world", Boolean(s.w.phases));
   $("chapterName").textContent = s.custom ? "Seam Forge experiment" : `Chapter ${chapter.id} · ${chapter.name}`;
@@ -684,12 +858,28 @@ function go(dx, dy) {
     reaction: s.w.predict && previous.prediction ? (predictionConfirmed ? "HAPPY" : "CONFUSED") : surprise ? "SURPRISED" : "PORTAL_EXIT",
     t: performance.now()
   };
+  const effectTime = s.anim.t;
   if (geometric.wrapped) {
     magic.onGame("entry", { direction: dx });
     sfx.wrap({ flipped: geometric.flipped, direction: dx, duration: renderer.moveDuration(true) / 1000 });
+    const color = geometric.flipped ? "#dab8ff" : "#a3fcff";
+    const direction = Math.atan2(dy, dx);
+    renderer.effects.emit(s.pos.x + dx * .46, s.pos.y + dy * .46, effectTime, { color, count: 12, wave: .62, speed: 1.6, direction, spread: 1.7 });
+    renderer.effects.emit(next.pos.x - dx * .46, next.pos.y - dy * .46, effectTime, {
+      color: predictionMissed ? "#ffba77" : predictionConfirmed ? "#ffe19a" : color,
+      count: 14, wave: .84, speed: 1.8, direction, spread: 2.1, delay: renderer.moveDuration(true) * .48,
+    });
+  } else {
+    renderer.effects.emit(next.pos.x, next.pos.y + .18, effectTime, {
+      color: "#d6edf0", count: 3, wave: .23, speed: .55, direction: Math.atan2(-dy, -dx),
+      spread: 1.5, delay: renderer.moveDuration(false) * .84,
+    });
   }
   const newItem = next.collected.find(id => !s.collected.includes(id));
   applyModel(next); s.steps++;
+  if (next.phaseChanged || newItem) renderer.effects.emit(s.pos.x, s.pos.y, effectTime, {
+    color: next.phaseChanged ? "#d7b0ff" : "#ffdc92", count: 10, wave: .72, delay: renderer.moveDuration(geometric.wrapped),
+  });
   s.viewFacing = dx > 0 ? "right" : dx < 0 ? "left" : dy > 0 ? "down" : "up";
   if ((tutorialActive === "wrapping" && geometric.wrapped) || (tutorialActive === "prediction" && predictionConfirmed)) stopTutorial();
   if (next.phaseChanged) { addEvidence(`Phase switch activated: topology changed to ${shapeName(topologyFor(s.w, next))}.`); sfx.phase(); showToast("World phase changed — every seam has been recalculated."); }
@@ -704,7 +894,12 @@ function go(dx, dy) {
   if (!newItem && !next.phaseChanged && !geometric.wrapped) sfx.move();
 
   const atGoal = s.pos.x === s.w.goal.x && s.pos.y === s.w.goal.y;
-  if (result.won) { s.won = true; s.revealed = true; }
+  if (result.won) {
+    s.won = true; s.revealed = true;
+    renderer.effects.emit(s.pos.x, s.pos.y, effectTime, {
+      color: "#ffe09a", count: 20, wave: Math.hypot(s.w.W, s.w.H) / 2, speed: 2.8, delay: renderer.moveDuration(geometric.wrapped) * .74,
+    });
+  }
   else if (atGoal && !predictionMissed) showToast(`Beacon locked: ${requirementText(s.w.goalRule)}.`);
   if (!geometric.wrapped && !s.won) magic.onGame("move", { fraction: (s.pos.x + .5) / s.w.W });
 
@@ -725,6 +920,9 @@ function undo() {
   queuedDirection = undefined;
   if (!s.hist.length || s.anim) return;
   const previous = s.hist.pop(); applyModel(previous.model); s.enemies = clone(previous.enemies); s.steps = previous.steps;
+  renderer.effects.clear();
+  renderer.effects.emit(s.pos.x, s.pos.y, performance.now(), { color: "#bcbdff", count: 7, wave: .45, speed: .65 });
+  sfx.undo();
   s.trail = clone(previous.trail); s.evidence = [...previous.evidence]; s.sheet = previous.sheet; s.ghostIndex = previous.ghostIndex;
   s.ghostPos = s.w.race ? s.ghostPositions[s.ghostIndex] : null; s.mistakes = previous.mistakes; s.prediction = previous.prediction;
   s.charge = previous.charge; s.streak = previous.streak; s.scanTargets = clone(previous.scanTargets); s.viewFacing = previous.viewFacing;
@@ -732,6 +930,7 @@ function undo() {
 }
 
 function hint() {
+  sfx.hint();
   const first = $("hint").hidden;
   $("hint").hidden = false;
   if (first) { s.hinted = true; showToast(s.w.hint); ui(); return; }
@@ -753,6 +952,7 @@ function scan() {
 }
 
 function finishWin() {
+  mochiCelebrationPending = true;
   if (tutorialActive === "movement") stopTutorial();
   s.shown = true; const stars = rate(s.steps, s.par, s.hinted, s.mistakes);
   const boss = !s.custom && (s.i + 1) % 4 === 0;
@@ -764,7 +964,7 @@ function finishWin() {
     ...(s.w.detective && s.detectiveSolved ? [{ label: "Surface identified", xp: 45 }] : []),
     ...(boss ? [{ label: "Chapter boss", xp: 80 }] : [])
   ];
-  let gainedXp = 0, newAchievements = [];
+  let gainedXp = 0, newAchievements = [], restoredChapter;
   if (!s.custom) {
     gainedXp = recordLegacyBest(save, s.w.id, stars, medals);
     save.journal[shapeName(topologyFor(s.w, s))] = true;
@@ -772,7 +972,7 @@ function finishWin() {
     unlock("first_world", "First world mapped", 75);
     const chapterLevels = LEVELS.filter(level => level.chapter === s.w.chapter);
     if (chapterLevels.every(level => save.stars[level.id])) {
-      chapterReveal ||= !save.achievements[`chapter_${s.w.chapter}`];
+      if (!save.achievements[`chapter_${s.w.chapter}`]) restoredChapter = CHAPTERS.find(chapter => chapter.id === s.w.chapter);
       unlock(`chapter_${s.w.chapter}`, `${CHAPTERS.find(chapter => chapter.id === s.w.chapter)?.name} mastered`, 150);
     }
     if (LEVELS.every(level => save.stars[level.id])) unlock("campaign", "Topology campaign complete", 500);
@@ -810,9 +1010,13 @@ function finishWin() {
   const completedRun = s;
   magic.onGame("goal", { fraction: (s.w.goal.x + .5) / s.w.W });
   const present = () => {
-    if (s !== completedRun) return;
+    if (s !== completedRun || $("ov").open) return;
+    endVictory = undefined;
+    $("skipVictory").hidden = true;
     document.body.classList.remove("celebrating");
     if (!s?.won || screen !== "game") return;
+    showRestoration($("chapterRestoration"), restoredChapter, "+150 XP chapter reward", magic.calm());
+    if (restoredChapter) sfx.constellation();
     openResult();
     magic.mount("game", true);
     magic.onGame("result", { accessory });
@@ -820,7 +1024,11 @@ function finishWin() {
   };
   if (magic.calm()) present();
   else if (boss) stageBossScene("clear", 1050, present);
-  else setTimeout(present, stars === 3 ? 620 : 430);
+  else {
+    $("skipVictory").hidden = false;
+    endVictory = present;
+    setTimeout(() => { if (endVictory === present) present(); }, stars === 3 ? 720 : 540);
+  }
 }
 
 $("predictBtn").onclick = () => {
@@ -841,8 +1049,11 @@ $("predictBtn").onclick = () => {
   }
   ui();
 };
-$("c").addEventListener("click", event => {
-  if (!s.predicting) return; const cell = renderer.cellAt(event.clientX, event.clientY, s.w); if (!cell) return;
+stage.addEventListener("click", event => {
+  if (!s.predicting || physical?.mode === "board" && physical.didOrbit) return;
+  const cell = physical?.mode === "board" ? physical.pick(event.clientX, event.clientY)
+    : renderer.cellAt(event.clientX, event.clientY, s.w);
+  if (!cell) return;
   s.predictionDraft = cell; showToast(`Selected column ${cell.x + 1}, row ${cell.y + 1}.`); ui();
 });
 $("submitGuess").onclick = () => {
@@ -898,12 +1109,14 @@ $("skipTransit").onclick = () => transitionFinish?.();
 $("worldPulse").onclick = () => {
   if (transitionFinish || $("worldPulse").hidden) return;
   s.pulseUntil = performance.now() + 1500;
+  renderer.effects.emit(s.pos.x, s.pos.y, s.pulseUntil - 1500, { color: "#bae9fc", wave: Math.max(s.w.W, s.w.H) / 2 });
   sfx.pulse();
   magic.onGame("pulse");
   $("worldPulse").setAttribute("aria-pressed", "true");
 };
 $("again").onclick = () => load(s.custom ? s.w : s.i);
-$("reset").onclick = () => load(s.custom ? s.w : s.i); $("undo").onclick = undo; $("hintBtn").onclick = hint;
+$("reset").onclick = () => { sfx.restart(); load(s.custom ? s.w : s.i); };
+$("undo").onclick = undo; $("hintBtn").onclick = hint;
 $("scanBtn").onclick = scan;
 $("closeResult").onclick = closeResult;
 $("resultLevels").onclick = () => {
@@ -954,10 +1167,8 @@ document.querySelector(".brand").onclick = event => {
   event.preventDefault(); showScreen("home");
 };
 $("continueBtn").onclick = () => {
-  if (LEVELS.every(level => save.stars[level.id])) {
-    const next = EXPANSION_LEVELS.find(level => !save.stars[level.id] && expansionAccess(level.id, save.stars).unlocked);
-    if (next) { openExpansion(next.id); return; }
-  }
+  const next = nextExpansionDestination();
+  if (next) { openExpansion(next.id); return; }
   if (s.custom || s.won || s.lost || !s.steps) play(resumeIndex());
   else showScreen("game");
 };
@@ -1014,12 +1225,12 @@ addEventListener("keydown", event => {
 });
 
 let swipe;
-$("c").addEventListener("touchstart", event => {
+stage.addEventListener("touchstart", event => {
   const touch = event.touches[0];
   swipe = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY, id: touch.identifier } : null;
 }, { passive: true });
-$("c").addEventListener("touchcancel", () => { swipe = null; }, { passive: true });
-$("c").addEventListener("touchend", event => {
+stage.addEventListener("touchcancel", () => { swipe = null; }, { passive: true });
+stage.addEventListener("touchend", event => {
   const origin = swipe;
   swipe = null;
   if (!origin || modalOpen() || screen !== "game" || s.predicting) return;
@@ -1031,19 +1242,81 @@ $("c").addEventListener("touchend", event => {
 }, { passive: true });
 
 let resizeFrame;
+$("physicalToggle").onclick = () => {
+  physicalBoard = !physicalBoard;
+  syncPhysical();
+  refitBoard();
+};
+$("homeSettings").onclick = () => showGameDialog($("settingsDialog"), $("homeSettings"));
+$("homeJournal").onclick = () => $("journalBtn").click();
+$("homePetMochi").onclick = () => {
+  magic.companionAction();
+  if (physical?.mode === "menu") physical.mochiCelebrateUntil = performance.now() + 850;
+};
+$("homeTouchTail").onclick = () => {
+  magic.companionAction(true);
+  if (physical?.mode === "menu") physical.mochiCelebrateUntil = performance.now() + 850;
+};
+$("homeLightGateway").onclick = () => {
+  if (physical?.mode === "menu" && physical.interactIsland({ action: "star", object: physical.beacon }, performance.now())) sfx.tile();
+};
+$("physicalRotate").onclick = () => { if (!s.predicting) physical?.orbit(Math.PI / 4); };
+$("physicalZoomOut").onclick = () => { if (!s.predicting) physical?.zoomBoard(.86); };
+$("physicalZoomIn").onclick = () => { if (!s.predicting) physical?.zoomBoard(1 / .86); };
+const fieldTools = $("fieldTools");
+$("actionTools").onclick = () => {
+  fieldTools.open = !fieldTools.open;
+  if (fieldTools.open) fieldTools.querySelector("summary").focus();
+};
+fieldTools.addEventListener("toggle", () => {
+  $("actionTools").setAttribute("aria-expanded", String(fieldTools.open));
+  if (!fieldTools.open && !document.activeElement?.getClientRects().length) $("actionTools").focus();
+});
+$("physicalTop").onclick = () => { if (!s.predicting) physical?.overhead(); };
+$("physicalReset").onclick = () => { if (!s.predicting) physical?.reset(); };
+function refitBoard() {
+  const game = $("gameScreen");
+  if (!s || game.hidden) return;
+  const style = getComputedStyle(game);
+  const stacked = style.getPropertyValue("--side-by-side").trim() !== "1";
+  const height = selector => game.querySelector(selector).getBoundingClientRect().height;
+  const gap = parseFloat(style.rowGap) || 0;
+  const notes = game.querySelector(".learning-dock");
+  const chrome = game.getBoundingClientRect().top + scrollY + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+  const reserved = (notes.open ? 0 : notes.offsetHeight) + height(".cover-viz") + gap * (stacked ? 5 : 2) +
+    (stacked ? height(".game-brief") + height(".game-rail") : 0);
+  const budget = Math.max(148, Math.floor(Math.min(innerHeight, visualViewport?.height ?? innerHeight) - chrome - reserved - 2));
+  const value = `${budget}px`;
+  if (game.style.getPropertyValue("--stage-budget") !== value) game.style.setProperty("--stage-budget", value);
+  renderer.resize(s.w);
+}
 const refit = () => {
   cancelAnimationFrame(resizeFrame);
-  resizeFrame = requestAnimationFrame(() => { if (s) renderer.resize(s.w); });
+  resizeFrame = requestAnimationFrame(refitBoard);
 };
 addEventListener("resize", refit);
 addEventListener("orientationchange", refit);
-if (typeof ResizeObserver === "function") new ResizeObserver(refit).observe(document.querySelector(".stage"));
+visualViewport?.addEventListener("resize", refit);
+if (typeof ResizeObserver === "function") {
+  const boardFit = new ResizeObserver(refit);
+  for (const selector of [".topbar",".stage",".game-brief",".game-rail",".learning-dock",".cover-viz"]) {
+    boardFit.observe(document.querySelector(selector));
+  }
+}
 initLabs({ save, persist, onPlay: play });
 const first = LEVELS.findIndex(level => !save.stars[level.id]); load(first < 0 ? 0 : first);
 
 // Localhost-only animation previews never call movement, scoring, or persistence code.
 const animationLab = $("animationLab"), developmentHost = ["localhost", "127.0.0.1"].includes(location.hostname);
-if (developmentHost) {
+const debugOptions = new URLSearchParams(location.search);
+if (developmentHost && (debugOptions.has("debug") || debugOptions.has("preview"))) {
+  const mochiSelect = $("mochiPreview");
+  mochiSelect.replaceChildren(...magic.previewPoses.map(name => new Option(name.toLowerCase(), name)));
+  $("previewMochi").onclick = () => magic.previewPose(mochiSelect.value);
+  $("previewRestoration").onclick = () => {
+    previewVictory("boss");
+    showRestoration($("chapterRestoration"), CAMPAIGN_CHAPTERS[0], "Animation preview", magic.calm());
+  };
   $("debugToggle").hidden = false;
   const openDebug = () => {
     $("settingsDialog").close();
@@ -1055,6 +1328,7 @@ if (developmentHost) {
   $("debugToggle").onclick = openDebug;
   const clearIdlePreview = () => { renderer.setIdlePhase(0); stage.classList.remove("idle-two", "idle-three"); };
   const previewVictory = kind => {
+    showRestoration($("chapterRestoration"), null);
     const titles = { victory: "World Conquered!", perfect: "Flawless Crossing!", boss: "Chapter Conquered!" }, starCount = kind === "victory" ? 1 : 3;
     $("ov").className = `result-dialog ${kind === "victory" ? "clear" : kind}`; $("stars").textContent = "★".repeat(starCount) + "☆".repeat(3 - starCount);
     $("resultTitle").textContent = titles[kind]; $("res").textContent = "Animation preview · gameplay and saved progress are unchanged";
@@ -1075,7 +1349,7 @@ if (developmentHost) {
     } else if (action === "seam" || action === "twist") renderer.previewSeam(action === "twist");
     else previewVictory(action);
   });
-  const requestedPreview = new URLSearchParams(location.search).get("preview");
+  const requestedPreview = debugOptions.get("preview");
   if (requestedPreview) setTimeout(() => {
     openDebug();
     animationLab.querySelector(`[data-preview="${CSS.escape(requestedPreview)}"]`)?.click();
@@ -1085,16 +1359,27 @@ let frameId;
 function loop(time) {
   if (!document.hidden) {
     const blocked = modalOpen();
+    const expeditionScene = physical && blocked ? advanced.physicalView() : null;
+    if (expeditionScene) {
+      physical.mount(expeditionScene.host, "advanced", expeditionScene.worlds, expeditionScene.chapter);
+      physical.frame(time, expeditionScene.states, 360, renderer.reducedMotion, renderer.effects.quality);
+    } else if (physical?.mode === "advanced") syncPhysical();
     renderer.effectsPaused = blocked || tutorialActive || document.body.dataset.ambient === "false";
     if (!blocked && screen === "game") {
       const animation = s.anim;
-      renderer.draw(s, time);
+      if (physical?.mode === "board") {
+        const duration = renderer.moveDuration(animation?.wrapped);
+        physical.frame(time, s, duration, renderer.reducedMotion, renderer.effects.quality, magic.companionVisual());
+        renderer.activeSeamKey = "";
+        if (animation && time - animation.t >= duration) { s.anim = null; s.landedAt = time; }
+      } else renderer.draw(s, time);
       if (s.pulseUntil && time >= s.pulseUntil) {
         s.pulseUntil = 0;
         $("worldPulse").setAttribute("aria-pressed", "false");
       }
       if (renderer.activeSeamKey && renderer.activeSeamKey !== previousSeamKey && !tutorialActive && !s.w?.hidden) sfx.seam();
       previousSeamKey = renderer.activeSeamKey;
+      if (animation && !s.anim) sfx.landing(Math.max(-.55, Math.min(.55, s.pos.x / Math.max(1, s.w.W - 1) - .5)));
       if (animation?.wrapped && !s.anim) {
         s.portalAfter = { dx: animation.dx, dy: animation.dy, until: time + 240 };
         if (animation.reaction === "HAPPY") sfx.predict();
@@ -1107,6 +1392,29 @@ function loop(time) {
         queuedDirection = undefined;
         go(...direction);
       }
+    } else if (!blocked && screen === "home" && physical?.mode) {
+      const calm = magic.calm() || document.body.dataset.ambient === "false";
+      if (physical.mode === "menu" && mochiCelebrationPending) {
+        physical.mochiCelebrateUntil = time + 1450;
+        mochiCelebrationPending = false;
+      }
+      if (physical.mode === "mochi" && mochiLab.turntable && !calm) physical.azimuth = time * .0008;
+      physical.frame(time, null, 0, calm, renderer.effects.quality, magic.companionVisual(), mochiLab);
+      if (physical.mode === "mochi" && time >= mochiStatsAt) {
+        mochiStatsAt = time + 300;
+        const model = physical.mochi;
+        $("mochi3dStats").textContent = `Procedural mesh · ${model.triangles.toLocaleString()} triangles · ${model.bones} skin bones · ${model.joints} articulated joints · ${model.clips.length} clips · ${model.state} · ${model.interval.toFixed(1)} ms frame interval · vertex color, no textures`;
+      } else if (physical.mode === "menu" && mochiTrackingRequested && time >= mochiStatsAt) {
+        mochiStatsAt = time + 120;
+        const { x, speed, yaw } = physical.mochiMotion;
+        Object.assign(physical.canvas.dataset, { mochiX: x.toFixed(3), mochiSpeed: speed.toFixed(3),
+          mochiYaw: yaw.toFixed(3), mochiClip: physical.mochi.state, mochiBehavior: physical.mochiBehavior,
+          mochiTargets: JSON.stringify([1.1, 5.55].map(x => physical.projectMenuPath(x))) });
+      }
+    } else if (!blocked && physical?.mode === "atlas") {
+      physical.frame(time, { progress: atlasProgress, selected: $("chapters").value }, 0, magic.calm(), renderer.effects.quality);
+    } else if (!blocked && physical?.mode === "room") {
+      physical.frame(time, { ...observatory.spatialState(), ...roomSignal }, 0, magic.calm(), renderer.effects.quality, magic.companionVisual());
     } else if (blocked) {
       queuedDirection = undefined;
     }
@@ -1116,6 +1424,7 @@ function loop(time) {
 }
 // The run is initialized before the first rendered frame.
 (function loopStart() { loop(performance.now()); })();
+startPhysical();
 document.addEventListener("visibilitychange", () => {
   document.body.toggleAttribute("data-page-paused", document.hidden);
   if (document.hidden) queuedDirection = undefined;

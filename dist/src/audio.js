@@ -3,24 +3,34 @@ let master;
 let buses;
 let muted = false;
 let ambientTimer;
+let musicTimer;
+let scoreScene = "home", activeScore, scoreBar = 0, scoreAt = 0, scoreQueued = false;
 let noiseBuffer;
 let ready = false;
 let bossAudio = false;
 let observatoryAudio = false;
-export function setObservatoryAudio(value) { observatoryAudio = Boolean(value); }
+export function setObservatoryAudio(value) { observatoryAudio = Boolean(value); queueScore(); }
+let currentChapter = 0;
+const chapterAmbience = [
+  [73.42,110,146.83], [65.41,103.83,155.56], [82.41,123.47,185],
+  [55,82.41,130.81], [61.74,92.50,146.83], [55,77.78,116.54],
+  [65.41,98,146.83], [73.42,110,164.81], [69.30,103.83,138.59], [55,82.41,123.47],
+];
+export function setChapterAudio(id) { currentChapter = Number.isInteger(id) ? id : 0; queueScore(); }
+export function setSoundScene(scene) { scoreScene = scene; queueScore(); }
 let bossHarmony;
 const voices = new Map();
 const lastCue = new Map();
 const MAX_VOICES = 24;
-export const audioDefaults = Object.freeze({ master: 72, effects: 70, ambient: 22, mochi: 35, ambience: false, gentle: false });
+export const audioDefaults = Object.freeze({ master: 72, effects: 70, ambient: 22, music: 26, mochi: 35, ambience: false, playMusic: false, gentle: false });
 let mix = { ...audioDefaults };
 
 export function normalizeAudio(saved) {
   const result = { ...audioDefaults };
-  for (const key of ["master", "effects", "ambient", "mochi"]) {
+  for (const key of ["master", "effects", "ambient", "music", "mochi"]) {
     if (Number.isFinite(saved?.[key])) result[key] = Math.max(0, Math.min(100, Math.round(saved[key])));
   }
-  for (const key of ["ambience", "gentle"]) result[key] = saved?.[key] === true;
+  for (const key of ["ambience", "playMusic", "gentle"]) result[key] = saved?.[key] === true;
   return result;
 }
 
@@ -34,6 +44,7 @@ function applyMix() {
   ramp(buses.effects, mix.effects / 100 * (mix.gentle ? .58 : 1));
   ramp(buses.mochi, mix.mochi / 100 * (mix.gentle ? .42 : 1));
   ramp(buses.ambient, mix.ambience && !mix.gentle ? mix.ambient / 100 : 0);
+  ramp(buses.music, mix.playMusic ? mix.music / 100 * (mix.gentle ? .48 : 1) : 0);
 }
 
 export function setAudioPreferences(value) {
@@ -42,6 +53,7 @@ export function setAudioPreferences(value) {
   applyMix();
   if (wasAmbient && (!mix.ambience || mix.gentle || mix.ambient === 0)) stopVoices("ambient", .15);
   scheduleAmbient();
+  scheduleMusic();
 }
 
 export function activateAudio() {
@@ -59,7 +71,7 @@ export function activateAudio() {
       compressor.ratio.value = 5;
       compressor.attack.value = 0.004;
       compressor.release.value = 0.2;
-      buses = Object.fromEntries(["effects", "ambient", "mochi"].map(key => {
+      buses = Object.fromEntries(["effects", "ambient", "music", "mochi"].map(key => {
         const bus = ctx.createGain();
         bus.gain.value = 0;
         bus.connect(compressor);
@@ -70,8 +82,9 @@ export function activateAudio() {
     }
     if (!ready) applyMix();
     ready = true;
-    if (ctx.state !== "running") ctx.resume().then(scheduleAmbient, () => { ready = false; });
-    else scheduleAmbient();
+    const schedule = () => { scheduleAmbient(); scheduleMusic(); };
+    if (ctx.state !== "running") ctx.resume().then(schedule, () => { ready = false; });
+    else schedule();
   } catch {
     ready = false;
   }
@@ -82,11 +95,13 @@ export function setMuted(value) {
   applyMix();
   if (muted) stopVoices(null, .15);
   scheduleAmbient();
+  scheduleMusic();
 }
 
 export function setBossAudio(value, motif) {
   bossAudio = Boolean(value);
   bossHarmony = bossAudio && motif ? motif.map(note => note / 4) : undefined;
+  queueScore();
 }
 
 export function pauseAudio() {
@@ -94,6 +109,9 @@ export function pauseAudio() {
   ready = false;
   clearTimeout(ambientTimer);
   ambientTimer = undefined;
+  clearTimeout(musicTimer);
+  musicTimer = undefined;
+  scoreAt = 0;
   stopVoices();
   applyMix();
   if (ctx.state === "running") ctx.suspend().catch(() => {});
@@ -107,19 +125,27 @@ function stopVoices(bus, fade = 0) {
   if (!ctx) return;
   for (const [source, voice] of voices) {
     if (bus && voice.bus !== bus) continue;
-    source.stop(Math.min(voice.stop, ctx.currentTime + fade));
+    const stop = Math.min(voice.stop, ctx.currentTime + fade);
+    if (fade) {
+      const gain = voice.envelope.gain;
+      if (typeof gain.cancelAndHoldAtTime === "function") gain.cancelAndHoldAtTime(ctx.currentTime);
+      else gain.cancelScheduledValues(ctx.currentTime);
+      gain.setTargetAtTime(0.0001, ctx.currentTime, fade / 5);
+    }
+    source.stop(stop);
+    voice.stop = stop;
     if (!fade) voice.cleanup();
   }
 }
 
-function track(source, bus, stop, ...nodes) {
+function track(source, bus, stop, envelope, ...nodes) {
   function cleanup() {
     if (!voices.has(source)) return;
     voices.delete(source);
-    for (const node of [source, ...nodes]) node.disconnect();
+    for (const node of [source, envelope, ...nodes]) node.disconnect();
   }
   source.onended = cleanup;
-  voices.set(source, { bus, stop, cleanup });
+  voices.set(source, { bus, stop, envelope, cleanup });
 }
 
 function cooldown(key, interval) {
@@ -176,7 +202,7 @@ function noise({ duration = 0.12, gain = 0.025, delay = 0, frequency = 900, end 
   source.connect(filter).connect(envelope).connect(buses.effects);
   source.start(start, Math.random() * Math.max(0, .96 - duration));
   source.stop(start + duration + 0.02);
-  track(source, "effects", start + duration + .02, filter, envelope);
+  track(source, "effects", start + duration + .02, envelope, filter);
 }
 
 function chord(notes, { delay = 0, duration = 0.32, gain = 0.026, type = "triangle", attack, bus } = {}) {
@@ -192,13 +218,93 @@ function scheduleAmbient() {
   }
   if (ambientTimer !== undefined) return;
   const notes = bossHarmony ?? (bossAudio ? [73.42, 110, 146.83, 219.99]
-    : observatoryAudio ? [65.41, 98, 130.81, 164.81] : [82.41, 123.47, 164.81, 246.94]);
+    : observatoryAudio ? [65.41, 98, 130.81, 164.81] : chapterAmbience[currentChapter - 1] ?? [82.41, 123.47, 164.81, 246.94]);
   chord(notes, { duration: 11, attack: 4, gain: .022, type: "sine", bus: "ambient" });
   if (Math.random() < .45) voice({ freq: 493.88, duration: 4, attack: 1.8, gain: .009, delay: 3, bus: "ambient" });
   ambientTimer = setTimeout(() => {
     ambientTimer = undefined;
     scheduleAmbient();
   }, 9000);
+}
+
+// Original eight-bar scores. Chord degrees use semitones relative to the tonic.
+const scores = {
+  home: { tonic: 48, bar: 4.6, chords: [[0,7,16],[9,16,24],[5,12,21],[7,14,23]], tune: [2,1,0,1], color: "piano" },
+  campaign: { tonic: 45, bar: 5.2, chords: [[0,7,16],[5,12,19],[2,9,17],[7,14,21]], tune: [1,2,1,0], color: "piano" },
+  advanced: { tonic: 45, bar: 5.2, chords: [[0,7,15],[3,10,17],[5,12,20],[7,14,22]], tune: [1,0,2,1], color: "glass" },
+  boss: { tonic: 43, bar: 5.6, chords: [[0,7,15],[8,15,22],[5,12,19],[7,14,20]], tune: [0,2,1,2], color: "glass" },
+  observatory: { tonic: 55, bar: 4.1, chords: [[0,7,16],[4,11,19],[5,12,21],[7,14,23]], tune: [2,0,1,2], color: "box" },
+  map: { tonic: 46, bar: 5.4, chords: [[0,7,16],[5,12,22],[9,16,23],[2,9,19]], tune: [2,1,2,0], color: "glass" },
+  victory: { tonic: 48, bar: 5, chords: [[0,7,16],[5,12,21],[7,14,23],[0,12,19]], tune: [0,1,2,1], color: "piano" },
+};
+const frequency = note => 440 * 2 ** ((note - 69) / 12);
+function scoreName() {
+  if (scoreScene === "victory") return "victory";
+  if (bossAudio) return "boss";
+  if (observatoryAudio || scoreScene === "observatory") return "observatory";
+  if (scoreScene === "game" || currentChapter > 0) return currentChapter >= 7 ? "advanced" : "campaign";
+  return scoreScene === "map" || scoreScene === "challenge" || scoreScene === "creator" ? "map" : "home";
+}
+function queueScore() {
+  if (scoreQueued) return;
+  scoreQueued = true;
+  queueMicrotask(() => { scoreQueued = false; scheduleMusic(); });
+}
+
+function scheduleMusic() {
+  if (!mix.playMusic || !ready || ctx?.state !== "running" || document.hidden || muted || !mix.master || !mix.music) {
+    clearTimeout(musicTimer);
+    musicTimer = undefined;
+    if (activeScore) stopVoices("music", .12);
+    activeScore = undefined;
+    scoreAt = 0;
+    return;
+  }
+  const next = scoreName();
+  if (activeScore !== next) {
+    clearTimeout(musicTimer);
+    musicTimer = undefined;
+    stopVoices("music", .65);
+    activeScore = next;
+    scoreBar = 0;
+    scoreAt = ctx.currentTime;
+  }
+  if (musicTimer !== undefined) return;
+  const { tonic, bar, chords, tune, color } = scores[next];
+  const delay = Math.max(0, scoreAt - ctx.currentTime);
+  const voicing = chords[scoreBar % 4], variation = scoreBar % 8 >= 4;
+  const pad = { bus: "music", delay, duration: bar + .35, attack: .8, gain: .037 };
+  voice({ ...pad, freq: frequency(tonic - 12 + voicing[0]), pan: -.16 });
+  voice({ ...pad, freq: frequency(tonic + voicing[1]), type: "triangle", gain: .019, pan: .16 });
+  for (const [index, beat] of (variation ? [.07,.31,.65] : [.06,.26,.49,.76]).entries()) {
+    const freq = frequency(tonic + voicing[tune[index]] + (color === "box" ? 12 : 0));
+    const note = { bus: "music", delay: delay + beat * bar, pan: index % 2 ? .26 : -.22 };
+    voice({ ...note, freq, duration: color === "box" ? 1.02 : 1.65, attack: .018, gain: .053 });
+    if (!mix.gentle) voice({ ...note, freq: freq * (color === "glass" ? 2.76 : 2), duration: .51, attack: .021, gain: .015 });
+  }
+  scoreBar++;
+  scoreAt = Math.max(scoreAt, ctx.currentTime) + bar;
+  musicTimer = setTimeout(() => { musicTimer = undefined; scheduleMusic(); },
+    Math.max(25, (scoreAt - ctx.currentTime - .11) * 1000));
+}
+
+export function captureGameAudio() {
+  if (!ctx || typeof ctx.createMediaStreamDestination !== "function") return null;
+  const destination = ctx.createMediaStreamDestination();
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  const samples = new Float32Array(analyser.fftSize);
+  master.connect(analyser).connect(destination);
+  return { stream: destination.stream, level() {
+    analyser.getFloatTimeDomainData(samples);
+    let peak = 0;
+    for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+    return peak;
+  }, release() {
+    master.disconnect(analyser);
+    analyser.disconnect();
+    destination.stream.getTracks().forEach(track => track.stop());
+  } };
 }
 
 // Kept as a small public primitive for backwards compatibility and quick sound prototyping.
@@ -210,8 +316,37 @@ export const sfx = {
   move() {
     if (!cooldown("move", 65)) return;
     const pitch = .94 + Math.random() * .12;
-    voice({ freq: 285 * pitch, end: 235 * pitch, duration: .069, gain: .023 });
-    voice({ freq: 570 * pitch, end: 520 * pitch, duration: .046, type: "triangle", gain: .007, delay: .008 });
+    noise({ duration: .077, gain: .017, frequency: 680 * pitch, end: 260, type: "bandpass" });
+    voice({ freq: 196 * pitch, end: 163 * pitch, duration: .093, attack: .013, gain: .014 });
+  },
+  landing(pan = 0) {
+    if (!cooldown("land", 90)) return;
+    voice({ freq: 172, end: 123, duration: .10, attack: .013, gain: .016, pan });
+  },
+  hint() {
+    chord([392, 587.33], { duration: .27, attack: .027, gain: .019, type: "sine" });
+  },
+  restart() {
+    noise({ duration: .18, gain: .013, frequency: 940, end: 370 });
+    voice({ freq: 329.63, end: 261.63, duration: .22, attack: .036, gain: .017 });
+  },
+  preview() {
+    chord([261.63, 392, 523.25], { duration: .65, attack: .08, gain: .035, type: "sine", bus: "effects" });
+    if (mix.playMusic) voice({ freq: 659.25, delay: .27, duration: .62, gain: .045, bus: "music" });
+    if (mix.ambience && !mix.gentle) voice({ freq: 196, delay: .1, duration: .9, attack: .31, gain: .055, bus: "ambient" });
+    voice({ freq: 478, end: 431, delay: .49, duration: .15, attack: .02, gain: .028, bus: "mochi" });
+  },
+  undo() {
+    voice({ freq: 523.25, duration: .115, attack: .016, gain: .014 });
+    voice({ freq: 392, duration: .17, attack: .024, gain: .021, delay: .05 });
+  },
+  gravity() {
+    voice({ freq: 293.66, end: 196, duration: .22, attack: .035, gain: .025 });
+    noise({ duration: .095, gain: .012, frequency: 360, end: 190, type: "lowpass", delay: .1 });
+  },
+  crate() {
+    if (!cooldown("crate", 110)) return;
+    voice({ freq: 147, end: 120, duration: .1, attack: .013, gain: .02 });
   },
   wrap({ flipped = false, direction = 0, duration = .48 } = {}) {
     const pan = direction * .24;
@@ -228,6 +363,15 @@ export const sfx = {
   seam() {
     if (mix.gentle || !available("effects") || !cooldown("seam", 880)) return;
     voice({ freq: 440, end: 660, duration: .22, attack: .075, gain: .016 });
+  },
+  portal() {
+    if (!cooldown("portal", 160)) return;
+    voice({ freq: 196, end: 98, duration: .23, attack: .032, gain: .025, pan: -.28 });
+    chord([392, 587.33, 880], { delay: .18, duration: .34, attack: .034, gain: .019, type: "sine" });
+  },
+  hover() {
+    if (mix.gentle || !available("effects") || !cooldown("hover", 160)) return;
+    voice({ freq: 539, end: 506, duration: .086, attack: .019, gain: .008 });
   },
   pulse() {
     if (!cooldown("pulse", 500)) return;
@@ -247,7 +391,7 @@ export const sfx = {
   },
   button() {
     if (mix.gentle || !cooldown("button", 100)) return;
-    voice({ freq: 285, end: 226, duration: .043, type: "triangle", gain: .014 });
+    voice({ freq: 392, duration: .062, attack: .009, gain: .014 });
   },
   menu(open) {
     if (mix.gentle || !cooldown("menu", 130)) return;

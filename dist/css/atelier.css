@@ -51,17 +51,26 @@ dialog::backdrop { backdrop-filter: none; background: #030817c9; }
 }
 body {
   background:
-    radial-gradient(ellipse at 48% 35%, #30445290, transparent 58%),
-    radial-gradient(ellipse at 80% 0%, #58485c78, transparent 56%),
+    var(--sky-horizon, none),
+    radial-gradient(ellipse at 48% 35%, var(--sky-cloud, #30445290), transparent 66%),
+    radial-gradient(ellipse at 86% 5%, var(--sky-haze, #58485c78), transparent 52%),
     radial-gradient(circle, #d5dfed72 1px, transparent 1.4px) 19px 8px / 137px 113px,
     radial-gradient(circle, #bbc9dd55 .6px, transparent 1.2px) 45px 30px / 83px 67px,
     var(--night);
 }
+body:has(#gameScreen:not([hidden])) {
+  --sky-horizon: radial-gradient(ellipse at 48% 112%, color-mix(in srgb, var(--chapter-light, #9397b7) 16%, transparent), transparent 54%);
+  --sky-cloud: color-mix(in srgb, var(--chapter-cloud, #304452) 74%, transparent);
+  --sky-haze: color-mix(in srgb, var(--chapter-light, #9397b7) 20%, transparent);
+}
+#gameScreen #chapterName { color: var(--chapter-light, var(--cyan)); }
+body:is([data-page-paused], :has(dialog[open]), :has(.predicting))::after { animation-play-state: paused; }
+body:is([data-calm="true"], [data-ambient="false"])::after { animation: none; transform: none; }
 body .topbar {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,23rem) minmax(0,1fr);
   align-items: center;
-  flex-wrap: wrap;
   min-height: 0;
   gap: var(--s2) var(--s4);
   padding: calc(var(--s2) + env(safe-area-inset-top, 0px)) clamp(var(--s3), 4vw, var(--s7)) var(--s2);
@@ -70,13 +79,16 @@ body .topbar {
   box-shadow: none;
   backdrop-filter: none;
 }
-.topbar .top-actions { margin: 0; max-width: none; }
-.topbar .brand { width: auto; flex: 0 1 auto; }
-.topbar .top-progress { margin-inline: auto; width: auto; }
+.topbar .top-actions { grid-area: 1 / 3; display: flex; justify-self: end; margin: 0; max-width: 100%; min-width: 0; }
+.topbar .brand { grid-area: 1 / 1; width: auto; min-width: 0; justify-self: start; }
+.topbar .brand-mark { flex: 0 0 auto; }
+.topbar .top-progress { grid-area: 1 / 2; min-width: 0; margin: 0; width: 100%; grid-template-columns: auto minmax(0,1fr); }
+.topbar .top-progress .progress-track { width: 100%; }
 body:has(#homeScreen:not([hidden])) #levelsBtn { display: none; }
 body :is(main,dialog,.topbar) button:not(.map-node,.magic-lane button,.forge-grid button,.creator-grid button) {
   font-family: var(--font-body);
   font-weight: 650;
+  min-height: 44px;
   border-radius: var(--s2);
   border: 1px solid var(--quiet-line);
   background: var(--indigo);
@@ -100,57 +112,127 @@ body :is(button,a,summary,select,input,textarea,canvas):focus-visible { outline:
   min-height: 0;
   grid-template-columns: minmax(0,1fr);
   justify-items: center;
-  gap: var(--s3);
-  padding: clamp(var(--s4), 5dvh, var(--s7)) var(--s3) var(--s6);
+  gap: var(--s2);
+  padding: clamp(var(--s3), 3dvh, var(--s6)) var(--s3) var(--s5);
   text-align: center;
 }
-.home-copy h1 { color: var(--moon-ink); font-size: clamp(2.4rem, 8vw, 5rem); letter-spacing: -.065em; line-height: 1; }
+body:has(#homeScreen:not([hidden])) .topbar { display: none; }
+/* Companion artwork is rendered in world space on the title island. */
+.mochi { visibility: hidden; }
+.home-copy h1 { color: #fff0d6; font: 400 clamp(2.65rem, 7.1vw, 6.2rem)/.88 Georgia, serif; letter-spacing: -.085em; }
+.home-copy h1 span { color: #c3eaf0; font-style: italic; padding-inline-end: .08em; animation: none; }
+body[data-visual-quality="low"]::after { animation: none; transform: none; }
+body[data-visual-quality="low"] .mini-world::after { animation: none; }
 .home-copy p { color: var(--moon-muted); margin: var(--s2) auto 0; max-width: 36ch; font-size: 1rem; }
-.home-screen .mini-world { width: min(76vw, 39dvh, 22rem); min-width: min(11rem, 67vw); margin: 0; grid-row: auto; }
-.home-screen .home-actions { justify-content: center; }
+.home-screen .mini-world { width: min(98%, 68dvh, 39rem); min-width: 0; aspect-ratio: 600 / 410; margin: 0; grid-row: auto; background: none; }
+.mini-world-art { display: block; width: 100%; height: 100%; object-fit: contain; }
+.physical-host { position: relative; }
+.physical-world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#physicalMenu.physical-host { background: radial-gradient(ellipse at center, #5d56876b, transparent 66%); }
+#physicalMenu.physical-host .mini-world-art { visibility: hidden; animation: none; }
+body:has(#physicalMenu.physical-host) :is(#homeMagic .mochi,body > .mochi[data-follow]) { visibility: hidden; }
+.mochi-3d-lab { width: min(100% - 2rem, 65rem); margin: 0 auto 1rem; }
+.mochi-lab-views { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; margin-block: .5rem; }
+.mochi-lab-views label { display: inline-flex; align-items: center; gap: .3rem; }
+.mochi-lab-views input[type="range"] { width: 5.5rem; }
+#physicalMenu .physical-world { cursor: grab; touch-action: pan-y; }
+#physicalMenu .physical-world:active { cursor: grabbing; }
+.stage.physical-host #c { opacity: 0; pointer-events: none; }
+.stage.physical-host:has(#c:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.stage .physical-world { touch-action: none; }
+.physical-camera:not([hidden]) { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: center; }
+body #gameScreen .physical-camera button { min-height: 44px; padding-inline: .45rem; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not([data-calm="true"]):not([data-ambient="false"]) #homeScreen:not([hidden]) .mini-world-art { animation: island-drift 8s ease-in-out infinite; }
+  body:not([data-calm="true"]):not([data-ambient="false"]) #homeScreen:not([hidden]) .island-explorer { animation: island-wrap 8s linear infinite; }
+  body:not([data-calm="true"]):not([data-ambient="false"]) #homeScreen:not([hidden]) .island-beacon { animation: island-drift 3s ease-in-out infinite; }
+  body:not([data-calm="true"]):not([data-ambient="false"]) #homeScreen:not([hidden]) .island-seams { animation: island-signal 8s linear infinite; }
+}
+body:is([data-page-paused], :has(dialog[open])) :is(.mini-world-art,.island-explorer,.island-beacon,.island-seams) { animation-play-state: paused !important; }
+@keyframes island-drift { 50% { translate: 0 -5px; } }
+@keyframes island-wrap {
+  0%, 14% { translate: 0; opacity: 1; }
+  32% { translate: -64px; opacity: 1; }
+  35% { translate: -74px; opacity: 0; }
+  35.1% { translate: 226px; opacity: 0; }
+  40% { translate: 207px; opacity: 1; }
+  89%, 100% { translate: 0; opacity: 1; }
+}
+@keyframes island-signal { 0%, 24%, 49%, 100% { opacity: .72; } 35% { opacity: 1; stroke-width: 8px; } }
+.home-screen .home-actions { display: grid; justify-items: center; gap: var(--s1); }
+#homeDestination { margin: 0; font-size: .85rem; color: var(--moon-muted); }
 #continueBtn { min-height: 48px; min-width: min(15rem, 83vw); }
 .home-destinations {
   display: grid;
-  width: min(100%, 50rem);
+  width: min(100%, 44rem);
   grid-template-columns: repeat(5,minmax(0,1fr));
   gap: var(--s2);
-  margin-top: var(--s3);
+  margin-top: var(--s2);
 }
-.home-destinations > button { min-height: 48px; padding: var(--s2); font-size: .875rem; }
-.home-destinations > button span { display: block; color: var(--mint); font-size: 1.1rem; }
+body #homeScreen .home-destinations > button { display: flex; align-items: center; gap: var(--s1); min-width: 0; min-height: 44px; padding: var(--s1); font-size: .8rem; text-align: start; background: transparent; border-color: transparent; }
+body #homeScreen .home-destinations > button:hover { background: var(--raised); border-color: var(--mint); }
+body #homeScreen .home-destinations > button:active { background: #34495e; transform: translateY(1px); }
+.home-destinations svg { width: 19px; height: 19px; flex: none; fill: none; stroke: var(--mint); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #homeTools summary { padding: var(--s2); color: var(--moon-muted); cursor: pointer; }
 #homeTools > div { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); }
-#homeScreen { position: relative; }
+#homeScreen { position: relative; overflow-x: clip; }
 #homeScreen #homeMagic {
   position: absolute;
   width: min(18vw, 8rem);
   height: 70px;
   min-height: 0;
-  inset: clamp(10rem, 36dvh, 20rem) auto auto 15%;
+  inset: clamp(7rem, 25dvh, 14rem) auto auto 15%;
   margin: 0;
 }
+@media (min-width: 900px) {
+  .home-screen {
+    max-width: none;
+    min-height: 100dvh;
+    padding-inline: clamp(2rem, 7vw, 8rem);
+    grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+    grid-template-rows: repeat(4, auto);
+    align-content: center;
+    column-gap: 0;
+    align-items: center;
+    justify-items: stretch;
+    text-align: start;
+  }
+  .home-copy { grid-area: 1 / 1; align-self: end; z-index: 1; }
+  .home-copy p { margin-inline: 0; }
+  .home-screen .home-actions { grid-area: 2 / 1; justify-items: start; z-index: 1; }
+  .home-screen .mini-world { position: absolute; inset: 3dvh 2vw 3dvh calc(35% + 1vw); width: auto; height: auto; aspect-ratio: auto; transform: none; }
+  .home-destinations { grid-area: 3 / 1; grid-template-columns: minmax(0, 14rem); width: auto; z-index: 1; gap: 0; }
+  #homeTools { grid-area: 4 / 1; align-self: start; z-index: 1; }
+  #homeTools { position: relative; }
+  #homeTools > div { position: absolute; inset: auto 0 calc(100% + .25rem); justify-content: start; background: #18243a; border: 1px solid var(--line); border-radius: .7rem; padding: .5rem; max-height: 44dvh; overflow: auto; }
+  #homeScreen #homeMagic { inset: auto 12% 9% auto; }
+}
 @media (max-width: 680px) {
-  .home-destinations { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .home-destinations > button { min-height: 62px; }
-  #homeScreen #homeMagic { left: 4%; width: 95px; height: 48px; }
+  .home-destinations { grid-template-columns: repeat(3,minmax(0,1fr)); grid-auto-rows: 1fr; }
+  body #homeScreen .home-destinations > button { flex-direction: column; justify-content: center; text-align: center; font-size: .75rem; }
+  #homeScreen #homeMagic { inset: calc(3.8rem + min(32dvh, 11rem)) auto auto 1%; width: 85px; height: 48px; }
   #homeScreen #homeMagic .mochi { width: 64px; height: 42px; }
 }
-@media (max-width: 520px) {
-  .topbar .top-progress { order: 3; flex-basis: 100%; }
-  .topbar .top-actions { width: auto; flex: 0 0 auto; margin-inline-start: auto; }
+@media (max-width: 760px) {
+  body .topbar { grid-template-columns: minmax(0,1fr) auto; }
+  .topbar .top-progress { grid-area: 2 / 1 / 3 / -1; }
+  .topbar .top-actions { grid-area: 1 / 2; width: auto; }
   .topbar .top-actions button { width: auto; }
   .topbar .brand { gap: var(--s2); }
   .topbar .brand-mark { width: 28px; height: 28px; }
   .topbar .brand strong { font-size: .95rem; }
-  .home-screen .mini-world { width: min(68vw, 34dvh, 17rem); }
+  .home-screen .mini-world { width: min(100%, 55dvh, 30rem); }
 }
 @media (max-width: 375px) {
   body .topbar { column-gap: var(--s2); }
   .topbar .top-actions button { font-size: .75rem; padding-inline: var(--s2); }
 }
-.mini-constellation { position: absolute; inset: 2%; width: 96%; height: 96%; color: #b8d6e7; opacity: .55; pointer-events: none; }
-.mini-constellation path { stroke: currentColor; stroke-opacity: .55; stroke-width: 1.5; stroke-dasharray: 3 8; }
-.mini-constellation circle { fill: currentColor; }
+@media (max-width: 680px) and (max-height: 630px) {
+  .home-screen { padding-block: var(--s2); }
+  .home-screen .mini-world { width: min(100%, 40dvh, 15rem); }
+  #homeScreen #homeMagic { inset-block-start: calc(4rem + min(21dvh, 8rem)); }
+  .home-destinations { gap: var(--s1); margin-top: 0; }
+}
 .mini-world::after { content: ""; position: absolute; width: 13%; height: 1px; left: 12%; top: 22%; opacity: 0; background: linear-gradient(90deg,transparent,#e8f7ff); pointer-events: none; animation: orbit-meteor 29s 7s infinite; }
 @keyframes orbit-meteor { 0%,94%,100% { opacity: 0; } 95% { opacity: .8; transform: translate(0,0) rotate(27deg); } 98% { opacity: 0; transform: translate(150%,80px) rotate(27deg); } }
 @media (hover:hover) and (pointer:fine) {
@@ -160,7 +242,7 @@ body :is(button,a,summary,select,input,textarea,canvas):focus-visible { outline:
 /* Centered, board-sized game stage */
 #gameScreen {
   display: grid;
-  width: min(100%, 57rem);
+  width: min(100%, 92rem);
   max-width: none;
   grid-template-columns: minmax(0,1fr);
   grid-template-areas: "brief" "board" "rail" "notes";
@@ -168,7 +250,7 @@ body :is(button,a,summary,select,input,textarea,canvas):focus-visible { outline:
   align-items: start;
   gap: var(--s2);
   margin-inline: auto;
-  padding: var(--s3) var(--s3) max(var(--s5), env(safe-area-inset-bottom, 0px));
+  padding: var(--s2) var(--s3) max(var(--s2), env(safe-area-inset-bottom, 0px));
 }
 #gameScreen > .game-brief {
   grid-area: brief;
@@ -187,14 +269,20 @@ body :is(button,a,summary,select,input,textarea,canvas):focus-visible { outline:
 .run-counts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2) var(--s4); color: var(--moon-muted); font-size: .875rem; }
 .run-counts .par-track { display: none; }
 #gameScreen .board-column { grid-area: board; min-width: 0; width: 100%; }
-#gameScreen .world-platform { padding: 0; }
+#gameScreen .world-platform {
+  --rim: 0px;
+  --foot: 0px;
+  --stage-height: max(148px, min(var(--stage-budget, 40dvh), calc(var(--board-height, 5) * 82px + 48px)));
+  width: min(100%, calc((var(--stage-height) - 48px) / var(--board-aspect, .75) + 48px));
+  margin-inline: auto;
+  padding: 0;
+}
 #gameScreen .world-platform::before, #gameScreen .world-platform::after, #gameScreen .stage-frame::before { display: none; }
 #gameScreen .world-platform .stage-frame {
-  width: min(100%, calc(var(--board-width, 6) * 82px + 48px));
-  height: clamp(140px, min(calc((100vw - 72px) * var(--board-aspect, .75) + 48px), calc(100dvh - 380px)), calc(var(--board-height, 5) * 82px + 48px));
+  width: 100%;
+  height: var(--stage-height);
   margin: auto;
   padding: 0;
-  min-height: 0;
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -208,7 +296,7 @@ body :is(button,a,summary,select,input,textarea,canvas):focus-visible { outline:
   background: none;
   box-shadow: none;
 }
-#gameScreen #gameMagic { inset: auto 0 0 auto; width: 64px; height: 40px; }
+#gameScreen #gameMagic { inset: auto 0 0 auto; width: 64px; height: 40px; overflow: visible; }
 #gameMagic .mochi-rig { filter: drop-shadow(0 4px 3px #080b15a0); }
 #gameScreen .game-rail {
   grid-area: rail;
@@ -230,7 +318,57 @@ body :is(button,a,summary,select,input,textarea,canvas):focus-visible { outline:
 }
 .primary-mechanic, .action-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); }
 #gameScreen :is(.action-row,.primary-mechanic,.pad) button { min-height: 44px; }
-#gameScreen .action-row button { padding: var(--s2) var(--s3); }
+#gameScreen .action-row { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); width: min(100%, 28rem); }
+#gameScreen .action-row button { min-width: 0; padding: var(--s1) var(--s2); }
+#gameScreen .action-row { align-items: start; }
+#gameScreen .action-row > button,
+#gameScreen .camera-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .32rem;
+  min-height: 44px;
+  padding: .35rem .42rem;
+  font-size: .76rem;
+  white-space: nowrap;
+}
+#gameScreen .action-row svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#gameScreen .camera-menu { grid-column: 4; grid-row: 1; }
+#gameScreen #actionTools { grid-column: 5; grid-row: 1; }
+#gameScreen .camera-menu:not([open]) ~ .camera-options { display: none; }
+#gameScreen .camera-menu > summary {
+  width: 100%;
+  cursor: pointer;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--panel);
+}
+#gameScreen .camera-menu > summary::-webkit-details-marker { display: none; }
+#gameScreen .camera-options {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding: .4rem;
+  background: #152239;
+  border: 1px solid #63738f;
+  border-radius: .65rem;
+  box-shadow: 0 .5rem 1.8rem #090e1db0;
+}
+#gameScreen .camera-options .physical-camera { gap: inherit; }
 #gameScreen .primary-mechanic button { padding-inline: var(--s5); }
 #gameScreen .toast:empty, .control-note:empty { display: none; }
 #gameScreen .control-note { margin: 0; font-size: .825rem; color: var(--moon-muted); }
@@ -239,6 +377,10 @@ body :is(button,a,summary,select,input,textarea,canvas):focus-visible { outline:
 #gameScreen .pad { display: grid; width: auto; grid-template-columns: repeat(4,44px); grid-template-rows: 44px; gap: var(--s1); margin: 0; }
 #gameScreen .pad span { display: none; }
 #gameScreen .pad button { width: 44px; padding: 0; }
+@media (pointer: coarse), (max-width: 760px) {
+  #gameScreen .pad { grid-template-columns: repeat(3,44px); grid-template-rows: repeat(2,44px); }
+  #gameScreen .pad span { display: block; }
+}
 .movement-input summary {
   color: var(--moon-muted);
   cursor: pointer;
@@ -248,20 +390,25 @@ body :is(button,a,summary,select,input,textarea,canvas):focus-visible { outline:
 #gameScreen .mechanic-more { width: 100%; }
 #gameScreen :is(.mechanic-more,.learning-dock) > summary { padding: var(--s2); cursor: pointer; color: var(--moon-muted); }
 #gameScreen .learning-dock { grid-area: notes; width: min(100%,34rem); padding: 0; background: none; border: 0; box-shadow: none; }
-#gameScreen .learning-dock:not([open]) { width: auto; }
+#gameScreen .learning-dock:not([open]) { display: none; }
 #gameScreen .world-atmosphere { display: none; }
 #gameScreen .game-rail > * { order: initial; }
 #gameScreen .control-card { grid-template-columns: minmax(0,1fr); }
 @media (max-width: 600px) {
-  #gameScreen .world-platform .stage-frame { height: clamp(128px, calc(100dvh - 350px), min(360px, calc((100vw - 72px) * var(--board-aspect, .75) + 48px))); }
+  #gameScreen .action-row > button,
+  #gameScreen .camera-menu > summary { flex-direction: column; gap: .12rem; height: 48px; }
+  #gameScreen .world-platform { --stage-height: max(174px, min(var(--stage-budget, 35dvh), calc((100vw - 48px) * var(--board-aspect, .75) + 48px))); }
   #gameScreen #gameMagic { inset-inline-end: 0; width: 34px; height: 24px; }
   #gameScreen #gameMagic .mochi { width: 34px; height: 24px; }
+}
+@media (min-width: 1100px) {
+  #gameScreen .control-card { display: flex; flex-wrap: wrap; justify-content: center; }
+  #gameScreen .action-row { width: auto; }
 }
 #gameScreen .field-notes { display: grid; grid-template-columns: minmax(0,1fr); gap: .28rem; }
 .field-notes details { padding: .4rem var(--space-sm); border: 0; border-bottom: 1px solid var(--quiet-line); border-radius: 0; background: transparent; }
 .field-notes details summary { padding: .25rem .15rem; cursor: pointer; }
 .field-notes .legend-card { padding: .35rem .15rem; background: transparent; }
-.field-notes #viewTopology { justify-self: start; min-height: 44px; }
 
 /* Focused view of a surface and its instruments */
 #liveTopologyDialog {
@@ -304,7 +451,9 @@ body :is(button,a,summary,select,input,textarea,canvas):focus-visible { outline:
 #worldMap .map-region {
   padding: clamp(.8rem,3vw,2rem); min-width: 0; border-color: var(--quiet-line); border-radius: var(--frame-curve);
   border: 0;
-  background: radial-gradient(ellipse at 48% 46%,color-mix(in srgb,var(--region) 12%,#182330),transparent 75%);
+  background: var(--chapter-scenery, none) center bottom / min(100%,52rem) auto no-repeat,
+    radial-gradient(ellipse at 48% 46%,var(--chapter-cloud, #182330),transparent 78%);
+  --region: var(--chapter-light, var(--mint));
 }
 #worldMap:not(.atlas-list) .map-path { padding-block: clamp(.85rem,4vw,3rem); }
 #worldMap:not(.atlas-list) .map-path::before { display: none; }
@@ -315,6 +464,23 @@ body :is(button,a,summary,select,input,textarea,canvas):focus-visible { outline:
 #worldMap .node-token { transform: translateY(var(--star-offset,0px)); }
 .atlas-node-state { color: var(--moon-muted); font-size: .76rem; font-weight: 550; }
 #worldMap.atlas-list .map-region { background: #15223b; padding: var(--space-md); }
+.chapter-restoration {
+  color: #ffe3ad;
+  margin-block: .6rem;
+  padding: .55rem .7rem;
+  border: 1px solid #8f7660;
+  border-radius: .55rem;
+  background: radial-gradient(ellipse, #44334f, #1d293e 80%);
+  text-align: center;
+}
+.chapter-restoration svg { display: block; width: min(100%, 15rem); height: 2.5rem; margin-inline: auto; }
+.chapter-restoration p { margin: 0; font-size: .85rem; }
+.chapter-restoration polyline { fill: none; stroke: currentColor; stroke-dasharray: 1; animation: reveal-link .9s ease both; }
+.chapter-restoration circle { fill: currentColor; animation: restoration-star .32s ease both; }
+.chapter-restoration button { margin-top: .4rem; }
+.chapter-restoration[data-static] :is(circle,polyline) { animation: none; }
+.chapter-restoration[data-static] button { visibility: hidden; height: 0; min-height: 0; margin: 0; padding: 0; }
+@keyframes restoration-star { from { opacity: 0; } }
 #worldMap.atlas-list .map-path { grid-template-columns: minmax(0,1fr); gap: 0; }
 #worldMap.atlas-list :is(.constellation-links,.map-path::before) { display: none; }
 #worldMap.atlas-list .map-node { display: grid; grid-template-columns: 26px minmax(0,1fr) auto auto; gap: .3rem; justify-items: start; text-align: start; border-bottom: 1px solid var(--quiet-line); border-radius: 0; padding: .3rem; }
@@ -369,3 +535,8 @@ body:is([data-page-paused],[data-ambient="false"],[data-calm="true"]) .mini-worl
   .mini-world, body:not([data-calm="true"]) .mini-world:hover { transform: none; transition: none; }
   .mini-world::after, .mochi :is(.mochi-rig,.mochi-head,.mochi-whiskers,.mochi-foot) { animation: none !important; }
 }
+.spatial-atlas { position: relative; height: clamp(148px, 29svh, 290px); border: 1px solid #425372; border-radius: 1rem; margin-bottom: .75rem; background: radial-gradient(ellipse, #293756, #131f34 76%); }
+.spatial-atlas canvas, .obs-room[data-space-view] canvas { touch-action: pan-y; cursor: grab; }
+.obs-room[data-space-view] > :is(svg,.obs-hotspots,.obs-portal-ring) { visibility: hidden; }
+.obs-room[data-space-view] > canvas { z-index: 1; }
+.obs-room .obs-secret-dot { z-index: 2; }

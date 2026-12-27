@@ -5,6 +5,8 @@ import { openAtlasProgress } from "../save/atlas-progress.js";
 import { activateAudio, setAudioPreferences, setMuted, sfx } from "../audio-session.js";
 import { PaperBoard, sideName } from "../render2d/board.js";
 import { createInputBuffer, createRun, describeRun, previewRoute } from "./session.js";
+import { mountSurfaceView } from "./surface-view.js";
+import { mountHomeTorus } from "../render3d/home-torus.js";
 
 const names = {
   "flat-01": "First Steps", "flat-02": "The Open Edge", "flat-03": "Paper Wall", "flat-04": "Around the Corner",
@@ -23,7 +25,9 @@ const keys = new Map([
 const tokenStyle = getComputedStyle(document.documentElement);
 const colors = Object.fromEntries(Object.entries({
   ink: "ink", paper: "vellum", sheet: "paper-light", rule: "chart-rule", inkLine: "ink-line",
-  rose: "thread-rose", green: "thread-verdigris", blue: "thread-blue", gold: "thread-gold", saffron: "thread-saffron"
+  rose: "thread-rose", green: "thread-verdigris", blue: "thread-blue", gold: "thread-gold", saffron: "thread-saffron",
+  vellum: "vellum", "paper-wax": "paper-wax", "paper-copper": "paper-copper",
+  "paper-pearl": "paper-pearl", "paper-glass": "paper-glass"
 }).map(([key, token]) => [key, tokenStyle.getPropertyValue(`--${token}`).trim()]));
 const foldDuration = Number.parseFloat(tokenStyle.getPropertyValue("--motion-fold"));
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -32,6 +36,11 @@ const $ = id => document.getElementById(`atlas-${id}`);
 const canvas = $("board");
 const renderer = new PaperBoard(canvas, colors);
 const buffer = createInputBuffer(commitMove);
+const surfaceView = mountSurfaceView($, colors, {
+  calm, quality: () => progress.preferences.quality,
+  mapOnly: new URLSearchParams(location.search).get("view") === "map"
+});
+const refreshHome = mountHomeTorus($("home-torus"), $("home-print"), calm, colors);
 let run;
 let onboarding = false;
 let path = [];
@@ -43,8 +52,11 @@ let moving = false;
 function applyPreferences() {
   document.documentElement.toggleAttribute("data-large-text", Boolean(progress.preferences.largeText));
   document.documentElement.toggleAttribute("data-left-handed", Boolean(progress.preferences.leftHanded));
+  document.documentElement.toggleAttribute("data-calm", calm());
   setAudioPreferences({ playMusic: false, ambience: false });
   setMuted(Boolean(progress.preferences.muted));
+  surfaceView.refresh();
+  refreshHome();
 }
 
 function calm() {
@@ -54,9 +66,10 @@ function calm() {
 function announce(message) {
   status = message;
   $("feedback").textContent = message;
+  $("sheet-feedback").textContent = message;
 }
 
-function updateBoard() {
+function updateBoard(move) {
   const { state } = run;
   const { board } = state;
   const directions = onboarding ? [board.cueDirection] : DIRECTIONS;
@@ -72,6 +85,7 @@ function updateBoard() {
   $("par").textContent = board.par;
   $("undo").disabled = run.moves === 0;
   $("skip-motion").disabled = !moving;
+  surfaceView.update(state, move);
 }
 
 function clearMotion() {
@@ -107,6 +121,7 @@ function start(board, guide = false) {
   $("objective").textContent = goalText(board);
   announce("");
   updateBoard();
+  surfaceView.enter(run.state);
   canvas.focus();
 }
 
@@ -130,6 +145,7 @@ function renderHome() {
 
 function home() {
   clearMotion();
+  surfaceView.leave();
   if ($("pause-dialog").open) $("pause-dialog").close();
   if ($("victory").open) $("victory").close();
   $("game").hidden = true;
@@ -145,9 +161,11 @@ function finish() {
   if (onboarding) progress.onboarding = Math.max(progress.onboarding, introduction.findIndex(entry => entry.id === board.id) + 1);
   const saved = complete(board.id, run.stars);
   $("stars").textContent = `${run.stars} of 3 stars · ${run.moves} ${run.moves === 1 ? "move" : "moves"}${saved ? "" : " · progress could not be saved"}`;
+  for (const [index, star] of [...$("star-art").children].entries()) star.toggleAttribute("data-earned", index < run.stars);
   $("lesson").textContent = board.lesson;
   $("next").textContent = !onboarding && board.id === campaign.at(-1).id ? "Return to atlas" : "Next board";
   sfx.goal();
+  if ($("surface-dialog").open) $("surface-dialog").close();
   $("victory").showModal();
 }
 
@@ -198,17 +216,18 @@ function commitMove(direction) {
   }
   buffer.lock();
   moving = !calm();
-  updateBoard();
+  updateBoard({ from: before.position, to: next.position, crossed: next.crossed });
   renderer.animate(before.position, next.position, next.crossed,
     moving ? (next.crossed ? foldDuration : 90) : 0, finishMotion);
 }
 
-function commandsAllowed() {
-  return !$("game").hidden && !document.querySelector("dialog[open]");
+function commandsAllowed(fromSheet = false) {
+  const dialog = document.querySelector("dialog[open]");
+  return !$("game").hidden && (!dialog || (fromSheet && dialog === $("surface-dialog")));
 }
 
-function move(directions) {
-  if (!commandsAllowed()) return;
+function move(directions, fromSheet = false) {
+  if (!commandsAllowed(fromSheet)) return;
   buffer.enqueue(directions);
 }
 
@@ -294,6 +313,7 @@ document.addEventListener("keydown", event => {
   else if (key === "escape") showDialog($("pause-dialog"));
 });
 for (const button of document.querySelectorAll("[data-move]")) button.onclick = () => move([button.dataset.move]);
+for (const button of document.querySelectorAll("[data-sheet-move]")) button.onclick = () => move([button.dataset.sheetMove], true);
 $("home").onclick = home;
 $("continue").onclick = () => {
   if (progress.onboarding < introduction.length) start(introduction[progress.onboarding], true);
@@ -317,8 +337,14 @@ $("return").onclick = home;
 $("next").onclick = advance;
 $("victory-home").onclick = home;
 $("victory").addEventListener("cancel", event => { event.preventDefault(); home(); });
-$("skip-motion").onclick = () => { renderer.stop(); renderer.paint(); finishMotion(); };
-reducedMotion.addEventListener("change", () => { if (calm() && moving) $("skip-motion").click(); });
+$("skip-motion").onclick = () => {
+  surfaceView.skip();
+  if (moving) { renderer.stop(); renderer.paint(); finishMotion(); }
+};
+reducedMotion.addEventListener("change", () => {
+  if (calm() && moving) $("skip-motion").click();
+  applyPreferences();
+});
 $("settings").onclick = () => showDialog($("preferences"));
 $("close-settings").onclick = () => $("preferences").close();
 for (const [control, preference] of [["sound", "muted"], ["calm", "calm"], ["text", "largeText"], ["left", "leftHanded"]]) {
@@ -332,6 +358,12 @@ for (const [control, preference] of [["sound", "muted"], ["calm", "calm"], ["tex
     persist();
   };
 }
+$("quality").value = progress.preferences.quality;
+$("quality").onchange = () => {
+  progress.preferences.quality = $("quality").value;
+  surfaceView.refresh();
+  persist();
+};
 document.addEventListener("pointerdown", event => { if (event.isTrusted) activateAudio(); }, { passive: true });
 document.addEventListener("keydown", event => { if (event.isTrusted) activateAudio(); });
 applyPreferences();

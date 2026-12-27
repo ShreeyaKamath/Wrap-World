@@ -146,4 +146,5 @@ dialog input { accent-color: var(--thread-verdigris); width: 1.2rem; height: 1.2
   .chart { min-height: 15rem; height: clamp(15rem, 38dvh, 22rem); }
   .field-notes { padding: var(--space-3); }
   .game-heading { margin-bottom: var(--space-2); }
+  [data-guide] #atlas-board { background-image: none; }
 }

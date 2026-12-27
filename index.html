@@ -53,7 +53,10 @@
         <p id="atlas-chapter" class="eyebrow"></p>
         <h1 id="atlas-level-title"></h1>
       </div>
-      <button id="atlas-pause" class="quiet" type="button">Pause</button>
+      <div class="game-actions">
+        <button id="atlas-skip-intro" class="quiet" type="button" hidden>Skip intro</button>
+        <button id="atlas-pause" class="quiet" type="button">Pause</button>
+      </div>
     </header>
     <div class="game-grid">
       <section class="chart" aria-label="Puzzle map">
@@ -94,6 +97,7 @@
     <label><input id="atlas-calm" type="checkbox"> Reduce motion</label>
     <label><input id="atlas-text" type="checkbox"> Larger text</label>
     <label><input id="atlas-left" type="checkbox"> Left-handed layout</label>
+    <button id="atlas-replay-intro" class="quiet" type="button">Replay intro</button>
     <button id="atlas-close-settings" class="primary" type="button">Done</button>
   </dialog>
   <dialog id="atlas-victory" aria-labelledby="atlas-victory-title">

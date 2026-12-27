@@ -99,7 +99,10 @@ function start(board, guide = false) {
   run = createRun(board);
   $("landing").hidden = true;
   $("game").hidden = false;
-  $("chapter").textContent = guide ? `First crossing · ${progress.onboarding + 1} of 3` : chapters[board.chapter - 1];
+  $("game").toggleAttribute("data-guide", guide);
+  $("skip-intro").hidden = !guide;
+  $("pause").hidden = guide;
+  $("chapter").textContent = guide ? `First crossing · ${introduction.findIndex(entry => entry.id === board.id) + 1} of 3` : chapters[board.chapter - 1];
   $("level-title").textContent = names[board.id];
   $("objective").textContent = goalText(board);
   announce("");
@@ -151,13 +154,18 @@ function finish() {
 function advance() {
   $("victory").close();
   if (onboarding) {
-    if (progress.onboarding < introduction.length) start(introduction[progress.onboarding], true);
-    else start(campaign.find(board => !progress.stars[board.id]) ?? campaign[0]);
+    const next = introduction[introduction.findIndex(entry => entry.id === run.state.board.id) + 1];
+    if (next) start(next, true);
+    else continueCampaign();
   } else {
     const next = campaign[campaign.findIndex(board => board.id === run.state.board.id) + 1];
     if (next) start(next);
     else home();
   }
+}
+
+function continueCampaign() {
+  start(campaign.find(board => !progress.stars[board.id]) ?? campaign[0]);
 }
 
 function finishMotion() {
@@ -289,7 +297,16 @@ for (const button of document.querySelectorAll("[data-move]")) button.onclick = 
 $("home").onclick = home;
 $("continue").onclick = () => {
   if (progress.onboarding < introduction.length) start(introduction[progress.onboarding], true);
-  else start(campaign.find(board => !progress.stars[board.id]) ?? campaign[0]);
+  else continueCampaign();
+};
+$("skip-intro").onclick = () => {
+  progress.onboarding = introduction.length;
+  persist();
+  continueCampaign();
+};
+$("replay-intro").onclick = () => {
+  $("preferences").close();
+  start(introduction[0], true);
 };
 $("undo").onclick = undoMove;
 $("hint").onclick = hint;

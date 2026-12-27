@@ -4,7 +4,7 @@ export function mountHomeTorus(canvas, fallback, calm, palette) {
   const context = canvas.getContext("2d");
   if (!context) return () => {};
   canvas.hidden = false;
-  fallback.hidden = true;
+  fallback.setAttribute("hidden", "");
   const rings = 18;
   const bands = 6;
   const vertices = [];

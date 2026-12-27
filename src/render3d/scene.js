@@ -98,6 +98,7 @@ class SurfaceScene {
     document.addEventListener("visibilitychange", () => this.invalidate(), { signal: this.handlers.signal });
     this.reset();
     if (!options.calm()) this.transition = { kind: "intro", start: performance.now(), duration: 1700, from: 0, to: 1 };
+    else this.fade();
     this.invalidate();
   }
 
@@ -109,7 +110,7 @@ class SurfaceScene {
   }
 
   reset() {
-    this.yaw = .47;
+    this.yaw = .21;
     this.pitch = .55;
     this.distance = 6.8;
     this.invalidate();
@@ -168,12 +169,16 @@ class SurfaceScene {
     if (this.options.calm()) {
       this.fold = to;
       this.transition = null;
-      this.host.animate?.([{ opacity: .4 }, { opacity: 1 }], { duration: 150 });
+      this.fade();
     } else {
       this.transition = { kind: "flatten", start: performance.now(), duration: 480, from: this.fold, to };
     }
     this.invalidate();
     return this.flattened;
+  }
+
+  fade() {
+    this.host.animate?.([{ opacity: .45 }, { opacity: 1 }], { duration: 150 });
   }
 
   skip(onlyIntro = false) {
@@ -199,6 +204,7 @@ class SurfaceScene {
     this.movement = move && !this.options.calm() ? {
       ...move, start: performance.now(), duration: move.crossed ? 430 : 100
     } : null;
+    if (move?.crossed && this.options.calm()) this.fade();
     this.rebuildTrail();
     this.invalidate();
   }

@@ -120,8 +120,8 @@ function start(board, guide = false) {
   $("level-title").textContent = names[board.id];
   $("objective").textContent = goalText(board);
   announce("");
-  updateBoard();
   surfaceView.enter(run.state);
+  updateBoard();
   canvas.focus();
 }
 

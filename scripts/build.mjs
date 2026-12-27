@@ -1,8 +1,11 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { proveCampaign } from "../src/levels/validate.js";
 
 const root = resolve(import.meta.dirname, "..");
 const dist = resolve(root, "dist");
+const proofs = proveCampaign();
+console.log(`Validated ${proofs.length} Fold Atlas levels and par targets`);
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 for (const entry of ["index.html", "manifest.webmanifest", "sw.js", "css", "icons", "src", "LICENSE", "THIRD_PARTY_NOTICES.md"]) {

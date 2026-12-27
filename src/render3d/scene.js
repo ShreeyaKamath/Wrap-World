@@ -201,8 +201,8 @@ class SurfaceScene {
     }
     this.state = state;
     if (this.movement?.crossed?.flip) this.roll += Math.PI;
-    this.movement = move && !this.options.calm() ? {
-      ...move, start: performance.now(), duration: move.crossed ? 430 : 100
+    this.movement = move && move.duration !== 0 && !this.options.calm() ? {
+      ...move, start: performance.now(), duration: move.duration ?? (move.crossed ? 430 : 100)
     } : null;
     if (move?.crossed && this.options.calm()) this.fade();
     this.rebuildTrail();

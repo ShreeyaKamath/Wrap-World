@@ -1,7 +1,7 @@
 import { adaptLegacySave } from "./fold-atlas.js";
 import { openSave } from "../save.js";
 
-const defaults = { muted: true, calm: false, largeText: false, leftHanded: false, quality: "auto" };
+const defaults = { muted: true, calm: false, largeText: false, leftHanded: false, quality: "auto", foldMode: "full" };
 
 export function openAtlasProgress(storage) {
   const source = openSave(storage);

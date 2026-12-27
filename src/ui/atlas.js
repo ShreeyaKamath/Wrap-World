@@ -4,7 +4,7 @@ import { validateLevel } from "../levels/schema.js";
 import { openAtlasProgress } from "../save/atlas-progress.js";
 import { activateAudio, setAudioPreferences, setMuted, sfx } from "../audio-session.js";
 import { PaperBoard, sideName } from "../render2d/board.js";
-import { createInputBuffer, createRun, describeRun, previewRoute } from "./session.js";
+import { createRun, describeRun, previewRoute } from "./session.js";
 import { mountSurfaceView } from "./surface-view.js";
 import { mountHomeTorus } from "../render3d/home-torus.js";
 
@@ -35,7 +35,6 @@ const { progress, persist, complete } = openAtlasProgress(() => localStorage);
 const $ = id => document.getElementById(`atlas-${id}`);
 const canvas = $("board");
 const renderer = new PaperBoard(canvas, colors);
-const buffer = createInputBuffer(commitMove);
 const surfaceView = mountSurfaceView($, colors, {
   calm, quality: () => progress.preferences.quality,
   mapOnly: new URLSearchParams(location.search).get("view") === "map"
@@ -90,7 +89,6 @@ function updateBoard(move) {
 
 function clearMotion() {
   renderer.stop();
-  buffer.clear();
   moving = false;
 }
 
@@ -190,7 +188,6 @@ function finishMotion() {
   moving = false;
   $("skip-motion").disabled = true;
   if (isGoal(run.state)) finish();
-  else buffer.release();
 }
 
 function commitMove(direction) {
@@ -201,7 +198,6 @@ function commitMove(direction) {
     sfx.bump();
     if (status !== "That way is blocked.") announce("That way is blocked.");
     updateBoard();
-    buffer.release();
     return;
   }
   if (next.crossed) {
@@ -214,11 +210,13 @@ function commitMove(direction) {
     sfx.move();
     announce(`Mochi is at column ${next.position.x + 1}, row ${next.position.y + 1}.`);
   }
-  buffer.lock();
-  moving = !calm();
-  updateBoard({ from: before.position, to: next.position, crossed: next.crossed });
+  const foldMode = progress.preferences.foldMode;
+  const duration = calm() ? 0 : next.crossed ? (foldMode === "off" ? 0 : foldMode === "short" ? 150 : foldDuration) : 90;
+  moving = duration > 0;
+  updateBoard({ from: before.position, to: next.position, crossed: next.crossed,
+    duration: next.crossed && foldMode === "full" && !calm() ? 430 : duration });
   renderer.animate(before.position, next.position, next.crossed,
-    moving ? (next.crossed ? foldDuration : 90) : 0, finishMotion);
+    duration, finishMotion);
 }
 
 function commandsAllowed(fromSheet = false) {
@@ -228,7 +226,10 @@ function commandsAllowed(fromSheet = false) {
 
 function move(directions, fromSheet = false) {
   if (!commandsAllowed(fromSheet)) return;
-  buffer.enqueue(directions);
+  for (const direction of directions) {
+    commitMove(direction);
+    if (isGoal(run.state)) break;
+  }
 }
 
 function undoMove() {
@@ -268,7 +269,6 @@ function restart() {
 function showDialog(dialog) {
   if (moving) {
     renderer.stop();
-    buffer.clear();
     finishMotion();
   }
   if (!document.querySelector("dialog[open]")) dialog.showModal();
@@ -362,6 +362,12 @@ $("quality").value = progress.preferences.quality;
 $("quality").onchange = () => {
   progress.preferences.quality = $("quality").value;
   surfaceView.refresh();
+  persist();
+};
+$("fold-mode").value = progress.preferences.foldMode;
+$("fold-mode").onchange = () => {
+  progress.preferences.foldMode = $("fold-mode").value;
+  surfaceView.skip();
   persist();
 };
 document.addEventListener("pointerdown", event => { if (event.isTrusted) activateAudio(); }, { passive: true });

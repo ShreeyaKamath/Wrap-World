@@ -27,7 +27,9 @@ export function paperMap(state, palette, tone) {
       const top = y * cellH;
       c.strokeStyle = palette.rule;
       c.lineWidth = 1.2;
-      c.strokeRect(left, top, cellW, cellH);
+      if (topology.surface !== "Klein bottle" || innerWidth > 740 || (x % 2 === 0 && y % 2 === 0)) {
+        c.strokeRect(left, top, cellW, cellH);
+      }
       if (!board.walls.has(`${x},${y}`)) continue;
       c.save();
       c.beginPath();

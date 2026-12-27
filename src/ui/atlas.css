@@ -93,6 +93,7 @@ svg use { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: r
 .surface-tools, .view-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 .surface-tools button, .view-tools button { padding-inline: var(--space-2); }
 .surface-tools button { border-color: var(--ink-line); }
+.surface-tools button { padding-inline: var(--space-1); }
 .view-tools button[aria-pressed="true"] { color: var(--thread-saffron); border-bottom-color: var(--thread-saffron); border-radius: 0; }
 #atlas-open-surface { display: none; }
 .surface-note { padding: var(--space-2); font-size: var(--text-small); }

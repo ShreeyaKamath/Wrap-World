@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { proveCampaign } from "../src/levels/validate.js";
 import { dailyPuzzle } from "../src/levels/daily.js";
 import { LEVELS } from "../src/levels/index.js";
@@ -6,6 +7,7 @@ import { validateLevel } from "../src/levels/schema.js";
 import { possibleSurfaces, proveMystery } from "../src/engine/deduction.js";
 import { solve, verifyStitches } from "../src/engine/solver.js";
 import { openAtlasProgress } from "../src/save/atlas-progress.js";
+import { initialState, step } from "../src/engine/index.js";
 
 const proofs = proveCampaign();
 assert.equal(proofs.length, 72);
@@ -40,8 +42,19 @@ for (const offline of [false, true]) {
     yesterday = board;
   }
 }
-const legacy = { saveVersion: 1, stars: { "flat-land": 3 }, foldAtlas: { version: 1, stars: { "cyl-02": 2 } } };
-const records = new Map([["wrapworld.v2", JSON.stringify(legacy)]]);
+for (const name of ["bottle-06", "bottle-11"]) {
+  const board = validateLevel(LEVELS.find(level => level.id === name));
+  for (const direction of ["west", "east"]) {
+    let state = initialState(board);
+    for (let index = 0; index < board.width; index++) state = step(state, direction);
+    assert.equal(state.loop.flipped, true);
+    for (let index = 0; index < board.width; index++) state = step(state, direction);
+    assert.equal(state.loop.flipped, false);
+    assert.equal(state.loop.contractible, name === "bottle-11");
+  }
+}
+const fixture = readFileSync(new URL("./fixtures/atlas-v1-campaign.json", import.meta.url), "utf8");
+const records = new Map([["wrapworld.v2", fixture]]);
 const storage = () => ({ getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) });
 const player = openAtlasProgress(storage);
 player.complete("stitch-09", 3, { moves: 5, stitches: 2 });

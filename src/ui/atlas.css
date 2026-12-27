@@ -200,4 +200,6 @@ dialog select { min-height: var(--target); background: var(--paper-light); color
   [data-guide] #atlas-board { background-image: none; }
   #atlas-open-surface { display: inline-block; }
   #atlas-view-split, #atlas-view-map, #atlas-view-surface { display: none; }
+  .view-tools { flex-wrap: nowrap; }
+  #atlas-surface { font-size: var(--text-small); }
 }

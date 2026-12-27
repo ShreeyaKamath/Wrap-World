@@ -2,22 +2,12 @@ import assert from "node:assert/strict";
 import { LEVELS } from "../src/levels/index.js";
 import { validateLevel } from "../src/levels/schema.js";
 import { openAtlasProgress } from "../src/save/atlas-progress.js";
-import { createInputBuffer, createRun, describeRun, previewRoute } from "../src/ui/session.js";
+import { createRun, describeRun, foldTiming, previewRoute } from "../src/ui/session.js";
 
-const received = [];
-const buffer = createInputBuffer(direction => {
-  received.push(direction);
-  buffer.lock();
-});
-buffer.enqueue(["east", "south", "west"]);
-buffer.enqueue(["north"]);
-assert.deepEqual(received, ["east"]);
-buffer.release();
-buffer.release();
-assert.deepEqual(received, ["east", "south", "west"]);
-buffer.clear();
-buffer.release();
-assert.equal(received.length, 3);
+assert.deepEqual(foldTiming("full", false), { map: 320, surface: 430 });
+assert.deepEqual(foldTiming("short", false), { map: 150, surface: 150 });
+assert.deepEqual(foldTiming("off", false), { map: 0, surface: 0 });
+assert.deepEqual(foldTiming("full", true), { map: 0, surface: 0 });
 
 const cylinder = validateLevel(LEVELS.find(level => level.id === "cyl-01"));
 const run = createRun(cylinder);
@@ -60,4 +50,4 @@ assert.equal(reloaded.progress.onboarding, 3);
 assert.equal(reloaded.progress.preferences.leftHanded, true);
 assert.deepEqual(JSON.parse(records.get("wrapworld.v2")).customProperty, legacy.customProperty);
 assert.deepEqual(JSON.parse(records.get("wrapworld.v2")).stars, legacy.stars);
-console.log("PASS Fold Atlas input buffering, tap preview, hints, 500-move undo and browser save round trip");
+console.log("PASS Fold Atlas fold durations, tap preview, hints, 500-move undo and browser save round trip");

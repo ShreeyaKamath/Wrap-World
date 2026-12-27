@@ -135,7 +135,12 @@ export function mountSurfaceView($, palette, options) {
   return {
     enter,
     leave,
-    update(next, move) { state = next; scene?.set(next, move); },
+    update(next, move) {
+      const changed = state?.topology !== next.topology;
+      state = next;
+      scene?.set(next, move);
+      if (scene && changed) note(MATERIALS[next.topology.surface]?.note ?? "");
+    },
     skip() { scene?.skip(); },
     refresh() { if (options.calm()) scene?.skip(); else scene?.invalidate(); }
   };

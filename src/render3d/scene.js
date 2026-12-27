@@ -59,7 +59,8 @@ class SurfaceScene {
     this.camera = new THREE.PerspectiveCamera(39, 1, .1, 40);
     const material = MATERIALS[spec.kind];
     this.tone = palette[chapterPapers[state.board.chapter - 1]] ?? palette[material.tone];
-    this.sheet = new THREE.Mesh(sheetGeometry(), new THREE.MeshStandardMaterial({
+    const geometry = this.quality === "low" ? sheetGeometry(28, 18) : sheetGeometry();
+    this.sheet = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
       map: paperMap(state, palette, this.tone),
       side: THREE.DoubleSide, roughness: material.roughness, metalness: .02
     }));
@@ -282,7 +283,7 @@ class SurfaceScene {
     this.lastFrame = now;
     this.quality = qualityFor(this.options.quality(), this.quality, this.frameMs);
     const high = this.quality === "high";
-    const dpr = Math.min(devicePixelRatio || 1, high ? 1.65 : 1);
+    const dpr = Math.min(devicePixelRatio || 1, high ? 1.65 : .85);
     if (this.width !== w || this.height !== h || this.dpr !== dpr) {
       this.width = w;
       this.height = h;

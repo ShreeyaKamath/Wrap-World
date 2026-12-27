@@ -49,21 +49,10 @@ export function createRun(board) {
   };
 }
 
-export function createInputBuffer(onMove) {
-  let busy = false;
-  let pending = [];
-  function pump() {
-    if (!busy && pending.length) onMove(pending.shift());
-  }
-  return {
-    enqueue(directions) {
-      pending.push(...directions);
-      pump();
-    },
-    lock() { busy = true; },
-    release() { busy = false; pump(); },
-    clear() { pending = []; busy = false; }
-  };
+export function foldTiming(mode, calm, full = 320) {
+  if (calm || mode === "off") return { map: 0, surface: 0 };
+  if (mode === "short") return { map: 150, surface: 150 };
+  return { map: full, surface: 430 };
 }
 
 export function previewRoute(state, target) {

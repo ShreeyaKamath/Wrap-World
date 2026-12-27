@@ -4,7 +4,7 @@ import { validateLevel } from "../levels/schema.js";
 import { openAtlasProgress } from "../save/atlas-progress.js";
 import { activateAudio, setAudioPreferences, setMuted, sfx } from "../audio-session.js";
 import { PaperBoard, sideName } from "../render2d/board.js";
-import { createRun, describeRun, previewRoute } from "./session.js";
+import { createRun, describeRun, foldTiming, previewRoute } from "./session.js";
 import { mountSurfaceView } from "./surface-view.js";
 import { mountHomeTorus } from "../render3d/home-torus.js";
 import { chapterPapers } from "../render3d/surface.js";
@@ -116,7 +116,7 @@ function updateStitches() {
       clearPreview();
       const { topology } = run.state;
       announce(`${edit.id}. Now ${topology.surface}, Euler characteristic ${topology.chi}.`);
-      const duration = calm() || progress.preferences.foldMode === "off" ? 0 : progress.preferences.foldMode === "short" ? 150 : 360;
+      const duration = foldTiming(progress.preferences.foldMode, calm(), 360).map;
       updateBoard({ duration });
       if (isGoal(run.state)) finish();
       else canvas.focus();
@@ -169,9 +169,12 @@ function goalText(board) {
   if (onboarding) return board.cue;
   if (board.mystery && !surveyed) return "Test the edges, then name the surface before moving.";
   if (board.goalRule.laps) return "Take two laps around the striped side seam, return to the start, then reach the beacon.";
-  if (board.goalRule.winding) return `Make the marked lap (${board.goalRule.winding.join(", ")}), then reach the beacon.`;
+  if (board.goalRule.winding) {
+    const lap = board.topology.surface === "torus" ? (board.goalRule.winding[0] ? "vertical" : "horizontal") : "sideways";
+    return `Make ${Math.max(...board.goalRule.winding)} ${lap} lap${Math.max(...board.goalRule.winding) === 1 ? "" : "s"} and return to your start before the beacon.`;
+  }
   if (board.goalRule.loop) return `Return to your starting tile with a ${board.goalRule.loop === "flipped" ? "reversed glove" : "non-contractible loop"}, then find the beacon.`;
-  if (board.stitches) return `Re-stitch the chart into a ${board.goalRule.surface}, then reach the beacon.`;
+  if (board.stitches) return `Re-stitch into a ${board.goalRule.surface}, then reach the beacon.${board.echo ? " Your echo must hold the outlined plate." : ""}`;
   if (board.echo) return "Your echo lags three steps. Let it stand on the outlined plate to open the lock.";
   if (board.idea === "flip") return "Cross the twisted thread and check which hand your glove shows.";
   if (board.beam) return "Reach the beacon where its beam can cross the seam to the receiver.";
@@ -307,11 +310,12 @@ function commitMove(direction) {
     sfx.move();
     announce(`Mochi is at column ${next.position.x + 1}, row ${next.position.y + 1}.`);
   }
-  const foldMode = progress.preferences.foldMode;
-  const duration = calm() ? 0 : next.crossed ? (foldMode === "off" ? 0 : foldMode === "short" ? 150 : foldDuration) : 90;
+  const timing = next.crossed ? foldTiming(progress.preferences.foldMode, calm(), foldDuration) :
+    { map: calm() ? 0 : 90, surface: calm() ? 0 : 90 };
+  const duration = timing.map;
   moving = duration > 0;
   updateBoard({ from: before.position, to: next.position, crossed: next.crossed,
-    duration: next.crossed && foldMode === "full" && !calm() ? 430 : duration });
+    duration: timing.surface });
   renderer.animate(before.position, next.position, next.crossed,
     duration, finishMotion);
 }
@@ -334,7 +338,7 @@ function undoMove() {
   clearMotion();
   clearPreview();
   announce("Move undone.");
-  updateBoard();
+  updateBoard({ duration: foldTiming(progress.preferences.foldMode, calm(), 360).map });
 }
 
 function hint() {

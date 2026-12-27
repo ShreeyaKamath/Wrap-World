@@ -1,8 +1,9 @@
 const scope = self.registration.scope;
 const prefix = `wrapworld:${scope}:`;
-const version = `${prefix}81`;
+const version = `${prefix}82`;
 const files = [
-  "index.html", "manifest.webmanifest", "icons/icon.svg", "icons/app-192.png", "icons/app-512.png",
+  "index.html", "legacy.html", "manifest.webmanifest", "icons/icon.svg", "icons/app-192.png", "icons/app-512.png",
+  "docs/fold-atlas-icons.svg", "docs/fold-atlas-tokens.css", "src/ui/atlas.css",
   "css/art/mochi-poses-v2.png",
   "css/art/mochi-poses-v3.webp",
   "src/vendor/three-r180/three.module.min.js", "src/vendor/three-r180/three.core.min.js",
@@ -14,14 +15,15 @@ const files = [
     "surfaces", "topology-state", "topology-draw", "topology-viewer", "creator-model", "creator-schema", "creator-ui",
     "creator-validation", "creator-worker", "creator-store", "creator-share", "observatory", "observatory-state",
     "observatory-art", "engine/gluing", "engine/index", "engine/solver", "levels/index", "levels/schema",
-    "levels/validate", "save/fold-atlas"].map(name => `src/${name}.js`)
+    "levels/validate", "save/fold-atlas", "save/atlas-progress", "render2d/board", "ui/session", "ui/atlas"].map(name => `src/${name}.js`)
 ];
 const assets = new Set(files.map(path => new URL(path, scope).href));
 const onDemand = new Set([
-  "css/art/mochi-poses-v3.webp", "src/audio.js", "src/physical-world.js", "src/vendor/three-r180/three.module.min.js",
+  "src/audio.js", "src/physical-world.js", "src/vendor/three-r180/three.module.min.js",
   "src/vendor/three-r180/three.core.min.js"
 ].map(path => new URL(path, scope).href));
 const entry = new URL("index.html", scope).href;
+const legacy = new URL("legacy.html", scope).href;
 
 self.addEventListener("install", event => {
   // Stage a complete release before activation. Existing tabs keep their previous modules.
@@ -37,8 +39,10 @@ self.addEventListener("fetch", event => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
+  url.hash = "";
   const entryRequest = request.mode === "navigate" && (url.pathname === new URL(scope).pathname || url.pathname === new URL(entry).pathname);
-  const target = entryRequest ? entry : request.url;
+  const legacyRequest = request.mode === "navigate" && url.pathname === new URL(legacy).pathname;
+  const target = entryRequest ? entry : legacyRequest ? legacy : url.href;
   if (!assets.has(target) || url.origin !== self.location.origin) return;
   event.respondWith(caches.open(version).then(async cache => {
     const cached = await cache.match(target);

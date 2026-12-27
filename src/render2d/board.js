@@ -202,6 +202,10 @@ export class PaperBoard {
           line(ctx, [center(previous), center(segment.position)]);
         }
       }
+      const [receiverX, receiverY] = center(board.beam.receiver);
+      ctx.strokeStyle = p.gold;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(receiverX - 5, receiverY - 5, 10, 10);
     }
     const [gx, gy] = center(board.goal);
     if (this.frameMs < 22) { ctx.shadowColor = p.saffron; ctx.shadowBlur = 10; }
@@ -241,7 +245,7 @@ export class PaperBoard {
     const exit = shifted(start, crossed.from, distance);
     const entry = shifted(end, crossed.to, distance);
     const [topLeft, topRight] = sides[0];
-    ctx.strokeStyle = crossed.flip ? this.palette.rose : this.palette.blue;
+    ctx.strokeStyle = crossed.flip ? this.palette.rose : crossed.from % 2 ? this.palette.green : this.palette.blue;
     ctx.lineWidth = 1.8;
     ctx.setLineDash([3, 4]);
     ctx.beginPath();

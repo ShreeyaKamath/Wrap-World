@@ -1,6 +1,6 @@
 import * as THREE from "../vendor/three-r180/three.module.min.js";
 import { echoPosition } from "../engine/index.js";
-import { alongMove, cellUV, MATERIALS, qualityFor, surfacePoint, surfaceSpec } from "./surface.js";
+import { alongMove, cellUV, chapterPapers, MATERIALS, qualityFor, surfacePoint, surfaceSpec } from "./surface.js";
 import { haloMap, paperMap, travellerMap } from "./paper.js";
 
 const ease = value => value * value * (3 - 2 * value);
@@ -58,8 +58,9 @@ class SurfaceScene {
     this.scene.add(key);
     this.camera = new THREE.PerspectiveCamera(39, 1, .1, 40);
     const material = MATERIALS[spec.kind];
+    this.tone = palette[chapterPapers[state.board.chapter - 1]] ?? palette[material.tone];
     this.sheet = new THREE.Mesh(sheetGeometry(), new THREE.MeshStandardMaterial({
-      map: paperMap(state, palette, palette[material.tone]),
+      map: paperMap(state, palette, this.tone),
       side: THREE.DoubleSide, roughness: material.roughness, metalness: .02
     }));
     this.root.add(this.sheet);
@@ -195,13 +196,28 @@ class SurfaceScene {
 
   set(state, move = null) {
     if (this.state === state && !move) return;
-    if (this.state.items.join(",") !== state.items.join(",")) {
+    const changedSurface = this.state.topology !== state.topology;
+    if (changedSurface) {
+      const spec = surfaceSpec(state.topology);
+      if (spec) this.spec = spec;
+      this.geometryFold = -1;
+      this.flattened = false;
+      if (!this.options.calm() && move?.duration !== 0) {
+        this.fold = .15;
+        this.transition = { kind: "flatten", start: performance.now(), duration: move?.duration ?? 360, from: .15, to: 1 };
+      } else {
+        this.transition = null;
+        this.fold = 1;
+        this.fade();
+      }
+    }
+    if (changedSurface || this.state.items.join(",") !== state.items.join(",")) {
       this.sheet.material.map.dispose();
-      this.sheet.material.map = paperMap(state, this.palette, this.palette[MATERIALS[this.spec.kind].tone]);
+      this.sheet.material.map = paperMap(state, this.palette, this.tone);
     }
     this.state = state;
     if (this.movement?.crossed?.flip) this.roll += Math.PI;
-    this.movement = move && move.duration !== 0 && !this.options.calm() ? {
+    this.movement = move?.from && move.duration !== 0 && !this.options.calm() ? {
       ...move, start: performance.now(), duration: move.duration ?? (move.crossed ? 430 : 100)
     } : null;
     if (move?.crossed && this.options.calm()) this.fade();

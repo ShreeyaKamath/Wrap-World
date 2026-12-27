@@ -1,4 +1,4 @@
-import { DIRECTIONS, initialState, isGoal, step, undo } from "../engine/index.js";
+import { DIRECTIONS, initialState, isGoal, restitch, step, undo } from "../engine/index.js";
 import { solve } from "../engine/solver.js";
 
 export function createRun(board) {
@@ -18,6 +18,14 @@ export function createRun(board) {
       if (isGoal(state)) return null;
       const next = step(state, direction);
       if (!next) return null;
+      state = next;
+      moves++;
+      hints = 0;
+      return state;
+    },
+    stitch(id) {
+      const next = restitch(state, id);
+      if (!next || isGoal(state)) return null;
       state = next;
       moves++;
       hints = 0;

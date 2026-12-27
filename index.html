@@ -24,6 +24,8 @@
         <p>Help Mochi find a way home through maps sewn together at the edges.</p>
         <button id="atlas-continue" class="primary" type="button" disabled>Continue</button>
         <p id="atlas-progress"></p>
+        <button id="atlas-daily" class="quiet" type="button">Daily puzzle</button>
+        <p id="atlas-daily-streak"></p>
       </div>
       <svg id="atlas-home-print" class="atlas-print" aria-hidden="true" viewBox="0 0 420 270">
         <path class="print-grid" d="M20 55h380M20 105h380M20 155h380M20 205h380M60 25v220m60-220v220m60-220v220m60-220v220m60-220v220m60-220v220"/>
@@ -93,6 +95,15 @@
       </section>
       <aside class="field-notes" aria-label="Puzzle controls">
         <p id="atlas-objective"></p>
+        <div id="atlas-stitch-tools" hidden></div>
+        <section id="atlas-survey" aria-label="Surface deduction" hidden>
+          <div id="atlas-probes"></div>
+          <ul id="atlas-evidence" aria-label="Observed evidence"></ul>
+          <form id="atlas-guess">
+            <label>Surface <select id="atlas-suspect"></select></label>
+            <button type="submit">Check answer</button>
+          </form>
+        </section>
         <div class="move-counter"><span>Moves <strong id="atlas-moves">0</strong></span><span>Par <strong id="atlas-par">0</strong></span></div>
         <div class="tools">
           <button id="atlas-undo" type="button"><svg aria-hidden="true"><use href="docs/fold-atlas-icons.svg#undo"/></svg>Undo</button>

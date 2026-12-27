@@ -1,6 +1,6 @@
 import { roomArt } from "./observatory-art.js";
 import { accessoriesFor, discoverSecret, openObservatory, progressFor, roomChoices, roomSequence, SECRETS, selectCosmetic } from "./observatory-state.js";
-import { sfx } from "./audio.js";
+import { sfx } from "./audio-session.js";
 import { achievements, medalName, openChallenges } from "./challenge-records.js";
 
 const svgNS = "http://www.w3.org/2000/svg";

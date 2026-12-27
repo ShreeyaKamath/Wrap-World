@@ -1,7 +1,8 @@
 import * as T from "./vendor/three-r180/three.module.min.js";
-import { DIRS, goalSatisfied, ruleSatisfied, topologyFor } from "./engine.js";
+import { DIRS, goalSatisfied, ruleSatisfied, step, topologyFor } from "./engine.js";
 import { LEVELS } from "./levels.js";
 import { chapterWorld } from "./chapter-world.js";
+import { biomeFor } from "./diorama-biomes.js";
 import { atlasScene, roomScene, spiritWardrobe } from "./spatial-scenes.js";
 import { makeCelestialSpirit, mochiGait, MOCHI_PATH, SPIRIT_STATES, steerMochi } from "./mochi-3d.js";
 export const mochiClipNames = SPIRIT_STATES;
@@ -58,6 +59,11 @@ export function expeditionPose(state, motion, now, calm) {
 export class PhysicalWorld {
   constructor(onLoss, renderer) {
     this.view = renderer ?? new T.WebGLRenderer({ alpha: true, antialias: true });
+    const context = this.view.getContext?.();
+    const rendererInfo = context?.getExtension("WEBGL_debug_renderer_info");
+    const rendererName = rendererInfo ? context.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL) : "";
+    // Software rasterizers otherwise spend most of the frame filling a desktop-sized canvas.
+    this.pixelBudget = /swiftshader|llvmpipe|basic render|software/i.test(rendererName) ? 240000 : Infinity;
     this.canvas = this.view.domElement;
     this.canvas.className = "physical-world";
     this.canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); onLoss(); });
@@ -119,12 +125,13 @@ export class PhysicalWorld {
     this.mochiWakeUntil = 0;
     this.mochiBehavior = "rest";
     this.scene = new T.Scene();
-    this.skyLight = new T.HemisphereLight(0xe2f4ff, 0x52455e, 1.82);
+    this.biome = biomeFor(chapter ?? world?.chapter);
+    this.skyLight = new T.HemisphereLight(0xd4e8ff, this.biome.wall, 1.48);
     this.scene.add(this.skyLight);
-    const moon = new T.DirectionalLight(0xffe3ba, 2.36);
+    const moon = new T.DirectionalLight(0xffe2b7, 2.08);
     moon.position.set(-7, 11, 4);
     this.scene.add(moon);
-    const rim = new T.DirectionalLight(0xb6cafa, .48);
+    const rim = new T.DirectionalLight(0xafccf5, .65);
     rim.position.set(8, 5, -8);
     this.scene.add(rim);
     this.objects = new T.Group();
@@ -247,41 +254,71 @@ export class PhysicalWorld {
     this.mochiPerch.visible = false;
   }
 
+  batchStaticTiles(tiles) {
+    const groups = new Map();
+    for (const tile of tiles) {
+      const key = `${tile.geometry.id}:${tile.material.id}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(tile);
+    }
+    for (const group of groups.values()) {
+      if (group.length < 2) continue;
+      const { geometry, material } = group[0];
+      const batch = new T.InstancedMesh(geometry, material, group.length);
+      for (const [index, tile] of group.entries()) {
+        tile.updateMatrix();
+        batch.setMatrixAt(index, tile.matrix);
+        tile.visible = false;
+      }
+      batch.instanceMatrix.needsUpdate = true;
+      this.objects.add(batch);
+    }
+  }
+
   makeBoard(world, index) {
     this.sizeX = world.W;
     this.sizeZ = world.H;
     const inlay = new T.RingGeometry(.075,.09,4);
+    const clay = new T.Color(this.biome.clay);
+    const floor = [.88, .98, 1.07].map(shade => clay.clone().multiplyScalar(shade).getHex());
+    const staticTiles = [];
     let usedInlay = false;
     for (let z = 0; z < world.H; z++) for (let x = 0; x < world.W; x++) {
       const wall = world.grid[z][x] === "#";
-      const floor = [0xc6b7a5, 0xd4c9b4, 0xc9bfaf];
-      const tile = this.mesh(this.objects, this.stone, wall ? 0x485875 : floor[(x * 2 + z * 7) % floor.length],
+      const tile = this.mesh(this.objects, this.stone, wall ? this.biome.wall : floor[(x * 2 + z * 7) % floor.length],
         x, -.23, z, 1, wall ? 2.8 : 1, 1);
       tile.userData.cell = { x, y: z, board: index };
       this.tiles.push(tile);
-      if (wall) this.mesh(this.objects, this.block, 0x677798, x, .34, z, .54, .055, .54).rotation.y = Math.PI / 4;
+      staticTiles.push(tile);
+      if (wall) {
+        const facet = this.mesh(this.objects, this.block, floor[0], x, .34, z, .45, .035, .45);
+        facet.rotation.y = Math.PI / 4;
+        staticTiles.push(facet);
+      }
       else if ((x * 5 + z * 3) % 7 === 1) {
-        const trace = this.mesh(this.objects, inlay, 0xa99b85, x, .02, z);
+        const trace = this.mesh(this.objects, inlay, this.biome.wall, x, .02, z);
         trace.rotation.x = -Math.PI / 2;
+        staticTiles.push(trace);
         usedInlay = true;
       }
     }
     if (!usedInlay) inlay.dispose();
+    this.batchStaticTiles(staticTiles);
     const blade = new T.OctahedronGeometry(1), ring = new T.TorusGeometry(.32, .042, 8, 24);
     const horizontalRing = (x, y, z, color) => {
       const marker = this.mesh(this.objects, ring, color, x, y, z, 1, 1, 1, true);
       marker.rotation.x = -Math.PI / 2;
       return marker;
     };
-    this.mesh(this.objects, this.block, 0x354163, (world.W - 1) / 2, -.38, (world.H - 1) / 2,
+    this.mesh(this.objects, this.block, this.biome.wall, (world.W - 1) / 2, -.38, (world.H - 1) / 2,
       world.W - .18, .22, world.H - .18);
-    this.mesh(this.objects, this.block, 0x8c746e, (world.W - 1) / 2, -.51, (world.H - 1) / 2,
+    this.mesh(this.objects, this.block, floor[0], (world.W - 1) / 2, -.51, (world.H - 1) / 2,
       world.W - .37, .075, world.H - .37);
     const rails = [];
     for (const axis of ["x", "y"]) {
       const across = axis === "x";
       for (const edge of [-.6, (across ? world.W : world.H) - .4]) {
-        const rail = this.mesh(this.objects, this.block, across ? 0x7cf2ee : 0xe7baff,
+        const rail = this.mesh(this.objects, this.block, across ? new T.Color(this.biome.sun).getHex() : 0xe8f3dd,
           across ? edge : (world.W - 1) / 2, .04, across ? (world.H - 1) / 2 : edge,
           across ? .07 : world.W, .075, across ? world.H : .07, true);
         const knots = [];
@@ -290,7 +327,18 @@ export class PhysicalWorld {
             across ? n : edge, .09, .10, .09, true);
           knots.push(knot);
         }
-        rails.push({ axis, rail, knots });
+        const echoes = knots.map((_, lane) => {
+          const tile = new T.Mesh(this.block, new T.MeshBasicMaterial({
+            transparent: true, opacity: .35, depthWrite: false
+          }));
+          const fringe = edge < 0 ? -.83 : edge + .23;
+          tile.position.set(across ? fringe : lane, .12, across ? lane : fringe);
+          tile.scale.set(across ? .27 : .78, .045, across ? .78 : .27);
+          tile.visible = false;
+          this.objects.add(tile);
+          return tile;
+        });
+        rails.push({ axis, rail, knots, echoes, first: edge < 0 });
       }
     }
     this.makeBeacon(world.goal.x, world.goal.y);
@@ -338,11 +386,18 @@ export class PhysicalWorld {
       ripple.material.depthWrite = false;
       return ripple;
     });
+    const preview = horizontalRing(0, .11, 0, new T.Color(this.biome.sun).getHex());
+    preview.visible = false;
+    const scraps = new T.InstancedMesh(this.block,
+      new T.MeshBasicMaterial({ color: this.biome.sun, transparent: true, depthWrite: false }), 16);
+    scraps.visible = false;
+    scraps.frustumCulled = false;
+    this.objects.add(scraps);
     const start = horizontalRing(world.start.x,.035,world.start.y,0x80a7ba);
     start.scale.setScalar(.62);
     return { world, actor: this.actor, shadow: this.shadow, beacon: this.beacon, lockedBeacon: this.lockedBeacon,
       beaconLight: this.beaconLight, selection: this.selection, items, doors, switches, scans, missed, energy,
-      portals, crates, enemies, ghost, rails, seamRipples };
+      portals, crates, enemies, ghost, rails, seamRipples, preview, scraps, scrapTransform: new T.Object3D() };
   }
 
   makeIsland() {
@@ -638,10 +693,23 @@ export class PhysicalWorld {
     beaconLight.visible = beacon.visible;
     beaconLight.intensity = state.won ? 4.6 : 2.5;
     const topology = state.revealed ? topologyFor(world, state) : null;
-    for (const { axis, rail, knots } of board.rails) {
+    for (const { axis, rail, knots, echoes, first } of board.rails) {
       rail.visible = Boolean(topology?.[axis]);
       rail.scale.y = !calm && state.pulseUntil > now ? .12 + .024 * Math.sin(now / 110) : .075;
       for (const knot of knots) knot.visible = topology?.[axis] === 2;
+      const key = `${topology?.x}:${topology?.y}:${state.phase ?? 0}`;
+      for (const [lane, tile] of echoes.entries()) {
+        tile.visible = rail.visible;
+        if (!tile.visible || tile.userData.mapping === key) continue;
+        const across = axis === "x";
+        const edge = first ? 0 : (across ? world.W : world.H) - 1;
+        const delta = first ? -1 : 1;
+        const target = step(world, across ? edge : lane, across ? lane : edge,
+          across ? delta : 0, across ? 0 : delta, state);
+        tile.material.color.set(target?.x === world.goal.x && target?.y === world.goal.y
+          ? 0xe85d3f : !target ? 0x18212a : 0x1746a2);
+        tile.userData.mapping = key;
+      }
     }
     const cell = state.predictionDraft || state.prediction;
     board.selection.visible = Boolean(cell);
@@ -679,13 +747,44 @@ export class PhysicalWorld {
     moveMarkers(board.crates, state.blocks, true);
     moveMarkers(board.enemies, state.enemies, true);
     moveMarkers(board.scans, state.scanTargets, false);
-    board.ghost.visible = Boolean(state.ghostPos);
-    if (state.ghostPos) board.ghost.position.set(state.ghostPos.x,.38,state.ghostPos.y);
+    const ghost = state.ghostPos ?? state.fold?.echo;
+    board.ghost.visible = Boolean(ghost);
+    if (ghost) board.ghost.position.set(ghost.x,.38,ghost.y);
     const seamEnergy = pose.scale < .97 && Boolean(state.anim?.wrapped || state.motion?.wrapped || state.motion?.chain?.length);
     const motion = state.motion;
     const from = motion?.from ?? (state.anim?.wrapped ? { x: state.anim.fx, y: state.anim.fy } : null);
     const to = motion?.to ?? (state.anim?.wrapped ? { x: state.anim.tx, y: state.anim.ty } : null);
     const phase = (now - (motion?.start ?? state.anim?.t)) / (motion?.duration ?? duration);
+    board.preview.visible = false;
+    if (state.revealed && !state.predicting && !motion && !state.anim && !state.won) {
+      for (const [dx, dy] of Object.values(DIRS)) {
+        const landing = step(world, state.pos.x, state.pos.y, dx, dy, state);
+        if (!landing?.wrapped) continue;
+        board.preview.position.set(landing.x, .11, landing.y);
+        board.preview.visible = true;
+        break;
+      }
+    }
+    board.scraps.visible = !calm && !state.predicting && Boolean(from && to)
+      && Boolean(state.anim?.wrapped || motion?.wrapped) && phase >= 0 && phase < 1;
+    if (board.scraps.visible) {
+      const fragment = board.scrapTransform;
+      for (let i = 0; i < board.scraps.count; i++) {
+        const landing = i >= 8;
+        const point = landing ? to : from;
+        const age = Math.min(1, Math.max(0, landing ? (phase - .35) / .65 : phase / .65));
+        const angle = i * Math.PI / 4;
+        const radius = landing ? (1 - age) * .55 : age * .55;
+        fragment.position.set(point.x + Math.cos(angle) * radius, .14 + Math.sin(age * Math.PI) * .55,
+          point.y + Math.sin(angle) * radius);
+        fragment.rotation.set(angle + age, age * 4, angle);
+        const size = Math.sin(age * Math.PI) * .095;
+        fragment.scale.set(size, size * .24, size);
+        fragment.updateMatrix();
+        board.scraps.setMatrixAt(i, fragment.matrix);
+      }
+      board.scraps.instanceMatrix.needsUpdate = true;
+    }
     const color = state.anim?.reaction === "HAPPY" || state.predictionResult === "correct" ? 0xf6dca0 :
       state.anim?.reaction === "CONFUSED" || state.predictionResult === "missed" ? 0xffafa4 :
       motion?.flipped || state.anim?.flipped ? 0xd5aff9 : 0x8cf6f8;
@@ -713,7 +812,7 @@ export class PhysicalWorld {
   frame(now, state, duration, calm, quality, preferences, labOptions) {
     const width = this.canvas.parentNode?.clientWidth, height = this.canvas.parentNode?.clientHeight;
     if (!width || !height) return;
-    const density = Math.min(globalThis.devicePixelRatio || 1, quality.density);
+    const density = Math.min(globalThis.devicePixelRatio || 1, quality.density, Math.sqrt(this.pixelBudget / (width * height)));
     if (width !== this.width || height !== this.height || density !== this.density) {
       this.width = width; this.height = height; this.density = density;
       this.view.setPixelRatio(density);
@@ -814,7 +913,11 @@ export class PhysicalWorld {
   releaseScene() {
     if (!this.scene) return;
     const resources = new Set([this.block, this.orb, this.stone, ...this.materials.values()]);
-    this.scene.traverse(object => { if (object.geometry) resources.add(object.geometry); if (object.material) resources.add(object.material); });
+    this.scene.traverse(object => {
+      if (object.geometry) resources.add(object.geometry);
+      if (object.material) resources.add(object.material);
+      if (object.isInstancedMesh) resources.add(object);
+    });
     for (const resource of resources) resource.dispose();
     this.mochi?.mixer?.stopAllAction();
     if (this.mochi) {

@@ -1,6 +1,6 @@
 import { DIRS, topologyFor } from "./engine.js";
 import { DEMOS, demoSession, prepareDemo, solveDemo } from "./advanced.js";
-import { sfx } from "./audio.js";
+import { sfx } from "./audio-session.js";
 import { showGameDialog } from "./dialogs.js";
 
 const messages = {

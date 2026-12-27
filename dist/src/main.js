@@ -1,21 +1,25 @@
 import { CHAPTERS, LEVELS } from "./levels.js";
-import { advanceState, DIRS, initialState, parse, rate, requirementText, shapeName, solve, step, SURFACE_FACTS, topologyFor } from "./engine.js";
+import { advanceState, DIRS, initialState, parse, pinSeam, rate, requirementText, shapeName, solve, step, SURFACE_FACTS, topologyFor } from "./engine.js";
+import { FIELD_STUDIES } from "./field-studies.js";
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_LEVELS, expansionAccess, legacyPar, levelIndex, recordExpansionClear, recordLegacyBest } from "./campaign.js";
-import { setChapterAudio, setSoundScene } from "./audio.js";
+import { setChapterAudio, setSoundScene } from "./audio-session.js";
 import { EXPANSION_LEVELS } from "./expansion.js";
 import { openSave } from "./save.js";
 import { showGameDialog } from "./dialogs.js";
-import { advancePatrols, advanceRace, applyHypothesis, applyMove } from "./simulation.js";
+import { advancePatrols, advanceRace, applyHypothesis, applyMove, isVictory } from "./simulation.js";
 import { initAdvancedLab } from "./advanced-ui.js";
 import { Renderer } from "./render.js";
 import { initLabs } from "./labs.js";
-import { activateAudio, normalizeAudio, pauseAudio, setAudioPreferences, setBossAudio, setObservatoryAudio, sfx, setMuted } from "./audio.js";
+import { activateAudio, normalizeAudio, pauseAudio, setAudioPreferences, setBossAudio, setObservatoryAudio, sfx, setMuted } from "./audio-session.js";
 import { createMagic } from "./magic.js";
 import { setupSky, drawLinks, showRestoration } from "./sky.js";
 import { applyChapterArt } from "./chapter-art.js";
+import { applyBiome } from "./diorama-biomes.js";
+import { deliverAtlasStar, foldNavigation, installDioramaMotion } from "./diorama-motion.js";
 import { QUALITY, resolveQuality } from "./vfx.js";
 
 const $ = id => document.getElementById(id);
+installDioramaMotion();
 const { save, persist: writeSave } = openSave(() => localStorage);
 const persist = () => {
   const written = writeSave();
@@ -27,6 +31,10 @@ save.audio = normalizeAudio(save.audio);
 setAudioPreferences(save.audio);
 
 function syncMute() {
+  $("atlasSound").textContent = save.muted ? "Sound off" : "Sound on";
+  $("atlasSound").setAttribute("aria-pressed", String(save.muted));
+  $("homeSound").textContent = $("atlasSound").textContent;
+  $("homeSound").setAttribute("aria-pressed", String(save.muted));
   $("mute").textContent = save.muted ? "Unmute audio" : "Mute all audio";
   $("mute").setAttribute("aria-pressed", String(save.muted));
 }
@@ -52,7 +60,7 @@ for (const [id, key] of [["playAmbience", "ambience"], ["playMusic", "playMusic"
   });
 }
 for (const type of ["keydown", "mousedown", "touchend", "click"]) {
-  document.addEventListener(type, event => { if (event.isTrusted) activateAudio(); }, { capture: true, passive: true });
+  document.addEventListener(type, event => { if (event.isTrusted && !save.muted) activateAudio(); }, { capture: true, passive: true });
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseAudio(); });
 document.addEventListener("pointerover", event => {
@@ -133,8 +141,10 @@ function failPhysical() {
   advanced.setPhysicalAvailable(false);
   syncPhysical();
 }
+let physicalLoading = false;
 async function startPhysical() {
-  if (physicalDisabled) return;
+  if (physicalDisabled || physical || physicalLoading) return;
+  physicalLoading = true;
   try {
     physicalModule = await import("./physical-world.js");
     physical = new physicalModule.PhysicalWorld(failPhysical);
@@ -142,6 +152,7 @@ async function startPhysical() {
     if (mochiLabRequested) setupMochiLab();
     syncPhysical();
   } catch { failPhysical(); }
+  finally { physicalLoading = false; }
 }
 function setupMochiLab() {
   const clip = $("mochi3dClip");
@@ -209,6 +220,7 @@ function showScreen(name) {
   transitionFinish?.(false);
   if (screen !== name) sfx.menu(name !== "home");
   screen = name;
+  if (name === "game" || name === "map" || name === "observatory") startPhysical();
   setSoundScene(name);
   setChapterAudio(name === "game" ? s?.w.chapter : 0);
   setBossAudio(name === "game" && Boolean(s?.boss));
@@ -241,10 +253,22 @@ function startTutorial() {
   const topology = topologyFor(s.w, s);
   const topic = s.w.predict ? "prediction" : s.revealed && (topology.x || topology.y) ? "wrapping" : s.i === 0 ? "movement" : "";
   tutorialActive = topic && !(seenGuide & GUIDE[topic]) ? topic : "";
+  if (!s.custom && s.i >= 0 && s.i < 3 && !save.onboardingSeen) {
+    tutorialActive = s.i === 0 ? "movement" : "wrapping";
+  }
+  if (save.onboardingSeen && tutorialActive !== "prediction") tutorialActive = "";
+  if (tutorialActive === "wrapping" && !renderer.reducedMotion) {
+    s.pulseUntil = performance.now() + 1500;
+    magic.onGame("pulse");
+  }
   updateTutorial();
 }
 
 function stopTutorial(skipped = false) {
+  if ((skipped || s.i === 2 && tutorialActive === "wrapping") && !save.onboardingSeen) {
+    save.onboardingSeen = true;
+    persist();
+  }
   seenGuide |= skipped ? 7 : GUIDE[tutorialActive] || 0;
   tutorialActive = "";
   $("tutorial").hidden = true;
@@ -254,14 +278,15 @@ function stopTutorial(skipped = false) {
 function updateTutorial() {
   $("tutorial").hidden = !tutorialActive;
   if (!tutorialActive) return;
+  $("tutorial").dataset.lesson = tutorialActive;
   const message = {
-    movement: s.steps ? "Follow the open tiles to the star-shaped beacon." : "Try a move with the arrow keys or the on-screen pad.",
-    wrapping: "Matching edges are connected. Try stepping off a marked edge.",
+    movement: s.steps ? "Follow the tiles to the beacon." : "Use the arrows to follow Mochi.",
+    wrapping: "Follow the mouse.",
     prediction: "Select Predict landing, choose a tile, then confirm and cross."
   }[tutorialActive];
   if ($("tutorialText").textContent !== message) $("tutorialText").textContent = message;
 }
-let lastInteraction = performance.now(), idlePhase = 0;
+let lastInteraction = performance.now(), idlePhase = 0, seamHintShown = false;
 const stage = document.querySelector(".stage"), cursor = $("stageCursor"), trailRoot = $("cursorTrail");
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -408,6 +433,13 @@ $("atlas3dView").onclick = event => {
   $("chapters").dispatchEvent(new Event("change"));
 };
 let activeExpansion;
+const freshlyUnlocked = new Set();
+function observeUnlocks(record) {
+  const locked = EXPANSION_LEVELS.filter(level => !expansionAccess(level.id, save.stars).unlocked);
+  const result = record();
+  for (const level of locked) if (expansionAccess(level.id, save.stars).unlocked) freshlyUnlocked.add(level.id);
+  return result;
+}
 const advanced = initAdvancedLab({
   pickPhysical: (x, y) => physical?.mode === "advanced" ? physical.pick(x, y) : null,
   cameraPhysical(action) {
@@ -417,7 +449,7 @@ const advanced = initAdvancedLab({
     else physical.reset();
   },
   clear(id, moves, hinted) {
-    const result = recordExpansionClear(save, id, moves, hinted);
+    const result = observeUnlocks(() => recordExpansionClear(save, id, moves, hinted));
     if (!result) return null;
     persist();
     renderNavigation();
@@ -464,12 +496,22 @@ const cursorTarget = { x: 0, y: 0 }, cursorPosition = { x: 0, y: 0 };
 function modalOpen() { return Boolean(document.querySelector("dialog[open]")); }
 function markActivity() {
   lastInteraction = performance.now();
+  seamHintShown = false;
   if (idlePhase) { idlePhase = 0; renderer.setIdlePhase(0); stage.classList.remove("idle-two", "idle-three"); }
 }
 
 setInterval(() => {
-  if (document.hidden || magic.calm() || document.body.dataset.ambient === "false" || modalOpen() || s?.anim || s?.won) return;
+  if (document.hidden || document.body.dataset.ambient === "false" || modalOpen() || s?.anim || s?.won) return;
   const elapsed = performance.now() - lastInteraction;
+  if (elapsed >= 10000 && !seamHintShown && screen === "game" && tutorialActive === "wrapping") {
+    seamHintShown = true;
+    showToast("Mochi points to the matching seam.");
+    if (!magic.calm()) {
+      s.pulseUntil = performance.now() + 1500;
+      magic.onGame("pulse");
+    }
+  }
+  if (magic.calm()) return;
   const next = elapsed >= 25000 ? 3 : elapsed >= 15000 ? 2 : elapsed >= 8000 ? 1 : 0;
   if (next !== idlePhase) {
     const variants = ["seam", "star", "stretch", "ripple"];
@@ -561,11 +603,12 @@ function animateRewardXp() {
 
 function model() {
   return { pos: { ...s.pos }, orientation: s.orientation, hasCrystal: s.hasCrystal, keys: s.keys,
-    collected: [...s.collected], wind: { ...s.wind }, word: s.word, insight: s.insight, detectiveSolved: s.detectiveSolved, phase: s.phase };
+    collected: [...s.collected], wind: { ...s.wind }, word: s.word, insight: s.insight, detectiveSolved: s.detectiveSolved, phase: s.phase,
+    ...(s.fold ? { fold: s.fold } : {}) };
 }
 
 function applyModel(next) {
-  for (const key of ["pos", "orientation", "hasCrystal", "keys", "collected", "wind", "word", "insight", "detectiveSolved", "phase"]) s[key] = next[key];
+  for (const key of ["pos", "orientation", "hasCrystal", "keys", "collected", "wind", "word", "insight", "detectiveSolved", "phase", "fold"]) s[key] = next[key];
 }
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -629,6 +672,8 @@ function renderNavigation() {
     $("continueBtn").textContent = completed || inProgress ? "Continue Adventure" : "Play Adventure";
     $("homeDestination").textContent = `${chapter?.name || ""} · ${destination.name}`;
     $("homeDestination").hidden = false;
+    const stars = CAMPAIGN_LEVELS.reduce((total, level) => total + (save.stars[level.id] || 0), 0);
+    $("homeProgress").textContent = `Chapter ${chapter?.id ?? 1} of ${CAMPAIGN_CHAPTERS.length} · ${stars} ${stars === 1 ? "star" : "stars"}`;
   }
   if (screen !== "map") return;
   atlasProgress = CAMPAIGN_CHAPTERS.map(chapter => {
@@ -643,6 +688,7 @@ function renderNavigation() {
     region.className = "map-region";
     region.dataset.chapter = chapter.id;
     const atmosphere = applyChapterArt(region, chapter.id);
+    applyBiome(region, chapter.id);
     const levels = CAMPAIGN_LEVELS.filter(level => level.chapter === chapter.id);
     const solved = levels.filter(level => save.stars[level.id]).length;
     region.classList.toggle("mastered", solved === levels.length);
@@ -665,6 +711,14 @@ function renderNavigation() {
       button.className = "map-node";
       button.dataset.levelId = level.id;
       if (!access.unlocked) button.classList.add("locked-node");
+      if (freshlyUnlocked.has(level.id)) {
+        button.classList.add("diorama-new-stop");
+        button.addEventListener("animationend", event => {
+          if (event.target !== button) return;
+          freshlyUnlocked.delete(level.id);
+          button.classList.remove("diorama-new-stop");
+        });
+      }
       button.style.setProperty("--star-offset", `${circuit[position]}px`);
       button.classList.toggle("boss-node", position === levels.length - 1);
       button.classList.toggle("cleared", stars > 0);
@@ -718,12 +772,17 @@ function renderEvidence() {
 
 function ui() {
   const currentTopology = topologyFor(s.w, s), world = shapeName(currentTopology), visibleWorld = s.revealed ? world : "unknown surface";
+  $("atlasSurface").textContent = visibleWorld;
+  $("atlasSurface").parentElement.dataset.x = s.revealed ? currentTopology.x : 0;
+  $("atlasSurface").parentElement.dataset.y = s.revealed ? currentTopology.y : 0;
   const chapter = CHAPTERS.find(item => item.id === s.w.chapter) || CHAPTERS.at(-1);
   const atmosphere = applyChapterArt(document.body, s.custom ? null : s.w.chapter);
+  applyBiome($("gameScreen"), s.custom ? null : s.w.chapter);
+  $("gameScreen").dataset.chapter = s.custom ? "" : s.w.chapter;
   $("chapterName").title = atmosphere;
   const rank = currentRank(), boss = !s.custom && (s.i + 1) % 4 === 0;
   document.body.classList.toggle("phase-world", Boolean(s.w.phases));
-  $("chapterName").textContent = s.custom ? "Seam Forge experiment" : `Chapter ${chapter.id} · ${chapter.name}`;
+  $("chapterName").textContent = s.fold ? "Field Study" : s.custom ? "Seam Forge experiment" : `Chapter ${chapter.id} · ${chapter.name}`;
   $("levelTitle").textContent = s.w.name; $("worldChip").textContent = `${s.w.phases ? `phase ${s.phase + 1} · ` : ""}world: ${visibleWorld}`;
   $("bossBadge").style.display = boss ? "inline-flex" : "none";
   $("hint").textContent = s.w.hint;
@@ -747,7 +806,7 @@ function ui() {
     if (!magic.calm()) output.animate([{ opacity: .62 }, { opacity: 1 }], { duration: 210 });
   }
   $("insight").textContent = s.insight;
-  $("worldPulse").hidden = !s.revealed || !(currentTopology.x || currentTopology.y);
+  $("worldPulse").hidden = Boolean(s.fold) || !s.revealed || !(currentTopology.x || currentTopology.y);
   $("worldPulse").setAttribute("aria-pressed", String(Boolean(s.pulseUntil > performance.now())));
   $("keys").textContent = s.keys; $("orientation").textContent = s.orientation > 0 ? "→" : "←"; $("wind").textContent = `${s.wind.x},${s.wind.y}`;
   $("phaseMetric").style.display = s.w.phases ? "grid" : "none"; $("phase").textContent = `${s.phase + 1}/${s.w.phases?.length || 1}`;
@@ -782,7 +841,24 @@ function ui() {
   const put = (control, container) => { if (control.parentElement !== container) container.append(control); };
   put($("worldPulse"), s.w.predict || s.w.detective ? secondary : primary);
   put($("detectiveTools"), s.w.predict ? secondary : primary);
-  $("mechanicCard").hidden = $("worldPulse").hidden && !s.w.predict && !s.w.detective;
+  $("mechanicCard").hidden = $("worldPulse").hidden && !s.w.predict && !s.w.detective && !s.fold;
+  $("studyRules").hidden = !s.fold;
+  if (s.fold) {
+    const { charges, pin, echo, loop, probes } = s.fold;
+    const seams = topologyFor(s.w, s);
+    $("studyPins").hidden = !s.w.foldCharges;
+    $("studyPinX").disabled = !charges || !seams.x || s.won;
+    $("studyPinY").disabled = !charges || !seams.y || s.won;
+    const status = [s.orientation < 0 ? "Mirrored" : "Unmirrored"];
+    if (s.viewFacing) status.push(`Facing ${s.viewFacing}`);
+    if (s.w.foldCharges) status.push(`${charges} pin charge${charges === 1 ? "" : "s"}`);
+    if (pin) status.push(`${pin.axis === "x" ? "Left/right" : "Top/bottom"} pin for ${pin.remaining} more moves`);
+    if (echo) status.push(`Echo at column ${echo.x + 1}, row ${echo.y + 1}`);
+    if (loop) status.push("Non-contractible loop recorded");
+    if (s.w.probeLimit && !s.detectiveSolved) status.push(`${s.w.probeLimit - probes} probe moves left`);
+    const message = status.filter(Boolean).join(". ");
+    if ($("studyStatus").textContent !== message) $("studyStatus").textContent = message;
+  }
   $("mechanicMore").hidden = $("scanBtn").hidden && ($("worldPulse").hidden || $("worldPulse").parentElement === primary) &&
     (!s.w.detective || $("detectiveTools").parentElement === primary);
   $("submitGuess").disabled = Boolean(s.detectiveSolved);
@@ -792,7 +868,11 @@ function ui() {
   const fact = SURFACE_FACTS[world];
   $("conceptTitle").textContent = s.revealed ? world : "Inference from experiments";
   $("conceptText").textContent = s.revealed ? (fact?.fact || s.w.why) : "The seam colours are hidden. Compare departure, landing, and orientation after each experiment before naming the world.";
-  const announcement = `${s.w.name}. Column ${s.pos.x + 1}, row ${s.pos.y + 1}. ${s.steps} moves, par ${s.par}.`;
+  const crossedEdge = s.anim?.wrapped && (
+    s.anim.dx > 0 ? "right to left" : s.anim.dx < 0 ? "left to right" : s.anim.dy > 0 ? "bottom to top" : "top to bottom"
+  );
+  const wrapAnnouncement = crossedEdge ? ` Wrapped ${crossedEdge}. ${s.orientation < 0 ? "Mirrored" : "Unmirrored"} orientation.` : "";
+  const announcement = `${s.w.name}. Column ${s.pos.x + 1}, row ${s.pos.y + 1}. ${s.steps} moves, par ${s.par}.${wrapAnnouncement}`;
   if ($("gameAnnouncements").textContent !== announcement) $("gameAnnouncements").textContent = announcement;
   if (!renderer.x) {
     const rows = s.w.grid.map((row, y) => row.map((tile, x) => {
@@ -827,8 +907,14 @@ function go(dx, dy) {
   if (s.anim) { queuedDirection ??= [dx, dy]; return; }
   s.hintDir = null;
   const result = applyMove(s.w, model(), [dx, dy], s.prediction);
+  if (result.status === "probes-exhausted") {
+    showToast("Probe budget spent. Name the surface or undo a move.");
+    return;
+  }
   if (result.status === "blocked" || result.status === "invalid-action") {
-    s.bump = { dx, dy, t: performance.now() }; sfx.bump(); showToast("That route is blocked."); return;
+    s.bump = { dx, dy, t: performance.now() };
+    if (tutorialActive) magic.react("CONFUSED");
+    sfx.bump(); showToast("That route is blocked."); return;
   }
   if (result.status === "prediction-required") {
     s.pendingCross = [dx, dy]; sfx.bump();
@@ -929,6 +1015,18 @@ function undo() {
   s.won = false; s.lost = false; s.shown = false; closeResult(); ui();
 }
 
+function placeStudyPin(axis) {
+  if (transitionFinish || modalOpen() || s.anim || s.won || s.lost || s.predicting) return;
+  const next = pinSeam(s.w, model(), axis, Number($("studyPinType").value));
+  if (!next) return;
+  s.hist.push(snapshot());
+  applyModel(next);
+  s.steps++;
+  if (isVictory(s.w, next)) s.won = true;
+  s.hintDir = null;
+  ui();
+}
+
 function hint() {
   sfx.hint();
   const first = $("hint").hidden;
@@ -936,6 +1034,10 @@ function hint() {
   if (first) { s.hinted = true; showToast(s.w.hint); ui(); return; }
   if (s.w.predict || !s.revealed) { showToast("Use the written hint to reason through the crossing."); return; }
   const result = solve(s.w, s.pos, model());
+  if (result?.first?.pin) {
+    showToast(result.first.pin === "x" ? "Use a wall pin on the left and right edges." : "Use a wall pin on the top and bottom edges.");
+    return;
+  }
   if (result?.first) { s.hintDir = result.first; s.hinted = true; showToast("The gold marker shows one optimal next move."); }
   else showToast("No solver route from this state. Undo or restart.");
 }
@@ -966,7 +1068,7 @@ function finishWin() {
   ];
   let gainedXp = 0, newAchievements = [], restoredChapter;
   if (!s.custom) {
-    gainedXp = recordLegacyBest(save, s.w.id, stars, medals);
+    gainedXp = observeUnlocks(() => recordLegacyBest(save, s.w.id, stars, medals));
     save.journal[shapeName(topologyFor(s.w, s))] = true;
     const unlock = (key, label, xp) => { if (!save.achievements[key]) { save.achievements[key] = true; save.xp += xp; gainedXp += xp; newAchievements.push(`${label} +${xp} XP`); } };
     unlock("first_world", "First world mapped", 75);
@@ -1120,7 +1222,18 @@ $("undo").onclick = undo; $("hintBtn").onclick = hint;
 $("scanBtn").onclick = scan;
 $("closeResult").onclick = closeResult;
 $("resultLevels").onclick = () => {
-  closeResult(); showScreen("map");
+  const result = !s.custom && s.won ? { id: s.w.id, chapter: s.w.chapter } : null;
+  const origin = $("stars").getBoundingClientRect();
+  closeResult();
+  if (result) atlasPreferred = false;
+  showScreen("map");
+  if (!result) return;
+  $("chapters").value = result.chapter;
+  $("chapters").dispatchEvent(new Event("change"));
+  const node = $("worldMap").querySelector(`[data-level-id="${CSS.escape(result.id)}"]`);
+  if (!node) return;
+  node.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  deliverAtlasStar(origin, node);
 };
 function play(index) {
   activeExpansion = undefined;
@@ -1164,7 +1277,8 @@ function stageBossScene(kind, duration, complete) {
 }
 $("skipBossScene").onclick = () => transitionFinish?.();
 document.querySelector(".brand").onclick = event => {
-  event.preventDefault(); showScreen("home");
+  event.preventDefault();
+  foldNavigation(event, () => showScreen("home"));
 };
 $("continueBtn").onclick = () => {
   const next = nextExpansionDestination();
@@ -1172,7 +1286,7 @@ $("continueBtn").onclick = () => {
   if (s.custom || s.won || s.lost || !s.steps) play(resumeIndex());
   else showScreen("game");
 };
-$("chooseBtn").onclick = $("levelsBtn").onclick = () => showScreen("map");
+$("chooseBtn").onclick = $("levelsBtn").onclick = event => foldNavigation(event, () => showScreen("map"));
 $("closePreview").onclick = () => $("levelPreview").close();
 $("settingsBtn").onclick = () => showGameDialog($("settingsDialog"), $("settingsBtn"));
 $("closeSettings").onclick = () => $("settingsDialog").close();
@@ -1180,12 +1294,27 @@ $("tutorialSkip").onclick = () => { stopTutorial(true); $("c").focus({ preventSc
 $("replayTutorial").onclick = () => {
   $("settingsDialog").close();
   seenGuide = 0;
+  save.onboardingSeen = false;
+  persist();
   try { localStorage.setItem(guideKey, "0"); } catch {}
   play(0);
 };
 $("howBtn").onclick = () => showGameDialog($("howDialog"), $("howBtn"));
+for (const [index, study] of FIELD_STUDIES.entries()) $("fieldStudy").add(new Option(study.name, index));
+function describeFieldStudy() {
+  $("fieldStudyObjective").textContent = FIELD_STUDIES[$("fieldStudy").value].objective;
+}
+$("fieldStudy").onchange = describeFieldStudy;
+describeFieldStudy();
+$("playFieldStudy").onclick = () => {
+  $("howDialog").close();
+  load(FIELD_STUDIES[$("fieldStudy").value]);
+  showScreen("game");
+};
+$("studyPinX").onclick = () => placeStudyPin("x");
+$("studyPinY").onclick = () => placeStudyPin("y");
 $("closeHow").onclick = () => $("howDialog").close();
-$("mute").onclick = event => {
+$("homeSound").onclick = $("atlasSound").onclick = $("mute").onclick = event => {
   save.muted = !save.muted;
   setMuted(save.muted);
   if (!save.muted && event.isTrusted) activateAudio();
@@ -1424,7 +1553,10 @@ function loop(time) {
 }
 // The run is initialized before the first rendered frame.
 (function loopStart() { loop(performance.now()); })();
-startPhysical();
+island.addEventListener("pointerenter", startPhysical, { once: true });
+island.addEventListener("pointerdown", startPhysical, { once: true });
+if (mochiLabRequested) startPhysical();
+$("dioramaLoading").hidden = true;
 document.addEventListener("visibilitychange", () => {
   document.body.toggleAttribute("data-page-paused", document.hidden);
   if (document.hidden) queuedDirection = undefined;

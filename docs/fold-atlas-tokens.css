@@ -1,0 +1,38 @@
+/* M1 design reference. The current app does not load this stylesheet. */
+:root {
+  --ink: #18232a;
+  --ink-raised: #24343d;
+  --vellum: #f8ebcf;
+  --ink-muted: #504a3e;
+  --thread-saffron: #efb752;
+  --thread-verdigris: #266457;
+  --thread-rose: #943e56;
+  --focus-on-ink: #f8d27e;
+  --focus-on-paper: #244f86;
+  --paper-wax: #d7e3e8;
+  --paper-copper: #eac5a0;
+  --paper-pearl: #eee7dc;
+  --paper-glass: #d3e5d7;
+  --paper-stitch: #ead8d5;
+  --paper-exam: #dae0e4;
+  --font-display: Fraunces, Georgia, serif;
+  --font-ui: Inter, sans-serif;
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-heading: 1.5rem;
+  --text-display: clamp(2.5rem, 6vw, 5rem);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-10: 40px;
+  --target: 48px;
+  --radius-paper: 4px;
+  --radius-control: 8px;
+  --shadow-paper: 0 3px 0 #18232a40, 0 8px 20px #18232a30;
+  --motion-press: 100ms;
+  --motion-fold: 440ms;
+  --motion-reveal: 1400ms;
+  --ease-fold: cubic-bezier(.22,.7,.24,1);
+}

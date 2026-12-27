@@ -74,12 +74,15 @@ export function paperMap(state, palette, tone) {
     const [ax, ay] = drawOffset(.015);
     const [bx, by] = drawOffset(.985);
     c.strokeStyle = seam.flip ? palette.rose : side % 2 ? palette.green : palette.blue;
+    c.shadowColor = c.strokeStyle;
+    c.shadowBlur = 4;
     c.lineWidth = 5;
     c.setLineDash(labels.indexOf(seam.label) % 2 ? [4, 7] : [10, 6]);
     c.beginPath();
     c.moveTo(ax, ay);
     c.lineTo(bx, by);
     c.stroke();
+    c.shadowBlur = 0;
     c.setLineDash([]);
     const [x, y] = edgeUV(side, .5).map(value => value * (size - 36) + 18);
     c.fillStyle = palette.ink;

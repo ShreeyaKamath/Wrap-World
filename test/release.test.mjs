@@ -68,6 +68,9 @@ assert(cacheData.has("other-app"));
 assert.equal(await runEvent("fetch", { method: "GET", mode: "navigate", url: scope + "?source=local" }), scope + "index.html");
 assert.equal(await runEvent("fetch", { method: "GET", mode: "navigate", url: scope + "legacy.html?engine=legacy" }), scope + "legacy.html");
 assert.equal(await runEvent("fetch", new Request(scope + "docs/fold-atlas-icons.svg#beacon")), scope + "docs/fold-atlas-icons.svg");
+for (const file of ["src/render3d/scene.js", "src/vendor/three-r180/three.module.min.js", "src/vendor/three-r180/LICENSE"]) {
+  assert.equal(await runEvent("fetch", new Request(scope + file)), scope + file);
+}
 for (const file of ["src/creator-worker.js", "src/challenges.js", "src/topology-viewer.js", "src/observatory.js"]) {
   assert.equal(await runEvent("fetch", new Request(scope + file)), scope + file);
 }

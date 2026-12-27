@@ -1,0 +1,138 @@
+{
+  "chromium": "159.0.8154.113",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900,
+      "homeAxe": {
+        "violations": [],
+        "passed": 15
+      },
+      "gameAxe": {
+        "violations": [],
+        "passed": 19
+      },
+      "consoleErrors": [],
+      "played": [
+        "flat-03",
+        "cyl-02",
+        "tor-01"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "homeAxe": {
+        "violations": [],
+        "passed": 15
+      },
+      "gameAxe": {
+        "violations": [],
+        "passed": 19
+      },
+      "consoleErrors": [],
+      "played": [
+        "flat-03",
+        "cyl-02",
+        "tor-01"
+      ]
+    }
+  ],
+  "failureModes": {
+    "contextLoss": "Fell back to the map and finished the cylinder",
+    "webglDisabled": "No blank canvas, no console errors, and the level remained playable"
+  },
+  "performance": [
+    {
+      "cpuRate": 1,
+      "mode": "2D only",
+      "frames": 11,
+      "medianMs": 233.4,
+      "p95Ms": 466.6
+    },
+    {
+      "cpuRate": 1,
+      "mode": "Split view",
+      "frames": 16,
+      "medianMs": 183.3,
+      "p95Ms": 233.3
+    },
+    {
+      "cpuRate": 1,
+      "mode": "Home",
+      "frames": 73,
+      "medianMs": 33.3,
+      "p95Ms": 66.7,
+      "torusDraw": {
+        "frames": 52,
+        "medianMs": 0.3,
+        "p95Ms": 0.6
+      }
+    },
+    {
+      "cpuRate": 4,
+      "mode": "2D only",
+      "frames": 12,
+      "medianMs": 266.7,
+      "p95Ms": 550
+    },
+    {
+      "cpuRate": 4,
+      "mode": "Split view",
+      "frames": 19,
+      "medianMs": 166.7,
+      "p95Ms": 183.4
+    },
+    {
+      "cpuRate": 4,
+      "mode": "Home",
+      "frames": 92,
+      "medianMs": 33.2,
+      "p95Ms": 50.1,
+      "torusDraw": {
+        "frames": 58,
+        "medianMs": 16.6,
+        "p95Ms": 29.4
+      }
+    },
+    {
+      "cpuRate": 6,
+      "mode": "2D only",
+      "frames": 12,
+      "medianMs": 233.4,
+      "p95Ms": 466.7
+    },
+    {
+      "cpuRate": 6,
+      "mode": "Split view",
+      "frames": 17,
+      "medianMs": 166.7,
+      "p95Ms": 233.4
+    },
+    {
+      "cpuRate": 6,
+      "mode": "Home",
+      "frames": 67,
+      "medianMs": 33.4,
+      "p95Ms": 83.3,
+      "torusDraw": {
+        "frames": 45,
+        "medianMs": 10.8,
+        "p95Ms": 51.8
+      }
+    }
+  ],
+  "offline": {
+    "status": 200,
+    "fromServiceWorker": true,
+    "opened3DColdAndWon": true,
+    "consoleErrors": []
+  },
+  "memory": {
+    "completed": 30,
+    "beforeBytes": 3735476,
+    "afterBytes": 4702704,
+    "growthBytes": 967228,
+    "consoleErrors": []
+  }
+}

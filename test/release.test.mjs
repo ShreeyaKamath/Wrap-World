@@ -40,19 +40,27 @@ const origin = "https://example.test", scope = origin + "/demo/";
 const events = new Map();
 const cacheData = new Map([["other-app", new Set()], [`wrapworld:${scope}:old`, new Set()], [`wrapworld:${origin}/:old`, new Set()]]);
 let active;
+let online = false;
 const caches = {
   open: async name => {
     active = name;
     if (!cacheData.has(name)) cacheData.set(name, new Set());
     const files = cacheData.get(name);
-    return { addAll: requests => requests.forEach(request => files.add(request.url)), match: async url => files.has(url) ? url : undefined };
+    return {
+      addAll: requests => requests.forEach(request => files.add(request.url)),
+      match: async url => files.has(url) ? url : undefined,
+      put: async url => { files.add(url); }
+    };
   },
   keys: async () => [...cacheData.keys()],
   delete: async name => cacheData.delete(name)
 };
 runInNewContext(await readFile(new URL("../sw.js", import.meta.url), "utf8"), {
   self: { registration: { scope }, location: { origin }, addEventListener: (type, callback) => events.set(type, callback) },
-  URL, Request, caches, fetch: () => { throw Error("offline"); }
+  URL, Request, caches, fetch: request => {
+    if (!online) throw Error("offline");
+    return { ok: true, clone: () => request.url };
+  }
 });
 const runEvent = (name, request) => {
   let deferred;
@@ -68,7 +76,16 @@ assert(cacheData.has("other-app"));
 assert.equal(await runEvent("fetch", { method: "GET", mode: "navigate", url: scope + "?source=local" }), scope + "index.html");
 assert.equal(await runEvent("fetch", { method: "GET", mode: "navigate", url: scope + "legacy.html?engine=legacy" }), scope + "legacy.html");
 assert.equal(await runEvent("fetch", new Request(scope + "docs/fold-atlas-icons.svg#beacon")), scope + "docs/fold-atlas-icons.svg");
-for (const file of ["src/render3d/scene.js", "src/vendor/three-r180/three.module.min.js", "src/vendor/three-r180/LICENSE"]) {
+for (const file of ["src/render3d/scene.js", "src/vendor/three-r180/three.module.min.js"]) {
+  const request = new Request(scope + file);
+  assert(!cacheData.get(active).has(request.url));
+  await assert.rejects(runEvent("fetch", request), /offline/);
+  online = true;
+  assert.equal((await runEvent("fetch", request)).ok, true);
+  online = false;
+  assert.equal(await runEvent("fetch", request), request.url);
+}
+for (const file of ["src/vendor/three-r180/LICENSE"]) {
   assert.equal(await runEvent("fetch", new Request(scope + file)), scope + file);
 }
 for (const file of ["src/creator-worker.js", "src/challenges.js", "src/topology-viewer.js", "src/observatory.js"]) {

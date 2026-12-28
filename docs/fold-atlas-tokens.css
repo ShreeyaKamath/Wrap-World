@@ -54,3 +54,12 @@
   --motion-reveal: 1400ms;
   --ease-fold: cubic-bezier(.22,.7,.24,1);
 }
+
+:root[data-palette="high-contrast"] {
+  --thread-verdigris: #17486e;
+  --thread-blue: #263c57;
+  --thread-rose: #872e14;
+  --thread-gold: #754300;
+  --thread-saffron: #ffcb72;
+  --ink-line: #657681;
+}

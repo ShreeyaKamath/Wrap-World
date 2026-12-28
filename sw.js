@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `wrapworld:${scope}:`;
-const version = `${prefix}84`;
+const version = `${prefix}85`;
 const files = [
   "index.html", "legacy.html", "manifest.webmanifest", "icons/icon.svg", "icons/app-192.png", "icons/app-512.png",
   "docs/fold-atlas-icons.svg", "docs/fold-atlas-tokens.css", "src/ui/atlas.css",
@@ -17,11 +17,11 @@ const files = [
     "observatory-art", "engine/gluing", "engine/index", "engine/solver", "levels/index", "levels/schema",
     "levels/validate", "save/fold-atlas", "save/atlas-progress", "render2d/board", "ui/session", "ui/atlas",
     "render3d/surface", "render3d/paper", "render3d/scene", "render3d/home-torus", "ui/surface-view",
-    "engine/deduction", "levels/daily", "levels/late-campaign"].map(name => `src/${name}.js`)
+    "engine/deduction", "levels/daily", "levels/late-campaign", "save/atlas-tools", "ui/guide-data", "ui/atlas-screens"].map(name => `src/${name}.js`)
 ];
 const assets = new Set(files.map(path => new URL(path, scope).href));
 const onDemand = new Set([
-  "src/audio.js", "src/physical-world.js"
+  "src/physical-world.js"
 ].map(path => new URL(path, scope).href));
 const entry = new URL("index.html", scope).href;
 const legacy = new URL("legacy.html", scope).href;

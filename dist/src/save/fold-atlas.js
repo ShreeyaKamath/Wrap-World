@@ -36,7 +36,7 @@ export function adaptLegacySave(source) {
   if (isRecord(save.foldAtlas) && save.foldAtlas.version > 2) return save;
   const atlas = isRecord(save.foldAtlas) ? save.foldAtlas : {};
   const stars = isRecord(atlas.stars) ? { ...atlas.stars } : {};
-  for (const [oldId, newId] of Object.entries(LEGACY_TO_ATLAS)) {
+  for (const [oldId, newId] of (atlas.legacyImported ? [] : Object.entries(LEGACY_TO_ATLAS))) {
     if (save.stars[oldId]) {
       const current = Number.isInteger(stars[newId]) && stars[newId] <= 3 ? stars[newId] : 0;
       stars[newId] = Math.max(current, save.stars[oldId]);

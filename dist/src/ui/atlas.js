@@ -2,7 +2,7 @@ import { DIRECTIONS, echoPosition, isGoal, step, traceBeam } from "../engine/ind
 import { LEVELS, ONBOARDING } from "../levels/index.js";
 import { validateLevel } from "../levels/schema.js";
 import { openAtlasProgress } from "../save/atlas-progress.js";
-import { activateAudio, setAudioPreferences, setMuted, sfx } from "../audio-session.js";
+import { activateAudio, duckFastPlay, isAudioIntent, setAudioPreferences, setChapterAudio, setMuted, sfx } from "../audio-session.js";
 import { PaperBoard, sideName } from "../render2d/board.js";
 import { createRun, describeRun, foldTiming, previewRoute } from "./session.js";
 import { mountSurfaceView } from "./surface-view.js";
@@ -11,6 +11,7 @@ import { chapterPapers } from "../render3d/surface.js";
 import { compileGluing } from "../engine/gluing.js";
 import { observe, possibleSurfaces, suspects } from "../engine/deduction.js";
 import { dailyPuzzle } from "../levels/daily.js";
+import { mountAtlasScreens } from "./atlas-screens.js";
 
 const names = {
   "flat-01": "First Steps", "flat-02": "The Open Edge", "flat-03": "Paper Wall", "flat-04": "Around the Corner",
@@ -27,15 +28,19 @@ const keys = new Map([
   ["arrowdown", "south"], ["s", "south"], ["arrowleft", "west"], ["a", "west"]
 ]);
 const tokenStyle = getComputedStyle(document.documentElement);
-const colors = Object.fromEntries(Object.entries({
+const colorNames = {
   ink: "ink", paper: "vellum", sheet: "paper-light", rule: "chart-rule", inkLine: "ink-line",
   rose: "thread-rose", green: "thread-verdigris", blue: "thread-blue", gold: "thread-gold", saffron: "thread-saffron",
   vellum: "vellum", "paper-wax": "paper-wax", "paper-copper": "paper-copper",
   "paper-pearl": "paper-pearl", "paper-glass": "paper-glass"
-}).map(([key, token]) => [key, tokenStyle.getPropertyValue(`--${token}`).trim()]));
+};
+const readColors = () => Object.fromEntries(Object.entries(colorNames).map(([key, token]) =>
+  [key, tokenStyle.getPropertyValue(`--${token}`).trim()]));
+const colors = readColors();
 const foldDuration = Number.parseFloat(tokenStyle.getPropertyValue("--motion-fold"));
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const { progress, persist, complete, completeDaily } = openAtlasProgress(() => localStorage);
+const save = openAtlasProgress(() => localStorage);
+const { progress, persist, complete, completeDaily } = save;
 const $ = id => document.getElementById(`atlas-${id}`);
 const canvas = $("board");
 const renderer = new PaperBoard(canvas, colors);
@@ -54,20 +59,47 @@ let status = "";
 let moving = false;
 let surveyed = false;
 let observations = [];
+let timeStarted = null;
+let shareText = "";
+let lastPalette;
+let lastAudibleMove = -Infinity;
+let nudgeOnNext = false;
 const undisclosed = compileGluing(". . . .");
 
 function applyPreferences() {
   document.documentElement.toggleAttribute("data-large-text", Boolean(progress.preferences.largeText));
   document.documentElement.toggleAttribute("data-left-handed", Boolean(progress.preferences.leftHanded));
   document.documentElement.toggleAttribute("data-calm", calm());
-  setAudioPreferences({ playMusic: false, ambience: false });
+  document.documentElement.dataset.palette = progress.preferences.palette;
+  if (lastPalette !== progress.preferences.palette) {
+    Object.assign(colors, readColors());
+    surfaceView.recolor();
+    if (run && !$("game").hidden) updateBoard();
+    lastPalette = progress.preferences.palette;
+  }
+  setAudioPreferences({
+    master: progress.preferences.master, effects: progress.preferences.effects, music: progress.preferences.music,
+    playMusic: progress.preferences.musicOn, ambience: progress.preferences.ambience,
+    ambient: progress.preferences.music, gentle: false
+  });
   setMuted(Boolean(progress.preferences.muted));
   surfaceView.refresh();
   refreshHome();
 }
 
 function calm() {
-  return reducedMotion.matches || progress.preferences.calm;
+  return (progress.preferences.followMotion && reducedMotion.matches) || progress.preferences.calm;
+}
+
+function storeTime(resume = false) {
+  if (timeStarted !== null) {
+    progress.timeMs += Math.round(performance.now() - timeStarted);
+    timeStarted = null;
+    persist();
+  }
+  if (resume && !document.hidden && !$("game").hidden && !document.querySelector("dialog[open]") && run && !isGoal(run.state)) {
+    timeStarted = performance.now();
+  }
 }
 
 function announce(message) {
@@ -81,12 +113,14 @@ function updateBoard(move) {
   const { board } = state;
   const mystery = board.mystery && !surveyed;
   const directions = onboarding ? [board.cueDirection] : DIRECTIONS;
-  const previews = mystery ? [] : directions.map(direction => step(state, direction)).filter(next => next?.crossed);
-  renderer.set({
-    state: mystery ? { ...state, topology: undisclosed } : state, previews, path, ghost: echoPosition(state),
-    beam: !mystery && board.beam && traceBeam(state, board.goal, board.beam.direction),
-    tone: colors[chapterPapers[board.chapter - 1]]
-  });
+  if (!$("surface-dialog").open) {
+    const previews = mystery ? [] : directions.map(direction => step(state, direction)).filter(next => next?.crossed);
+    renderer.set({
+      state: mystery ? { ...state, topology: undisclosed } : state, previews, path, ghost: echoPosition(state),
+      beam: !mystery && board.beam && traceBeam(state, board.goal, board.beam.direction),
+      tone: colors[chapterPapers[board.chapter - 1]]
+    });
+  }
   const surface = state.topology.surface;
   $("surface").textContent = mystery ? "Unidentified surface" : `${surface[0].toUpperCase() + surface.slice(1)} · χ ${state.topology.chi}`;
   $("board-text").textContent = mystery ? `Seams hidden. ${board.width} columns and ${board.height} rows. Use the survey probes to test the boundaries.` : describeRun(state);
@@ -120,6 +154,8 @@ function fillStitchControls(holder, state, fromSheet) {
       clearMotion();
       clearPreview();
       const { topology } = run.state;
+      progress.seen[topology.surface] = true;
+      persist();
       announce(`${edit.id}. Now ${topology.surface}, Euler characteristic ${topology.chi}.`);
       const duration = foldTiming(progress.preferences.foldMode, calm(), 360).map;
       updateBoard({ duration });
@@ -188,62 +224,69 @@ function goalText(board) {
 }
 
 function start(board, guide = false) {
+  storeTime();
   clearMotion();
   clearPreview();
   onboarding = guide;
   run = createRun(board);
   surveyed = false;
   observations = [];
+  $("guide-nudge").hidden = !nudgeOnNext;
+  nudgeOnNext = false;
   $("landing").hidden = true;
   $("game").hidden = false;
   $("game").toggleAttribute("data-guide", guide);
   $("skip-intro").hidden = !guide;
   $("pause").hidden = guide;
-  $("chapter").textContent = guide ? `First crossing · ${introduction.findIndex(entry => entry.id === board.id) + 1} of 3` : chapters[board.chapter - 1];
+  const daily = board.id.startsWith("daily-");
+  if (!daily) progress.lastLevel = board.id;
+  $("chapter").textContent = daily ? (board.offlineDaily ? "Daily chart · Offline preset" : "Daily chart · UTC") :
+    guide ? `First crossing · ${introduction.findIndex(entry => entry.id === board.id) + 1} of 3` : chapters[board.chapter - 1];
   $("level-title").textContent = board.name ?? names[board.id];
   $("objective").textContent = goalText(board);
   announce("");
   surfaceView.leave();
-  if (!board.mystery) surfaceView.enter(run.state);
+  if (!board.mystery) {
+    progress.seen[board.topology.surface] = true;
+    persist();
+    surfaceView.enter(run.state);
+  }
+  setChapterAudio(board.chapter);
   updateSurvey();
   updateBoard();
   canvas.focus();
+  storeTime(true);
 }
 
 function renderHome() {
   const count = campaign.filter(board => progress.stars[board.id]).length;
   $("progress").textContent = `${count} of ${campaign.length} campaign boards charted`;
   $("daily-streak").textContent = `${progress.daily.streak ?? 0} daily charts in your streak`;
+  $("first-note").hidden = progress.onboarding >= introduction.length;
   for (const [index, name] of chapters.entries()) {
     const chapter = index + 1;
     const id = ["flat", "cylinder", "torus", "twist", "bottle", "stitch", "exam"][index];
     if (!$(id)) {
       const section = document.createElement("section");
-      const heading = document.createElement("h2");
+      section.dataset.region = chapter;
+      section.style.setProperty("--region-paper", `var(--${chapterPapers[index]})`);
+      const heading = document.createElement("h3");
       heading.textContent = name;
       heading.id = `atlas-region-${id}`;
       section.setAttribute("aria-labelledby", heading.id);
       const strip = document.createElement("div");
       strip.className = "level-strip";
       strip.id = `atlas-${id}`;
-      section.append(heading, strip);
-      $("landing").querySelector("nav").append(section);
+      const summary = document.createElement("p");
+      summary.className = "region-summary";
+      section.append(heading, summary, strip);
+      $("regions").append(section);
     }
-    const buttons = campaign.filter(board => board.chapter === chapter).map((board, index) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = String(index + 1).padStart(2, "0");
-      const stars = progress.stars[board.id];
-      button.toggleAttribute("data-cleared", Boolean(stars));
-      button.setAttribute("aria-label", `${button.textContent}. ${board.name ?? names[board.id]}${stars ? `, ${stars} of 3 stars` : ""}`);
-      button.onclick = () => start(board);
-      return button;
-    });
-    $(id).replaceChildren(...buttons);
   }
 }
 
 function home() {
+  storeTime();
   clearMotion();
   surfaceView.leave();
   if ($("pause-dialog").open) $("pause-dialog").close();
@@ -255,14 +298,19 @@ function home() {
 }
 
 function finish() {
+  storeTime();
   clearMotion();
   updateBoard();
   const board = run.state.board;
   if (onboarding) progress.onboarding = Math.max(progress.onboarding, introduction.findIndex(entry => entry.id === board.id) + 1);
   const daily = board.id.startsWith("daily-");
-  const saved = daily ? completeDaily(Number(board.id.slice(6))) : complete(board.id, run.stars, board.stitches ? {
-    moves: run.moves, stitches: board.stitches - run.state.stitches
-  } : null);
+  const saved = daily ? completeDaily(Number(board.id.slice(6))) : complete(board.id, run.stars, {
+    moves: run.moves, ...(board.stitches ? { stitches: board.stitches - run.state.stitches } : {})
+  });
+  const sharedBoard = daily ? `Daily chart ${new Date(Number(board.id.slice(6)) * 86_400_000).toISOString().slice(0, 10)} UTC` :
+    (board.name ?? names[board.id]);
+  shareText = `Wrap World · ${sharedBoard} · ${run.stars}/3 stars · ${run.moves} ${run.moves === 1 ? "move" : "moves"}`;
+  $("share-note").textContent = "";
   $("stars").textContent = `${run.stars} of 3 stars · ${run.moves} ${run.moves === 1 ? "move" : "moves"}${saved ? "" : " · progress could not be saved"}`;
   for (const [index, star] of [...$("star-art").children].entries()) star.toggleAttribute("data-earned", index < run.stars);
   $("lesson").textContent = board.lesson;
@@ -306,10 +354,19 @@ function commitMove(direction) {
     updateBoard();
     return;
   }
+  const now = performance.now();
+  if (now - lastAudibleMove < 190) duckFastPlay();
+  lastAudibleMove = now;
   if (next.crossed) {
     const { from, to, label, flip } = next.crossed;
     announce(`Wrapped ${sideName(from)} to ${sideName(to)} through seam ${label}.${flip ? " Mochi’s glove flipped." : ""}`);
     sfx.wrap({ flipped: flip });
+    if (flip && !progress.guideNudged) {
+      progress.guideNudged = true;
+      nudgeOnNext = isGoal(next);
+      $("guide-nudge").hidden = false;
+      persist();
+    }
   } else if (next.loop !== before.loop && next.loop) {
     announce(`Mochi traced a ${next.loop.name}.`);
   } else {
@@ -322,6 +379,7 @@ function commitMove(direction) {
   moving = duration > 0;
   updateBoard({ from: before.position, to: next.position, crossed: next.crossed,
     duration: timing.surface });
+  if ($("surface-dialog").open) { finishMotion(); return; }
   renderer.animate(before.position, next.position, next.crossed,
     duration, finishMotion);
 }
@@ -349,7 +407,7 @@ function undoMove() {
 
 function hint() {
   if (!commandsAllowed()) return;
-  const result = run.hint();
+  const result = run.hint(progress.preferences.hintStyle === "direct" ? 2 : 1);
   if (result.stage === 1) {
     const { board } = run.state;
     announce(board.goalRule.loop ? "A lap comes back to the starting tile." :
@@ -381,7 +439,10 @@ function showDialog(dialog) {
     renderer.stop();
     finishMotion();
   }
-  if (!document.querySelector("dialog[open]")) dialog.showModal();
+  if (!document.querySelector("dialog[open]")) {
+    storeTime();
+    dialog.showModal();
+  }
 }
 
 canvas.addEventListener("pointerdown", event => {
@@ -425,7 +486,11 @@ document.addEventListener("keydown", event => {
 for (const button of document.querySelectorAll("[data-move]")) button.onclick = () => move([button.dataset.move]);
 for (const button of document.querySelectorAll("[data-sheet-move]")) button.onclick = () => move([button.dataset.sheetMove], true);
 $("home").onclick = home;
-$("daily").onclick = () => start(dailyPuzzle(new Date(), { offline: !navigator.onLine }));
+const startDaily = () => {
+  const offline = !navigator.onLine;
+  start({ ...dailyPuzzle(new Date(), { offline }), offlineDaily: offline });
+};
+$("daily").onclick = startDaily;
 $("suspect").replaceChildren(...suspects.map(({ surface }) => new Option(surface, surface)));
 $("guess").onsubmit = event => {
   event.preventDefault();
@@ -441,6 +506,8 @@ $("guess").onsubmit = event => {
   if (possible.length !== 1) { announce("More than one surface fits. Try another edge probe before choosing."); return; }
   if (answer !== board.topology.surface) return;
   surveyed = true;
+  progress.seen[answer] = true;
+  persist();
   updateSurvey();
   $("objective").textContent = goalText(board);
   surfaceView.enter(run.state);
@@ -466,9 +533,15 @@ $("hint").onclick = hint;
 $("restart").onclick = restart;
 $("pause").onclick = () => showDialog($("pause-dialog"));
 $("resume").onclick = () => { $("pause-dialog").close(); canvas.focus(); };
-$("return").onclick = home;
+$("pause-restart").onclick = () => { $("pause-dialog").close(); restart(); };
+$("pause-settings").onclick = () => { $("pause-dialog").close(); showDialog($("preferences")); };
+$("return").onclick = () => { home(); screens.open("world"); };
 $("next").onclick = advance;
-$("victory-home").onclick = home;
+$("victory-home").onclick = () => { home(); screens.open("world"); };
+$("share").onclick = async () => {
+  try { await navigator.clipboard.writeText(shareText); $("share-note").textContent = "Result copied."; }
+  catch { $("share-note").textContent = shareText; }
+};
 $("victory").addEventListener("cancel", event => { event.preventDefault(); home(); });
 $("skip-motion").onclick = () => {
   surfaceView.skip();
@@ -480,32 +553,42 @@ reducedMotion.addEventListener("change", () => {
 });
 $("settings").onclick = () => showDialog($("preferences"));
 $("close-settings").onclick = () => $("preferences").close();
-for (const [control, preference] of [["sound", "muted"], ["calm", "calm"], ["text", "largeText"], ["left", "leftHanded"]]) {
-  const input = $(control);
-  const invert = control === "sound";
-  input.checked = invert ? !progress.preferences[preference] : Boolean(progress.preferences[preference]);
-  input.onchange = () => {
-    progress.preferences[preference] = invert ? !input.checked : input.checked;
-    applyPreferences();
-    if (invert && input.checked) activateAudio();
-    persist();
-  };
+const controls = { sound: "muted", calm: "calm", text: "largeText", left: "leftHanded",
+  "follow-motion": "followMotion", ambience: "ambience", "music-on": "musicOn", master: "master", effects: "effects", music: "music",
+  quality: "quality", "fold-mode": "foldMode", palette: "palette", "hint-style": "hintStyle" };
+function syncSettings() {
+  for (const [id, key] of Object.entries(controls)) {
+    const input = $(id);
+    if (input.type === "checkbox") input.checked = id === "sound" ? !progress.preferences[key] : Boolean(progress.preferences[key]);
+    else input.value = progress.preferences[key];
+  }
+  applyPreferences();
 }
-$("quality").value = progress.preferences.quality;
-$("quality").onchange = () => {
-  progress.preferences.quality = $("quality").value;
-  surfaceView.refresh();
-  persist();
-};
-$("fold-mode").value = progress.preferences.foldMode;
-$("fold-mode").onchange = () => {
-  progress.preferences.foldMode = $("fold-mode").value;
-  surfaceView.skip();
-  persist();
-};
-document.addEventListener("pointerdown", event => { if (event.isTrusted) activateAudio(); }, { passive: true });
-document.addEventListener("keydown", event => { if (event.isTrusted) activateAudio(); });
-applyPreferences();
+for (const [id, key] of Object.entries(controls)) {
+  const input = $(id);
+  input.addEventListener(input.type === "range" ? "input" : "change", event => {
+    progress.preferences[key] = input.type === "checkbox" ? (id === "sound" ? !input.checked : input.checked) :
+      input.type === "range" ? Number(input.value) : input.value;
+    if (id === "fold-mode" || calm()) surfaceView.skip();
+    applyPreferences();
+    if (id === "sound" && isAudioIntent(event, progress.preferences.muted)) activateAudio();
+    persist();
+  });
+}
+for (const dialog of document.querySelectorAll("dialog")) dialog.addEventListener("close", () => storeTime(true));
+$("surface-dialog").addEventListener("close", () => { if (run && !$("game").hidden) updateBoard(); });
+document.addEventListener("visibilitychange", () => storeTime(true));
+addEventListener("pagehide", () => storeTime());
+setInterval(() => { if (timeStarted !== null) storeTime(true); }, 30_000);
+const audioIntent = event => { if (isAudioIntent(event, progress.preferences.muted)) activateAudio(); };
+document.addEventListener("pointerdown", audioIntent, { passive: true });
+document.addEventListener("keydown", audioIntent);
+const screens = mountAtlasScreens($, save, {
+  campaign, title: board => board.name ?? names[board.id], start, startDaily, showDialog,
+  current: () => progress.lastLevel,
+  refresh: () => { syncSettings(); renderHome(); }
+});
+syncSettings();
 renderHome();
 $("continue").disabled = false;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

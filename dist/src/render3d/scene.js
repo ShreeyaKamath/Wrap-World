@@ -24,6 +24,30 @@ function sheetGeometry(columns = 40, rows = 26) {
     .setIndex(indices);
 }
 
+function bakedSheet(spec, low) {
+  const geometry = low ? sheetGeometry(23, 16) : sheetGeometry(36, 24);
+  const uv = geometry.getAttribute("uv");
+  const samples = low ? [0, 1] : [0, .25, .5, .75, 1];
+  const positions = [];
+  const normals = [];
+  for (const amount of samples) {
+    const position = new THREE.Float32BufferAttribute(new Float32Array(uv.count * 3), 3);
+    for (let index = 0; index < uv.count; index++) {
+      position.setXYZ(index, ...surfacePoint(spec, uv.getX(index), uv.getY(index), amount));
+    }
+    geometry.setAttribute("position", position);
+    geometry.deleteAttribute("normal");
+    geometry.computeVertexNormals();
+    positions.push(position);
+    normals.push(geometry.getAttribute("normal"));
+  }
+  geometry.setAttribute("position", positions.shift());
+  geometry.setAttribute("normal", normals.shift());
+  geometry.morphAttributes.position = positions;
+  geometry.morphAttributes.normal = normals;
+  return geometry;
+}
+
 export function createSurface(host, state, palette, options) {
   const spec = surfaceSpec(state.topology);
   if (!spec) throw new Error("This board uses a seam arrangement that has no curved preview.");
@@ -59,12 +83,14 @@ class SurfaceScene {
     this.camera = new THREE.PerspectiveCamera(39, 1, .1, 40);
     const material = MATERIALS[spec.kind];
     this.tone = palette[chapterPapers[state.board.chapter - 1]] ?? palette[material.tone];
-    const geometry = this.quality === "low" ? sheetGeometry(28, 18) : sheetGeometry();
+    const geometry = bakedSheet(spec, this.quality === "low");
     this.sheet = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
       map: paperMap(state, palette, this.tone),
       side: THREE.DoubleSide, roughness: material.roughness, metalness: .02
     }));
     this.root.add(this.sheet);
+    this.sheet.frustumCulled = false;
+    this.meshMode = options.quality();
     const artMap = travellerMap(null, palette);
     this.player = this.sprite(artMap, .64);
     this.echo = this.sprite(artMap, .58, .38);
@@ -205,6 +231,7 @@ class SurfaceScene {
     if (changedSurface) {
       const spec = surfaceSpec(state.topology);
       if (spec) this.spec = spec;
+      this.rebake();
       this.geometryFold = -1;
       this.flattened = false;
       if (!this.options.calm() && move?.duration !== 0) {
@@ -231,6 +258,25 @@ class SurfaceScene {
     this.invalidate();
   }
 
+  rebake() {
+    this.meshMode = this.options.quality();
+    this.sheet.geometry.dispose();
+    this.sheet.geometry = bakedSheet(this.spec, this.meshMode === "low");
+    this.sheet.updateMorphTargets();
+    this.geometryFold = -1;
+  }
+
+  recolor() {
+    this.sheet.material.map.dispose();
+    this.tone = this.palette[chapterPapers[this.state.board.chapter - 1]] ?? this.tone;
+    this.sheet.material.map = paperMap(this.state, this.palette, this.tone);
+    this.trail.material.color.set(this.palette.green);
+    this.ray.material.color.set(this.palette.gold);
+    this.player.material.map.dispose();
+    this.player.material.map = this.echo.material.map = travellerMap(this.image, this.palette);
+    this.invalidate();
+  }
+
   rebuildRay() {
     const board = this.state.board;
     if (!board.beam) return;
@@ -248,6 +294,7 @@ class SurfaceScene {
     this.ray.geometry = new THREE.BufferGeometry().setAttribute("position",
       new THREE.Float32BufferAttribute(new Float32Array(this.rayPositions.length * 3), 3));
     this.ray.frustumCulled = false;
+    this.rayDirty = true;
   }
 
   rebuildTrail() {
@@ -264,6 +311,7 @@ class SurfaceScene {
     this.trail.geometry = new THREE.BufferGeometry().setAttribute("position",
       new THREE.Float32BufferAttribute(new Float32Array(segments.length * 3), 3));
     this.trail.frustumCulled = false;
+    this.trailDirty = true;
   }
 
   setVisible(visible) {
@@ -305,7 +353,9 @@ class SurfaceScene {
     if (!w || !h) return;
     this.frameMs = this.lastFrame === undefined ? this.frameMs : this.frameMs * .86 + Math.min(70, now - this.lastFrame) * .14;
     this.lastFrame = now;
-    this.quality = qualityFor(this.options.quality(), this.quality, this.frameMs);
+    const mode = this.options.quality();
+    if (mode !== this.meshMode) this.rebake();
+    this.quality = qualityFor(mode, this.quality, this.frameMs);
     const high = this.quality === "high";
     const dpr = Math.min(devicePixelRatio || 1, high ? 1.65 : .85);
     if (this.width !== w || this.height !== h || this.dpr !== dpr) {
@@ -326,7 +376,7 @@ class SurfaceScene {
     const move = this.movement;
     const phase = move ? clamp((now - move.start) / move.duration, 0, 1) : 1;
     // The curved sheet opens slightly, then meets at the moment of crossing.
-    const pulse = move?.crossed && !this.flattened ? Math.sin(2 * Math.PI * phase) ** 2 * .19 : 0;
+    const pulse = high && move?.crossed && !this.flattened ? Math.sin(2 * Math.PI * phase) ** 2 * .19 : 0;
     const fold = clamp(this.fold - pulse, 0, 1);
     const fit = (1.06 - fold * .29) / this.camera.aspect;
     const distance = this.distance * Math.max(1, fit);
@@ -334,30 +384,33 @@ class SurfaceScene {
     this.camera.position.set(Math.sin(this.yaw) * horizontal, Math.sin(this.pitch) * distance, Math.cos(this.yaw) * horizontal);
     this.camera.lookAt(0, 0, 0);
     this.root.rotation.z = this.roll + (move?.crossed?.flip ? Math.PI * ease(phase) : 0);
-    if (fold !== this.geometryFold) {
-      const geometry = this.sheet.geometry;
-      const position = geometry.getAttribute("position");
-      const uv = geometry.getAttribute("uv");
-      for (let i = 0; i < uv.count; i++) position.setXYZ(i, ...this.project([uv.getX(i), uv.getY(i)], fold));
-      position.needsUpdate = true;
-      geometry.computeVertexNormals();
-      this.sheet.frustumCulled = false;
+    const foldChanged = fold !== this.geometryFold;
+    if (foldChanged) {
+      const weights = this.sheet.morphTargetInfluences;
+      const stage = fold * weights.length;
+      const index = Math.floor(stage);
+      weights.fill(0);
+      if (index > 0) weights[index - 1] = 1 - (stage - index);
+      if (index < weights.length) weights[index] = stage - index;
       this.geometryFold = fold;
     }
     const trailPositions = this.trail.geometry.getAttribute("position");
-    this.positions.forEach((uv, index) => {
-      const point = this.project(uv, fold);
-      point[2] += .018;
-      trailPositions.setXYZ(index, ...point);
-    });
-    if (trailPositions) trailPositions.needsUpdate = true;
+    if (trailPositions && (foldChanged || this.trailDirty)) {
+      this.positions.forEach((uv, index) => {
+        const [x, y, z] = this.project(uv, fold);
+        trailPositions.setXYZ(index, x, y, z + .018);
+      });
+      trailPositions.needsUpdate = true;
+      this.trailDirty = false;
+    }
     const ray = this.ray.geometry.getAttribute("position");
-    if (ray) {
+    if (ray && (foldChanged || this.rayDirty)) {
       this.rayPositions.forEach((uv, index) => {
         const [x, y, z] = this.project(uv, fold);
         ray.setXYZ(index, x, y, z + .022);
       });
       ray.needsUpdate = true;
+      this.rayDirty = false;
     }
     const { board, orientation, position } = this.state;
     const uv = move ? alongMove(board, move, phase) : cellUV(board, position);

@@ -39,8 +39,8 @@ export function createRun(board) {
       hints = 0;
       return true;
     },
-    hint() {
-      hints = Math.min(3, hints + 1);
+    hint(minimum = 1) {
+      hints = Math.min(3, Math.max(minimum, hints + 1));
       usedHint = true;
       if (hints === 1) return { stage: 1 };
       const route = solve(board, { start: state });

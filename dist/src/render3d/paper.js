@@ -18,7 +18,7 @@ export function paperMap(state, palette, tone) {
   const sparseKlein = topology.surface === "Klein bottle" && innerWidth <= 740;
   c.fillStyle = tone;
   c.fillRect(0, 0, size, size);
-  for (let i = 0; i < 2400; i++) {
+  for (let i = 0; !sparseKlein && i < 2400; i++) {
     c.fillStyle = i % 3 ? "#18232a13" : "#ffffff28";
     c.fillRect((i * 149 + i * i * 37) % size, (i * 113 + i * i * 19) % size, 1 + i % 3, 1);
   }
@@ -28,7 +28,7 @@ export function paperMap(state, palette, tone) {
       const top = y * cellH;
       c.strokeStyle = palette.rule;
       c.lineWidth = 1.2;
-      if (!sparseKlein || (x % 2 === 0 && y % 2 === 0)) {
+      if (!sparseKlein) {
         c.strokeRect(left, top, cellW, cellH);
       }
       if (!board.walls.has(`${x},${y}`)) continue;
@@ -40,7 +40,7 @@ export function paperMap(state, palette, tone) {
       c.fillRect(left, top, cellW, cellH);
       c.strokeStyle = palette.inkLine;
       c.lineWidth = 2;
-      for (let i = -cellH; i < cellW; i += sparseKlein ? 21 : 8) {
+      for (let i = -cellH; !sparseKlein && i < cellW; i += 8) {
         c.beginPath();
         c.moveTo(left + i, top + cellH);
         c.lineTo(left + i + cellH, top);
@@ -85,8 +85,8 @@ export function paperMap(state, palette, tone) {
     const [bx, by] = drawOffset(.985);
     c.strokeStyle = seam.flip ? palette.rose : side % 2 ? palette.green : palette.blue;
     c.shadowColor = c.strokeStyle;
-    c.shadowBlur = 4;
-    c.lineWidth = 5;
+    c.shadowBlur = sparseKlein ? 0 : 4;
+    c.lineWidth = sparseKlein ? 8 : 5;
     c.setLineDash(labels.indexOf(seam.label) % 2 ? [4, 7] : [10, 6]);
     c.beginPath();
     c.moveTo(ax, ay);

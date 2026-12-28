@@ -85,10 +85,12 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
       } catch (error) {
         report.push({ engine, width, height, status: "failed", cases, errors, reason: error.message.split("\n")[0] });
       }
-      await context.close();
+      await context.close().catch(() => {});
       console.log(JSON.stringify(report.at(-1)));
     }
-  } finally { await browser.close(); }
+  } catch (error) {
+    report.push({ engine, status: "unavailable", reason: error.message.split("\n")[0] });
+  } finally { await browser.close().catch(() => {}); }
 }
 await writeFile("docs/screens/m7-browser-matrix.json", JSON.stringify(report, null, 2) + "\n");
 if (report.some(result => result.status !== "passed")) process.exitCode = 1;

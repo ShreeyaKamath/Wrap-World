@@ -1,4 +1,4 @@
-﻿import { writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
@@ -28,11 +28,12 @@ try {
     } });
     rows.push({ screen, visible: await page.$eval("#atlas-game", game => !game.hidden),
       scores: Object.fromEntries(Object.values(lhr.categories).map(category => [category.id, Math.round(category.score * 100)])),
+      metricsMs: Object.fromEntries(["first-contentful-paint", "largest-contentful-paint", "speed-index", "total-blocking-time"].map(id => [id, Math.round(lhr.audits[id].numericValue)])),
       failed: Object.values(lhr.audits).filter(audit => audit.score !== null && audit.score < 1).map(audit => audit.id)
     });
     await page.close();
   }
 } finally {
-  await writeFile("docs/screens/m7-lighthouse-mobile.json", JSON.stringify(rows, null, 2) + "\n");
+  await writeFile(process.env.WRAP_AUDIT_FILE || "docs/screens/m7-lighthouse-mobile.json", JSON.stringify(rows, null, 2) + "\n");
   await browser.close();
 }

@@ -203,6 +203,17 @@ dialog select { min-height: var(--target); background: var(--paper-light); color
   .view-tools { flex-wrap: nowrap; }
   #atlas-surface { font-size: var(--text-small); }
 }
+
+@media (max-width: 740px) {
+  .atlas-screen .screen-head {
+    position: sticky;
+    top: calc(-1 * var(--space-6));
+    z-index: 2;
+    background: var(--vellum);
+  }
+  .atlas-daily-tray { scroll-margin-top: 6rem; }
+  .atlas-screen { padding-bottom: max(var(--space-6), env(safe-area-inset-bottom)); }
+}
 .main-nav { display: flex; gap: var(--space-1); flex-wrap: wrap; align-items: center; }
 .main-nav button { padding-inline: var(--space-2); }
 .archive-link { display: inline-flex; align-items: center; min-height: var(--target); color: var(--vellum); }

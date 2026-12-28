@@ -47,7 +47,9 @@ export function openAtlasProgress(storage) {
   return { progress, persist, complete, replace, reset: () => replace(emptyProgress(progress.preferences)), completeDaily(day) {
     if (day > (progress.daily.lastDay ?? -1)) {
       const streak = (progress.daily.streak ?? 0) + 1;
-      progress.daily = { lastDay: day, streak };
+      const { bestStreak } = progress.daily;
+      progress.daily = { lastDay: day, streak,
+        ...(bestStreak !== undefined ? { bestStreak: Math.max(bestStreak, streak) } : {}) };
     }
     return persist();
   } };

@@ -20,8 +20,8 @@ function diagram(page) {
   paper.setAttribute("class", "guide-paper");
   svg.append(paper);
   const lines = page.joins.map(([from, to, reversed], index) => {
-    const [a, b] = positions[from];
-    const [c, d] = positions[to];
+    const [a, b] = page.id === "sphere" ? [213, 108] : positions[from];
+    const [c, d] = page.id === "sphere" ? [87, 108] : positions[to];
     const path = document.createElementNS(svgNS, "path");
     path.setAttribute("d", `M${a} ${b} Q${index === 0 ? 210 : 104} ${index === 0 ? 55 : 160} ${c} ${d}`);
     path.setAttribute("class", reversed ? "guide-thread reversed" : "guide-thread");

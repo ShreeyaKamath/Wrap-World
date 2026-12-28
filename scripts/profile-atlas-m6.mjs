@@ -3,22 +3,29 @@ import { writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright");
 const label = process.argv[2] || "after";
+const width = Number(process.env.WRAP_PROFILE_WIDTH || 1440);
+const rate = Number(process.env.WRAP_PROFILE_RATE || 4);
+const mobile = width < 500;
 if (!/^[a-z]+$/.test(label)) throw Error("Use an alphabetic capture label");
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--enable-unsafe-swiftshader"] });
 const results = [];
 try {
-  for (const [id, strip, index] of [["cylinder", "cylinder", 9], ["klein", "bottle", 6]]) {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
+  const boards = [["cylinder", "cylinder", 9], ["klein", "bottle", 6]];
+  if (mobile) boards.push(["mobius", "twist", 8]);
+  for (const [id, strip, index] of boards) {
+    const page = await browser.newPage({ viewport: { width, height: mobile ? 844 : 900 }, serviceWorkers: "block" });
     const cdp = await page.context().newCDPSession(page);
     await page.goto(process.env.WRAP_URL || "http://127.0.0.1:8080/dist/");
+    if (await page.locator("#atlas-open-atlas").count()) await page.locator("#atlas-open-atlas").click();
     await page.locator(`#atlas-${strip} button`).nth(index).click();
+    if (mobile) await page.locator("#atlas-open-surface").click();
     await page.locator("#atlas-surface-canvas canvas").waitFor();
     await page.locator("#atlas-skip-surface").click();
-    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate });
     await cdp.send("Profiler.enable");
     await cdp.send("Profiler.start");
     await cdp.send("Tracing.start", { categories: "devtools.timeline,blink.user_timing,cc", transferMode: "ReturnAsStream" });
-    const frames = await page.evaluate(() => new Promise(resolve => {
+    const frames = await page.evaluate(isMobile => new Promise(resolve => {
       const intervals = [];
       const start = performance.now();
       let last, move = -1;
@@ -28,13 +35,14 @@ try {
         const slot = Math.floor((now - start) / 420);
         if (slot !== move) {
           move = slot;
-          document.dispatchEvent(new KeyboardEvent("keydown", { key: slot % 2 ? "ArrowRight" : "ArrowLeft" }));
+          if (isMobile) document.querySelector(`[data-sheet-move=${slot % 2 ? "east" : "west"}]`).click();
+          else document.dispatchEvent(new KeyboardEvent("keydown", { key: slot % 2 ? "ArrowRight" : "ArrowLeft" }));
         }
         if (now - start < 5200) requestAnimationFrame(tick);
         else resolve(intervals.sort((a, b) => a - b));
       }
       requestAnimationFrame(tick);
-    }));
+    }), mobile);
     const stopped = new Promise(resolve => cdp.once("Tracing.tracingComplete", resolve));
     await cdp.send("Tracing.end");
     const { stream } = await stopped;
@@ -55,7 +63,7 @@ try {
       sampled.set(name, (sampled.get(name) || 0) + 1);
     }
     const percentile = fraction => +frames[Math.ceil(frames.length * fraction) - 1].toFixed(2);
-    results.push({ id, frames: frames.length, medianMs: percentile(.5), p95Ms: percentile(.95),
+    results.push({ id, width, rate, frames: frames.length, medianMs: percentile(.5), p95Ms: percentile(.95),
       samples: [...sampled].sort((a, b) => b[1] - a[1]).slice(0, 25) });
     await page.close();
   }

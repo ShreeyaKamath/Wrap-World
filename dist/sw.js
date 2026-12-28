@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `wrapworld:${scope}:`;
-const version = `${prefix}86`;
+const version = `${prefix}87`;
 const files = [
   "index.html", "legacy.html", "manifest.webmanifest", "icons/icon.svg", "icons/app-192.png", "icons/app-512.png",
   "docs/fold-atlas-icons.svg", "docs/fold-atlas-tokens.css", "src/ui/atlas.css",
@@ -21,13 +21,14 @@ const files = [
 ];
 const assets = new Set(files.map(path => new URL(path, scope).href));
 const onDemand = new Set([
-  "src/physical-world.js"
+  "src/physical-world.js", "src/render3d/scene.js", "src/render3d/paper.js", "src/render3d/governor.js",
+  "src/vendor/three-r180/three.module.min.js", "src/vendor/three-r180/three.core.min.js"
 ].map(path => new URL(path, scope).href));
 const entry = new URL("index.html", scope).href;
 const legacy = new URL("legacy.html", scope).href;
 
 self.addEventListener("install", event => {
-  // Stage a complete release before activation. Existing tabs keep their previous modules.
+  // Stage the offline game shell before activation. Existing tabs keep their previous modules.
   event.waitUntil(caches.open(version).then(cache => cache.addAll(
     [...assets].filter(url => !onDemand.has(url)).map(url => new Request(url, { cache: "reload" }))
   )).catch(async error => { await caches.delete(version); throw error; }));

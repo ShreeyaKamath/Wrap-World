@@ -17,7 +17,7 @@ const server = createServer(async (request, response) => {
   if (!file.startsWith(root + sep)) { response.writeHead(404).end(); return; }
   try {
     const bytes = relative === "sw.js" && release !== "original"
-      ? worker.replace("${prefix}86", release === "broken" ? "${prefix}broken" : "${prefix}updated")
+      ? worker.replace("${prefix}87", release === "broken" ? "${prefix}broken" : "${prefix}updated")
         .replace('  "index.html",', release === "broken" ? '  "missing-m7-asset.js", "index.html",' : '  "index.html",')
       : await readFile(file);
     response.writeHead(200, { "Content-Type": types[extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store" }).end(bytes);
@@ -34,6 +34,11 @@ try {
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const onDemandOnly = await page.evaluate(async () => {
+    const cache = await caches.open(`wrapworld:${(await navigator.serviceWorker.ready).scope}:87`);
+    return !(await cache.match(new URL("src/vendor/three-r180/three.module.min.js", location.href)));
+  });
+  assert.equal(onDemandOnly, true);
   release = "broken";
   await page.evaluate(async () => {
     const registration = await navigator.serviceWorker.getRegistration();
@@ -61,8 +66,8 @@ try {
   await Promise.all([page.waitForEvent("load"), page.locator("#atlas-update").click()]);
   const caches = await page.evaluate(() => window.caches.keys());
   assert.ok(caches.some(key => key.endsWith(":updated")));
-  assert.ok(caches.every(key => !key.endsWith(":broken") && !key.endsWith(":86")));
-  report.worker = { subPath: local, failedUpdateKeptOldVersion: true, waitedDuringLevel: true, activatedOnRequest: true };
+  assert.ok(caches.every(key => !key.endsWith(":broken") && !key.endsWith(":87")));
+  report.worker = { subPath: local, failedUpdateKeptOldVersion: true, waitedDuringLevel: true, activatedOnRequest: true, threeExcludedFromInstall: onDemandOnly };
 
   await page.evaluate(() => {
     localStorage.setItem("wrapworld.v2.pre-migration", JSON.stringify({ saveVersion: 1, stars: { "flat-land": 3 } }));
@@ -108,6 +113,9 @@ try {
   const files = await readdir(root, { recursive: true, withFileTypes: true });
   const sizes = await Promise.all(files.filter(entry => entry.isFile()).map(entry => stat(resolve(entry.parentPath, entry.name))));
   report.budget = { interactiveMs, first2D: first, with3D, staticBytes: sizes.reduce((sum, file) => sum + file.size, 0) };
+  assert.ok(first.transferBytes < 400_000);
+  assert.ok(report.budget.staticBytes < 4_000_000);
+  assert.ok(interactiveMs < 3_000);
   await startup.emulateMedia({ forcedColors: "active" });
   await startup.screenshot({ path: "docs/screens/m7-forced-colors-390.png" });
   await mobile.close();

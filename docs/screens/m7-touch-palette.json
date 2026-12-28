@@ -1,0 +1,15 @@
+{
+  "touch": {
+    "tapMoved": false,
+    "swipeWon": true,
+    "sameScrollAndZoom": true,
+    "wrapAfterRotation": true
+  },
+  "simulator": [
+    "straight-seam",
+    "echo-plate",
+    "glove-door",
+    "klein-seams",
+    "projective-seams"
+  ]
+}

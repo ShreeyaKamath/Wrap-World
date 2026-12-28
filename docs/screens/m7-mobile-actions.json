@@ -1,0 +1,15 @@
+{
+  "settingsCloseVisible": true,
+  "visibleAtlasActions": [
+    {
+      "name": "Continue",
+      "visible": true
+    },
+    {
+      "name": "Close",
+      "visible": true
+    }
+  ],
+  "hud": "18.4 ms · low · simplified Klein · 2 draws · 7 MB heap",
+  "backingStoreRatio": 0.7177914110429447
+}

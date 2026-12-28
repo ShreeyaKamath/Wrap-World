@@ -1,0 +1,65 @@
+[
+  {
+    "width": 1440,
+    "height": 900,
+    "axe": {
+      "home": [],
+      "intro": [],
+      "atlas": [],
+      "game": [],
+      "surface": [],
+      "pause": [],
+      "victory": [],
+      "guide": [],
+      "settings": [],
+      "stats": [],
+      "palette-deuteranopia": [],
+      "daily": []
+    },
+    "consoleErrors": [],
+    "focusOrder": [
+      "atlas-home",
+      "atlas-open-atlas",
+      "atlas-open-guide",
+      "atlas-open-stats",
+      "atlas-settings"
+    ],
+    "initialLayoutShift": 0.0005303157686042524,
+    "saveRoundTrip": true,
+    "offlineDaily": true,
+    "audioGestureAndMute": true,
+    "keyboardNavigation": true
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "axe": {
+      "home": [],
+      "intro": [],
+      "atlas": [],
+      "game": [],
+      "surface": [],
+      "pause": [],
+      "victory": [],
+      "guide": [],
+      "settings": [],
+      "stats": [],
+      "palette-deuteranopia": [],
+      "klein-narrow": [],
+      "daily": []
+    },
+    "consoleErrors": [],
+    "focusOrder": [
+      "atlas-home",
+      "atlas-open-atlas",
+      "atlas-open-guide",
+      "atlas-open-stats",
+      "atlas-settings"
+    ],
+    "initialLayoutShift": 0.00035142771863925923,
+    "saveRoundTrip": true,
+    "offlineDaily": true,
+    "audioGestureAndMute": true,
+    "keyboardNavigation": true
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "install": {
+    "installabilityErrors": []
+  },
+  "externalRequests": [],
+  "zoomEquivalentCssViewport": "720x450",
+  "homeOverflow": false,
+  "largeTextGameOverflow": false,
+  "keyboardVictory": true
+}

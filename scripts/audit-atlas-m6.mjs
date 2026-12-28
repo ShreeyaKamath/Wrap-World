@@ -20,8 +20,12 @@ try {
       } });
       scores.push({ width, height, screen, accessibility: Math.round(lhr.categories.accessibility.score * 100),
         failedAudits: Object.values(lhr.audits).filter(item => item.score !== null && item.score < 1).map(item => item.id) });
+      await page.setViewport({ width, height });
     };
     await audit("home");
+    await page.click("#atlas-continue");
+    await audit("intro");
+    await page.click("#atlas-home");
     for (const [control, screen, dialog] of [
       ["open-atlas", "atlas", "world"], ["open-guide", "guide", "guide"],
       ["open-stats", "stats", "stats"], ["settings", "settings", "preferences"]
@@ -35,10 +39,14 @@ try {
     await page.click("#atlas-flat button:first-child");
     await page.waitForSelector("#atlas-game:not([hidden])");
     await audit("game");
-    await page.click(width < 500 ? "#atlas-open-surface" : "#atlas-view-surface");
+    const narrow = await page.evaluate(() => matchMedia("(max-width: 740px)").matches);
+    await page.$eval(narrow ? "#atlas-open-surface" : "#atlas-view-surface", button => button.click());
     await page.waitForSelector("#atlas-surface-canvas canvas", { visible: true });
     await audit("surface");
-    await page.click(width < 500 ? "#atlas-close-surface" : "#atlas-view-split");
+    await page.evaluate(() => {
+      if (document.querySelector("#atlas-surface-dialog").open) document.querySelector("#atlas-close-surface").click();
+      else document.querySelector("#atlas-view-split").click();
+    });
     await page.click("#atlas-pause");
     await audit("pause");
     await page.click("#atlas-resume");

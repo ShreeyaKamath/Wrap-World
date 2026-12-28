@@ -307,7 +307,9 @@ function finish() {
   const saved = daily ? completeDaily(Number(board.id.slice(6))) : complete(board.id, run.stars, {
     moves: run.moves, ...(board.stitches ? { stitches: board.stitches - run.state.stitches } : {})
   });
-  shareText = `Wrap World · ${board.name ?? names[board.id]} · ${run.stars}/3 stars · ${run.moves} ${run.moves === 1 ? "move" : "moves"}`;
+  const sharedBoard = daily ? `Daily chart ${new Date(Number(board.id.slice(6)) * 86_400_000).toISOString().slice(0, 10)} UTC` :
+    (board.name ?? names[board.id]);
+  shareText = `Wrap World · ${sharedBoard} · ${run.stars}/3 stars · ${run.moves} ${run.moves === 1 ? "move" : "moves"}`;
   $("share-note").textContent = "";
   $("stars").textContent = `${run.stars} of 3 stars · ${run.moves} ${run.moves === 1 ? "move" : "moves"}${saved ? "" : " · progress could not be saved"}`;
   for (const [index, star] of [...$("star-art").children].entries()) star.toggleAttribute("data-earned", index < run.stars);

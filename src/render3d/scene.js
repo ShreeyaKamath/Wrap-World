@@ -294,6 +294,7 @@ class SurfaceScene {
     this.ray.geometry = new THREE.BufferGeometry().setAttribute("position",
       new THREE.Float32BufferAttribute(new Float32Array(this.rayPositions.length * 3), 3));
     this.ray.frustumCulled = false;
+    this.rayDirty = true;
   }
 
   rebuildTrail() {
@@ -310,6 +311,7 @@ class SurfaceScene {
     this.trail.geometry = new THREE.BufferGeometry().setAttribute("position",
       new THREE.Float32BufferAttribute(new Float32Array(segments.length * 3), 3));
     this.trail.frustumCulled = false;
+    this.trailDirty = true;
   }
 
   setVisible(visible) {
@@ -382,7 +384,8 @@ class SurfaceScene {
     this.camera.position.set(Math.sin(this.yaw) * horizontal, Math.sin(this.pitch) * distance, Math.cos(this.yaw) * horizontal);
     this.camera.lookAt(0, 0, 0);
     this.root.rotation.z = this.roll + (move?.crossed?.flip ? Math.PI * ease(phase) : 0);
-    if (fold !== this.geometryFold) {
+    const foldChanged = fold !== this.geometryFold;
+    if (foldChanged) {
       const weights = this.sheet.morphTargetInfluences;
       const stage = fold * weights.length;
       const index = Math.floor(stage);
@@ -392,19 +395,22 @@ class SurfaceScene {
       this.geometryFold = fold;
     }
     const trailPositions = this.trail.geometry.getAttribute("position");
-    this.positions.forEach((uv, index) => {
-      const point = this.project(uv, fold);
-      point[2] += .018;
-      trailPositions.setXYZ(index, ...point);
-    });
-    if (trailPositions) trailPositions.needsUpdate = true;
+    if (trailPositions && (foldChanged || this.trailDirty)) {
+      this.positions.forEach((uv, index) => {
+        const [x, y, z] = this.project(uv, fold);
+        trailPositions.setXYZ(index, x, y, z + .018);
+      });
+      trailPositions.needsUpdate = true;
+      this.trailDirty = false;
+    }
     const ray = this.ray.geometry.getAttribute("position");
-    if (ray) {
+    if (ray && (foldChanged || this.rayDirty)) {
       this.rayPositions.forEach((uv, index) => {
         const [x, y, z] = this.project(uv, fold);
         ray.setXYZ(index, x, y, z + .022);
       });
       ray.needsUpdate = true;
+      this.rayDirty = false;
     }
     const { board, orientation, position } = this.state;
     const uv = move ? alongMove(board, move, phase) : cellUV(board, position);

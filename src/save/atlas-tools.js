@@ -65,6 +65,7 @@ export function importAtlas(text) {
     best: map(data.best, level, value => record(value) && count(value.moves) && stars(value.stars)),
     seen: map(data.seen, key => ["plane", "cylinder", "torus", "Möbius strip", "Klein bottle", "projective plane", "sphere"].includes(key), value => value === true),
     onboarding: data.onboarding ?? 0, timeMs: data.timeMs ?? 0, guideNudged: data.guideNudged === true,
+    ...(level(data.lastLevel) ? { lastLevel: data.lastLevel } : {}),
     daily: { streak: daily.streak, bestStreak: Math.max(daily.streak, daily.bestStreak ?? 0),
       ...(daily.lastDay !== undefined ? { lastDay: daily.lastDay } : {}) }
   };

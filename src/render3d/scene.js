@@ -1,6 +1,7 @@
 import * as THREE from "../vendor/three-r180/three.module.min.js";
 import { echoPosition, traceBeam } from "../engine/index.js";
-import { alongMove, cellUV, chapterPapers, MATERIALS, qualityFor, surfacePoint, surfaceSpec } from "./surface.js";
+import { alongMove, cellUV, chapterPapers, MATERIALS, surfacePoint, surfaceSpec } from "./surface.js";
+import { createGovernor } from "./governor.js";
 import { haloMap, paperMap, travellerMap } from "./paper.js";
 
 const ease = value => value * value * (3 - 2 * value);
@@ -25,7 +26,7 @@ function sheetGeometry(columns = 40, rows = 26) {
 }
 
 function bakedSheet(spec, low) {
-  const geometry = low ? sheetGeometry(23, 16) : sheetGeometry(36, 24);
+  const geometry = low ? (spec.kind === "Klein bottle" ? sheetGeometry(18, 13) : sheetGeometry(23, 16)) : sheetGeometry(36, 24);
   const uv = geometry.getAttribute("uv");
   const samples = low ? [0, 1] : [0, .25, .5, .75, 1];
   const positions = [];
@@ -70,6 +71,7 @@ class SurfaceScene {
     this.fold = options.calm() ? 1 : 0;
     this.flattened = false;
     this.quality = options.quality() === "low" ? "low" : "high";
+    this.governor = createGovernor(this.quality);
     this.frameMs = 16;
     this.roll = 0;
     this.frame = 0;
@@ -121,7 +123,7 @@ class SurfaceScene {
       this.player.material.map = this.echo.material.map = replacement;
       this.invalidate();
     };
-    this.image.src = new URL("../../css/art/mochi-poses-v3.webp", import.meta.url).href;
+    this.image.src = new URL("../../css/art/mochi-atlas.webp", import.meta.url).href;
     host.replaceChildren(renderer.domElement);
     renderer.domElement.setAttribute("aria-hidden", "true");
     this.bindInputs();
@@ -325,6 +327,7 @@ class SurfaceScene {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.lastFrame = undefined;
+    this.governor.reset();
   }
 
   invalidate() {
@@ -332,7 +335,10 @@ class SurfaceScene {
       this.cancelFrame();
       return;
     }
-    if (!this.frame) this.frame = requestAnimationFrame(now => this.render(now));
+    if (!this.frame) this.frame = requestAnimationFrame(now => {
+      try { this.render(now); }
+      catch (error) { this.options.onFailure("The curved view stopped. Your board is still available.", error); }
+    });
   }
 
   project(uv, fold) {
@@ -351,13 +357,14 @@ class SurfaceScene {
     const w = this.host.clientWidth;
     const h = this.host.clientHeight;
     if (!w || !h) return;
-    this.frameMs = this.lastFrame === undefined ? this.frameMs : this.frameMs * .86 + Math.min(70, now - this.lastFrame) * .14;
+    const elapsed = this.lastFrame === undefined ? 0 : now - this.lastFrame;
+    this.frameMs = elapsed ? this.frameMs * .86 + Math.min(70, elapsed) * .14 : this.frameMs;
     this.lastFrame = now;
     const mode = this.options.quality();
     if (mode !== this.meshMode) this.rebake();
-    this.quality = qualityFor(mode, this.quality, this.frameMs);
+    this.quality = this.governor.frame(elapsed, mode);
     const high = this.quality === "high";
-    const dpr = Math.min(devicePixelRatio || 1, high ? 1.65 : .85);
+    const dpr = Math.min(devicePixelRatio || 1, high ? 1.65 : this.spec.kind === "Klein bottle" ? .72 : .85);
     if (this.width !== w || this.height !== h || this.dpr !== dpr) {
       this.width = w;
       this.height = h;
@@ -443,6 +450,8 @@ class SurfaceScene {
       this.sparks.material.opacity = 1 - phase;
     }
     this.renderer.render(this.scene, this.camera);
+    this.options.metrics?.({ frameMs: this.frameMs, tier: this.quality, calls: this.renderer.info.render.calls,
+      simplified: !high && this.spec.kind === "Klein bottle" });
     if (move && phase === 1) {
       if (move.crossed?.flip) this.roll += Math.PI;
       this.movement = null;

@@ -33,11 +33,11 @@ export class PaperBoard {
     this.frameMs = 16;
     this.art = new Image();
     this.art.onload = () => this.paint();
-    this.art.src = new URL("../../css/art/mochi-poses-v3.webp", import.meta.url);
     new ResizeObserver(() => this.paint()).observe(canvas);
   }
 
   set(view) {
+    if (!this.art.hasAttribute("src")) this.art.src = new URL("../../css/art/mochi-atlas.webp", import.meta.url);
     this.view = view;
     if (!this.frame) this.paint();
   }

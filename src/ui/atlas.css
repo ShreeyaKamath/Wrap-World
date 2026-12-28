@@ -168,7 +168,7 @@ dialog input { accent-color: var(--thread-verdigris); width: 1.2rem; height: 1.2
 dialog select { min-height: var(--target); background: var(--paper-light); color: var(--ink); border: 1px solid var(--chart-rule); border-radius: var(--radius-control); }
 .victory-art { position: relative; height: 4.5rem; width: 10rem; color: var(--thread-rose); }
 .victory-knot { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; }
-.victory-mochi { position: absolute; inset: 0 0 0 auto; width: 5rem; background: url("../../css/art/mochi-poses-v3.webp") 100% 100% / 300% 300%; }
+.victory-mochi { position: absolute; inset: 0 0 0 auto; width: 5rem; background: url("../../css/art/mochi-atlas.webp") 100% 100% / 300% 300%; }
 .victory-stars { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
 .victory-stars svg { width: 1.7rem; height: 1.7rem; color: var(--ink-muted); }
 .victory-stars [data-earned] { color: var(--thread-gold); }

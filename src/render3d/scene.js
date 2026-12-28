@@ -266,6 +266,17 @@ class SurfaceScene {
     this.geometryFold = -1;
   }
 
+  recolor() {
+    this.sheet.material.map.dispose();
+    this.tone = this.palette[chapterPapers[this.state.board.chapter - 1]] ?? this.tone;
+    this.sheet.material.map = paperMap(this.state, this.palette, this.tone);
+    this.trail.material.color.set(this.palette.green);
+    this.ray.material.color.set(this.palette.gold);
+    this.player.material.map.dispose();
+    this.player.material.map = this.echo.material.map = travellerMap(this.image, this.palette);
+    this.invalidate();
+  }
+
   rebuildRay() {
     const board = this.state.board;
     if (!board.beam) return;

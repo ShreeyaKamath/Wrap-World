@@ -203,3 +203,67 @@ dialog select { min-height: var(--target); background: var(--paper-light); color
   .view-tools { flex-wrap: nowrap; }
   #atlas-surface { font-size: var(--text-small); }
 }
+.main-nav { display: flex; gap: var(--space-1); flex-wrap: wrap; align-items: center; }
+.main-nav button { padding-inline: var(--space-2); }
+.archive-link { display: inline-flex; align-items: center; min-height: var(--target); color: var(--vellum); }
+.atlas-screen { width: min(64rem, calc(100% - var(--space-6))); }
+.preferences-screen { width: min(34rem, calc(100% - var(--space-6))); }
+.screen-head, .guide-tools, .atlas-daily-tray { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.screen-head { border-bottom: 1px solid var(--chart-rule); padding-bottom: var(--space-2); margin-bottom: var(--space-3); }
+.screen-head h2 { margin: 0; }
+.settings-head { position: sticky; top: calc(-1 * var(--space-6)); background: var(--vellum); z-index: 1; }
+.atlas-screen .eyebrow { color: var(--ink-muted); }
+.atlas-daily-tray { margin-bottom: var(--space-4); }
+.atlas-regions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.atlas-regions > section {
+  position: relative;
+  padding: var(--space-4);
+  background: repeating-linear-gradient(126deg, transparent 0 26px, #18232a18 27px 28px), var(--region-paper);
+  border: 1px dashed var(--ink-muted);
+  border-radius: var(--radius-paper);
+}
+.atlas-regions > section::after {
+  content: "";
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  width: 2rem;
+  height: .95rem;
+  border: 1px solid var(--ink-muted);
+  border-radius: 50%;
+  transform: rotate(-20deg);
+  pointer-events: none;
+}
+.atlas-regions > section[data-region="1"]::after { border-radius: 0; transform: skewX(-22deg); }
+.atlas-regions > section[data-region="2"]::after { border-radius: .15rem .4rem; transform: rotate(-28deg); }
+.atlas-regions > section[data-region="4"]::after { border-style: dashed; }
+.atlas-regions > section[data-region="5"]::after { border-width: 3px; }
+.atlas-regions > section[data-region="6"]::after { border-style: dotted; }
+.atlas-regions > section[data-region="7"]::after { border-radius: 0; width: .9rem; transform: rotate(45deg); }
+.atlas-regions h3, #atlas-guide-page h3 { margin: 0; font: 650 var(--text-heading)/1.25 var(--font-display); }
+.region-summary { font-size: var(--text-small); }
+.atlas-regions button[aria-current="true"], .atlas-regions button[data-next] { outline: 2px solid var(--focus-on-paper); }
+.atlas-regions .level-strip [data-cleared] { border-color: var(--thread-gold); }
+.atlas-regions .level-strip button { background: var(--paper-light); }
+.guide-tools { justify-content: flex-start; }
+#atlas-guide-page { display: grid; gap: var(--space-2); }
+#atlas-guide-page svg { width: min(100%, 36rem); max-height: 16rem; justify-self: center; }
+#atlas-guide-page button { justify-self: start; }
+.guide-paper { fill: var(--paper-light); stroke: var(--ink); stroke-width: 3; }
+.guide-thread { stroke: var(--thread-verdigris); stroke-width: 2; fill: none; stroke-dasharray: 7 5; opacity: .55; }
+.guide-thread.reversed { stroke: var(--thread-rose); stroke-dasharray: 2 5; }
+.guide-thread.active { stroke-width: 5; opacity: 1; }
+.atlas-screen summary { min-height: var(--target); padding-block: var(--space-3); cursor: pointer; }
+.atlas-screen dd { margin: 0 0 var(--space-2); }
+.atlas-screen dt { font-weight: 700; }
+.stats-totals { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--space-2); }
+.stats-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-block: var(--space-2); }
+.preferences-screen input[type="range"] { width: min(45%, 11rem); }
+dialog[open], .game:not([hidden]), .landing:not([hidden]) { animation: screen-enter 160ms ease-out; }
+@keyframes screen-enter { from { opacity: .72; } to { opacity: 1; } }
+[data-calm] :is(dialog[open], .game, .landing) { animation: none; }
+@media (max-width: 740px) {
+  .masthead { flex-wrap: wrap; }
+  .atlas-regions { grid-template-columns: 1fr; }
+  .main-nav { width: 100%; }
+}

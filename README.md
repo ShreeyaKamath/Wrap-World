@@ -1,4 +1,4 @@
-﻿# Wrap World
+# Wrap World
 
 **A topology puzzle game where the edges are part of the map.**
 
@@ -32,4 +32,10 @@ npm run solve -- bottle-11
 
 The build outputs static files to `dist/`. The original campaign, Creator, and Topology Explorer are available at [`?engine=legacy`](http://localhost:8080/?engine=legacy).
 
-[Design and architecture](docs/DESIGN.md) · [Level catalog and browser verification](docs/M5-NOTES.md) · [Deployment](release/final/DEPLOYMENT.md) · [MIT license](LICENSE)
+To add a puzzle, follow the [level schema](src/levels/schema.js) and chapter examples in `src/levels/`. Register the level, solve it with the CLI and use the verified par. `src/ui/` wires controls and screens, and `src/save/` handles campaign progress and migration.
+
+## Credits
+
+Wrap World uses Three.js and the fonts credited in [LICENSES](LICENSES). The game is released under the [MIT license](LICENSE).
+
+[Design](docs/DESIGN.md) · [Engine](docs/ENGINE.md) · [Release checklist](docs/RELEASE-CHECKLIST.md) · [M7 verification](docs/M7-NOTES.md)

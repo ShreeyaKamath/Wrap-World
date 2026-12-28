@@ -40,6 +40,16 @@ function applyMix() {
   ramp(buses.music, mix.playMusic ? mix.music / 100 * (mix.gentle ? .48 : 1) : 0);
 }
 
+export function duckFastPlay() {
+  if (!ctx || ctx.state !== "running" || muted || !buses) return;
+  const now = ctx.currentTime;
+  const effects = buses.effects.gain;
+  const target = mix.effects / 100 * (mix.gentle ? .58 : 1);
+  effects.cancelScheduledValues(now);
+  effects.setTargetAtTime(target * .58, now, .018);
+  effects.setTargetAtTime(target, now + .18, .12);
+}
+
 export function setAudioPreferences(value) {
   const wasAmbient = mix.ambience && !mix.gentle && mix.ambient > 0;
   mix = normalizeAudio(value);

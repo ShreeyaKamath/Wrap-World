@@ -142,6 +142,7 @@ export function mountSurfaceView($, palette, options) {
       if (scene && changed) note(MATERIALS[next.topology.surface]?.note ?? "");
     },
     skip() { scene?.skip(); },
+    recolor() { scene?.recolor(); },
     refresh() { if (options.calm()) scene?.skip(); else scene?.invalidate(); }
   };
 }

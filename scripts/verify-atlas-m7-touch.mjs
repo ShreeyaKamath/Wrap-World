@@ -38,12 +38,12 @@ try {
   await cdp.send("Emulation.setEmulatedVisionDeficiency", { type: "deuteranopia" });
   results.simulator = [];
   for (const [chapter, level, mechanic, showEcho] of [
-    ["cylinder", 1, "straight-seam"], ["torus", 7, "echo-plate", true], ["twist", 2, "glove-door"],
+    ["cylinder", 1, "straight-seam"], ["torus", 8, "echo-plate", true], ["twist", 2, "glove-door"],
     ["bottle", 1, "klein-seams"], ["bottle", 8, "projective-seams"]
   ]) {
     await $("open-atlas").click();
     await $(chapter).locator("button").nth(level - 1).click();
-    if (showEcho) await page.keyboard.press("ArrowUp");
+    if (showEcho) await page.keyboard.press("ArrowLeft");
     await canvas.waitFor();
     await page.screenshot({ path: "docs/screens/m7-simulator-" + mechanic + ".png" });
     results.simulator.push(mechanic);

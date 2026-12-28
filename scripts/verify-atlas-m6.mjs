@@ -4,6 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const axe = require.resolve(process.env.AXE_MODULE || "axe-core/axe.min.js");
+const prefix = process.env.WRAP_SCREEN_PREFIX || "m6";
 const base = process.env.WRAP_URL || "http://127.0.0.1:8080/dist/";
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--enable-unsafe-swiftshader"] });
 const report = [];
@@ -42,7 +43,7 @@ try {
         return result.violations.map(rule => ({ id: rule.id, nodes: rule.nodes.map(node => node.target) }));
       });
       checks[name] = audit;
-      await page.screenshot({ path: `docs/screens/m6-${name}-${width}.jpg`, quality: 88 });
+      await page.screenshot({ path: `docs/screens/${prefix}-${name}-${width}.jpg`, quality: 88 });
     }
     await page.goto(base);
     await $("continue").waitFor();
@@ -144,7 +145,7 @@ try {
     const moves = await page.evaluate(async () => {
       const { dailyPuzzle } = await import(new URL("src/levels/daily.js", location.href));
       const { solve } = await import(new URL("src/engine/solver.js", location.href));
-      return solve(dailyPuzzle(new Date(), { offline: true })).path.map(action => action.move);
+      return solve(dailyPuzzle(new Date(), { offline: !navigator.onLine })).path.map(action => action.move);
     });
     for (const move of moves) await page.keyboard.press(keyboard[move]);
     await $("victory").waitFor();
@@ -155,5 +156,5 @@ try {
     console.log(`Verified ${width} × ${height}`);
     await context.close();
   }
-  await writeFile("docs/screens/m6-browser-report.json", JSON.stringify(report, null, 2) + "\n");
+  await writeFile(`docs/screens/${prefix}-browser-report.json`, JSON.stringify(report, null, 2) + "\n");
 } finally { await browser.close(); }

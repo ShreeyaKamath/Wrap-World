@@ -17,7 +17,7 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
   try {
     browser = await playwright[engine].launch(engine === "chromium" ? {
       executablePath: process.env.CHROME_PATH, args: ["--enable-unsafe-swiftshader"]
-    } : {});
+    } : engine === "firefox" && process.env.FIREFOX_PATH ? { executablePath: process.env.FIREFOX_PATH } : {});
   } catch (error) {
     report.push({ engine, status: "unavailable", reason: error.message.split("\n")[0] });
     continue;

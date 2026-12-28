@@ -1,0 +1,38 @@
+﻿import { writeFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+
+const modules = process.env.LIGHTHOUSE_MODULES;
+const load = (name, file) => import(modules ? pathToFileURL(resolve(modules, file)).href : name);
+const { launch } = await load("puppeteer-core", "puppeteer-core/lib/esm/puppeteer/puppeteer-core.js");
+const { navigation } = await load("lighthouse", "lighthouse/core/index.js");
+const browser = await launch({ executablePath: process.env.CHROME_PATH, headless: true });
+const rows = [];
+try {
+  for (const screen of ["home", "game"]) {
+    const page = await browser.newPage();
+    if (screen === "game") await page.evaluateOnNewDocument(() => {
+      const observer = new MutationObserver(() => {
+        const play = document.querySelector("#atlas-continue:enabled");
+        if (play) {
+          observer.disconnect();
+          play.click();
+        }
+      });
+      observer.observe(document, { subtree: true, attributes: true, childList: true });
+    });
+    const url = new URL(process.env.WRAP_URL || "http://127.0.0.1:8080/dist/");
+    url.searchParams.set("view", "map");
+    const { lhr } = await navigation(page, url.href, { config: { extends: "lighthouse:default",
+      settings: { onlyCategories: ["performance", "accessibility", "best-practices"] }
+    } });
+    rows.push({ screen, visible: await page.$eval("#atlas-game", game => !game.hidden),
+      scores: Object.fromEntries(Object.values(lhr.categories).map(category => [category.id, Math.round(category.score * 100)])),
+      failed: Object.values(lhr.audits).filter(audit => audit.score !== null && audit.score < 1).map(audit => audit.id)
+    });
+    await page.close();
+  }
+} finally {
+  await writeFile("docs/screens/m7-lighthouse-mobile.json", JSON.stringify(rows, null, 2) + "\n");
+  await browser.close();
+}

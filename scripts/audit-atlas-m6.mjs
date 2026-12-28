@@ -8,18 +8,22 @@ const { launch } = await import(source ? local("puppeteer-core/lib/esm/puppeteer
 const { snapshot } = await import(source ? local("lighthouse/core/index.js") : "lighthouse");
 const browser = await launch({ executablePath: process.env.CHROME_PATH, headless: true, args: ["--enable-unsafe-swiftshader"] });
 const scores = [];
+const output = process.env.WRAP_AUDIT_FILE || "docs/screens/m6-lighthouse-accessibility.json";
 try {
   for (const [width, height] of [[1440, 900], [390, 844]]) {
     const page = await browser.newPage();
     await page.setViewport({ width, height });
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
     await page.goto(process.env.WRAP_URL || "http://127.0.0.1:8080/dist/");
     await page.waitForSelector("#atlas-continue:enabled");
     const audit = async screen => {
       const { lhr } = await snapshot(page, { config: { extends: "lighthouse:default",
-        settings: { onlyCategories: ["accessibility"], screenEmulation: { disabled: true } }
+        settings: { onlyCategories: ["accessibility", "best-practices"], screenEmulation: { disabled: true } }
       } });
       scores.push({ width, height, screen, accessibility: Math.round(lhr.categories.accessibility.score * 100),
+        bestPractices: Math.round(lhr.categories["best-practices"].score * 100),
         failedAudits: Object.values(lhr.audits).filter(item => item.score !== null && item.score < 1).map(item => item.id) });
+      await writeFile(output, JSON.stringify(scores, null, 2) + "\n");
       await page.setViewport({ width, height });
     };
     await audit("home");
@@ -50,7 +54,7 @@ try {
     await page.click("#atlas-pause");
     await audit("pause");
     await page.click("#atlas-resume");
-    await page.keyboard.press("ArrowRight");
+    await page.$eval("[data-move=east]", button => button.click());
     await page.waitForSelector("#atlas-victory[open]");
     await audit("victory");
     await page.keyboard.press("Escape");

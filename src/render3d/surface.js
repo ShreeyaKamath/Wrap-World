@@ -5,7 +5,7 @@ export const MATERIALS = {
   torus: { name: "Copper paper", tone: "paper-copper", roughness: .72 },
   "Möbius strip": { name: "Pearl paper", tone: "paper-pearl", roughness: .75 },
   "projective plane": { name: "Pearl chart", tone: "paper-pearl", roughness: .88,
-    note: "This flat 3D diagram shows the two twisted seams of the projective plane." },
+    note: "This stitched diagram shows the two twisted seams of the projective plane." },
   "Klein bottle": { name: "Green glass", tone: "paper-glass", roughness: .52,
     note: "An immersion in 3D. Where the surface passes through itself, the crossing is not a seam." }
 };

@@ -113,12 +113,14 @@ function updateBoard(move) {
   const { board } = state;
   const mystery = board.mystery && !surveyed;
   const directions = onboarding ? [board.cueDirection] : DIRECTIONS;
-  const previews = mystery ? [] : directions.map(direction => step(state, direction)).filter(next => next?.crossed);
-  renderer.set({
-    state: mystery ? { ...state, topology: undisclosed } : state, previews, path, ghost: echoPosition(state),
-    beam: !mystery && board.beam && traceBeam(state, board.goal, board.beam.direction),
-    tone: colors[chapterPapers[board.chapter - 1]]
-  });
+  if (!$("surface-dialog").open) {
+    const previews = mystery ? [] : directions.map(direction => step(state, direction)).filter(next => next?.crossed);
+    renderer.set({
+      state: mystery ? { ...state, topology: undisclosed } : state, previews, path, ghost: echoPosition(state),
+      beam: !mystery && board.beam && traceBeam(state, board.goal, board.beam.direction),
+      tone: colors[chapterPapers[board.chapter - 1]]
+    });
+  }
   const surface = state.topology.surface;
   $("surface").textContent = mystery ? "Unidentified surface" : `${surface[0].toUpperCase() + surface.slice(1)} · χ ${state.topology.chi}`;
   $("board-text").textContent = mystery ? `Seams hidden. ${board.width} columns and ${board.height} rows. Use the survey probes to test the boundaries.` : describeRun(state);
@@ -236,7 +238,10 @@ function start(board, guide = false) {
   $("game").toggleAttribute("data-guide", guide);
   $("skip-intro").hidden = !guide;
   $("pause").hidden = guide;
-  $("chapter").textContent = guide ? `First crossing · ${introduction.findIndex(entry => entry.id === board.id) + 1} of 3` : chapters[board.chapter - 1];
+  const daily = board.id.startsWith("daily-");
+  if (!daily) progress.lastLevel = board.id;
+  $("chapter").textContent = daily ? (board.offlineDaily ? "Daily chart · Offline preset" : "Daily chart · UTC") :
+    guide ? `First crossing · ${introduction.findIndex(entry => entry.id === board.id) + 1} of 3` : chapters[board.chapter - 1];
   $("level-title").textContent = board.name ?? names[board.id];
   $("objective").textContent = goalText(board);
   announce("");
@@ -372,6 +377,7 @@ function commitMove(direction) {
   moving = duration > 0;
   updateBoard({ from: before.position, to: next.position, crossed: next.crossed,
     duration: timing.surface });
+  if ($("surface-dialog").open) { finishMotion(); return; }
   renderer.animate(before.position, next.position, next.crossed,
     duration, finishMotion);
 }
@@ -478,7 +484,10 @@ document.addEventListener("keydown", event => {
 for (const button of document.querySelectorAll("[data-move]")) button.onclick = () => move([button.dataset.move]);
 for (const button of document.querySelectorAll("[data-sheet-move]")) button.onclick = () => move([button.dataset.sheetMove], true);
 $("home").onclick = home;
-const startDaily = () => start(dailyPuzzle(new Date(), { offline: !navigator.onLine }));
+const startDaily = () => {
+  const offline = !navigator.onLine;
+  start({ ...dailyPuzzle(new Date(), { offline }), offlineDaily: offline });
+};
 $("daily").onclick = startDaily;
 $("suspect").replaceChildren(...suspects.map(({ surface }) => new Option(surface, surface)));
 $("guess").onsubmit = event => {
@@ -565,6 +574,7 @@ for (const [id, key] of Object.entries(controls)) {
   });
 }
 for (const dialog of document.querySelectorAll("dialog")) dialog.addEventListener("close", () => storeTime(true));
+$("surface-dialog").addEventListener("close", () => { if (run && !$("game").hidden) updateBoard(); });
 document.addEventListener("visibilitychange", () => storeTime(true));
 addEventListener("pagehide", () => storeTime());
 setInterval(() => { if (timeStarted !== null) storeTime(true); }, 30_000);
@@ -573,7 +583,7 @@ document.addEventListener("pointerdown", audioIntent, { passive: true });
 document.addEventListener("keydown", audioIntent);
 const screens = mountAtlasScreens($, save, {
   campaign, title: board => board.name ?? names[board.id], start, startDaily, showDialog,
-  current: () => run?.state.board.id,
+  current: () => progress.lastLevel,
   refresh: () => { syncSettings(); renderHome(); }
 });
 syncSettings();

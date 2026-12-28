@@ -24,6 +24,10 @@ try {
       const Native = window.AudioContext;
       window.audioStarts = 0;
       window.audioGains = [];
+      window.initialLayoutShift = 0;
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.initialLayoutShift += entry.value;
+      }).observe({ type: "layout-shift", buffered: true });
       if (!Native) return;
       window.AudioContext = class extends Native {
         constructor(...args) { super(...args); window.audioStarts++; }
@@ -50,6 +54,10 @@ try {
     }
     assert.deepEqual(focusOrder, ["atlas-home", "atlas-open-atlas", "atlas-open-guide", "atlas-open-stats", "atlas-settings"]);
     await capture("home");
+    const initialLayoutShift = await page.evaluate(() => window.initialLayoutShift);
+    await keyClick($("continue"));
+    await capture("intro");
+    await keyClick($("home"));
     await keyClick($("open-atlas"));
     await capture("atlas");
     await keyClick($("flat").locator("button").first());
@@ -95,6 +103,11 @@ try {
     await keyClick($("close-settings"));
     assert.equal(await page.locator("html").getAttribute("data-palette"), "high-contrast");
     assert.notEqual(await page.locator("html").getAttribute("data-left-handed"), null);
+    const preferences = await page.evaluate(() => JSON.parse(localStorage.getItem("wrapworld.v2")).foldAtlas.preferences);
+    assert.deepEqual(Object.entries(preferences).filter(([key]) =>
+      ["quality", "foldMode", "palette", "hintStyle", "followMotion", "calm", "largeText"].includes(key)).sort(),
+    [["calm", true], ["foldMode", "short"], ["followMotion", false], ["hintStyle", "direct"],
+      ["largeText", true], ["palette", "high-contrast"], ["quality", "low"]]);
     await keyClick($("open-stats"));
     await capture("stats");
     const download = page.waitForEvent("download");
@@ -105,12 +118,22 @@ try {
     await $("save-file").setInputFiles({ name: "wrap-world-save.json", mimeType: "application/json", buffer: saved });
     await $("save-note").getByText("Save imported.").waitFor();
     await $("stats").press("Escape");
-    await keyClick($("daily"));
-    await capture("daily");
+    await keyClick($("open-atlas"));
+    await keyClick($("bottle").locator("button").nth(5));
     const cdp = await context.newCDPSession(page);
     await cdp.send("Emulation.setEmulatedVisionDeficiency", { type: "deuteranopia" });
     await capture("palette-deuteranopia");
     await cdp.send("Emulation.setEmulatedVisionDeficiency", { type: "none" });
+    if (width < 500) {
+      await keyClick($("open-surface"));
+      await $("surface-canvas").locator("canvas").waitFor();
+      assert.ok(await $("surface-canvas").locator("canvas").evaluate(canvas => canvas.width / canvas.clientWidth < .96));
+      await capture("klein-narrow");
+      await keyClick($("close-surface"));
+    }
+    await keyClick($("home"));
+    await keyClick($("daily"));
+    await capture("daily");
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload();
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
@@ -127,7 +150,7 @@ try {
     await $("victory").waitFor();
     assert.deepEqual(errors, []);
     assert.ok(Object.values(checks).every(items => !items.length), JSON.stringify(checks));
-    report.push({ width, height, axe: checks, consoleErrors: errors, focusOrder, saveRoundTrip: true,
+    report.push({ width, height, axe: checks, consoleErrors: errors, focusOrder, initialLayoutShift, saveRoundTrip: true,
       offlineDaily: true, audioGestureAndMute: true, keyboardNavigation: true });
     console.log(`Verified ${width} × ${height}`);
     await context.close();

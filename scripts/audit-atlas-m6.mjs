@@ -27,7 +27,7 @@ try {
     await audit("intro");
     await page.click("#atlas-home");
     for (const [control, screen, dialog] of [
-      ["open-atlas", "atlas", "world"], ["open-guide", "guide", "guide"],
+      ["about-open", "about", "about"], ["open-atlas", "atlas", "world"], ["open-guide", "guide", "guide"],
       ["open-stats", "stats", "stats"], ["settings", "settings", "preferences"]
     ]) {
       await page.click(`#atlas-${control}`);
@@ -58,6 +58,6 @@ try {
     await audit("daily");
     await page.close();
   }
-  await writeFile("docs/screens/m6-lighthouse-accessibility.json", `${JSON.stringify(scores, null, 2)}\n`);
+  await writeFile(process.env.WRAP_AUDIT_FILE || "docs/screens/m6-lighthouse-accessibility.json", `${JSON.stringify(scores, null, 2)}\n`);
   console.log(JSON.stringify(scores));
 } finally { await browser.close(); }

@@ -53,6 +53,7 @@ export async function registerUpdates(canOffer, button, note) {
   };
   try {
     registration = await navigator.serviceWorker.register("sw.js");
+    if (!registration) return () => {};
   } catch {
     note.textContent = "Offline setup is unavailable. You can still play online.";
     return () => {};

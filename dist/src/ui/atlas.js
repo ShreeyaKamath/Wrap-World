@@ -12,6 +12,7 @@ import { compileGluing } from "../engine/gluing.js";
 import { observe, possibleSurfaces, suspects } from "../engine/deduction.js";
 import { dailyPuzzle } from "../levels/daily.js";
 import { mountAtlasScreens } from "./atlas-screens.js";
+import { registerUpdates } from "./reliability.js";
 
 const names = {
   "flat-01": "First Steps", "flat-02": "The Open Edge", "flat-03": "Paper Wall", "flat-04": "Around the Corner",
@@ -39,15 +40,28 @@ const readColors = () => Object.fromEntries(Object.entries(colorNames).map(([key
 const colors = readColors();
 const foldDuration = Number.parseFloat(tokenStyle.getPropertyValue("--motion-fold"));
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const forcedColors = matchMedia("(forced-colors: active)");
+const contrast = matchMedia("(prefers-contrast: more)");
+const narrowQuality = matchMedia("(max-width: 740px)");
+const lowMemory = navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4;
 const save = openAtlasProgress(() => localStorage);
 const { progress, persist, complete, completeDaily } = save;
 const $ = id => document.getElementById(`atlas-${id}`);
 const canvas = $("board");
 const renderer = new PaperBoard(canvas, colors);
+const query = new URLSearchParams(location.search);
+const debug = $("performance");
+debug.hidden = query.get("perf") !== "1";
+let simpleMode = query.get("simple") === "1";
+let updateReady = () => {};
 const surfaceView = mountSurfaceView($, colors, {
-  calm, quality: () => progress.preferences.quality === "auto" && matchMedia("(max-width: 740px)").matches
+  calm, quality: () => progress.preferences.quality === "auto" && (narrowQuality.matches || lowMemory)
     ? "low" : progress.preferences.quality,
-  mapOnly: new URLSearchParams(location.search).get("view") === "map"
+  mapOnly: simpleMode || query.get("view") === "map", allowView: !simpleMode,
+  metrics: debug.hidden ? undefined : ({ frameMs, tier, calls, simplified }) => {
+    const bytes = performance.memory?.usedJSHeapSize;
+    debug.textContent = `${frameMs.toFixed(1)} ms · ${tier}${simplified ? " · simplified Klein" : ""} · ${calls} draws${bytes ? ` · ${(bytes / 1048576).toFixed(0)} MB heap` : ""}`;
+  }
 });
 const refreshHome = mountHomeTorus($("home-torus"), $("home-print"), calm, colors);
 let run;
@@ -70,19 +84,20 @@ function applyPreferences() {
   document.documentElement.toggleAttribute("data-large-text", Boolean(progress.preferences.largeText));
   document.documentElement.toggleAttribute("data-left-handed", Boolean(progress.preferences.leftHanded));
   document.documentElement.toggleAttribute("data-calm", calm());
-  document.documentElement.dataset.palette = progress.preferences.palette;
-  if (lastPalette !== progress.preferences.palette) {
+  const palette = forcedColors.matches || contrast.matches ? "high-contrast" : progress.preferences.palette;
+  document.documentElement.dataset.palette = palette;
+  if (lastPalette !== palette) {
     Object.assign(colors, readColors());
     surfaceView.recolor();
     if (run && !$("game").hidden) updateBoard();
-    lastPalette = progress.preferences.palette;
+    lastPalette = palette;
   }
   setAudioPreferences({
     master: progress.preferences.master, effects: progress.preferences.effects, music: progress.preferences.music,
     playMusic: progress.preferences.musicOn, ambience: progress.preferences.ambience,
     ambient: progress.preferences.music, gentle: false
   });
-  setMuted(Boolean(progress.preferences.muted));
+  setMuted(simpleMode || Boolean(progress.preferences.muted));
   surfaceView.refresh();
   refreshHome();
 }
@@ -235,6 +250,7 @@ function start(board, guide = false) {
   nudgeOnNext = false;
   $("landing").hidden = true;
   $("game").hidden = false;
+  updateReady();
   $("game").toggleAttribute("data-guide", guide);
   $("skip-intro").hidden = !guide;
   $("pause").hidden = guide;
@@ -244,7 +260,7 @@ function start(board, guide = false) {
     guide ? `First crossing · ${introduction.findIndex(entry => entry.id === board.id) + 1} of 3` : chapters[board.chapter - 1];
   $("level-title").textContent = board.name ?? names[board.id];
   $("objective").textContent = goalText(board);
-  announce("");
+  announce(`${board.name ?? names[board.id]}. ${goalText(board)}`);
   surfaceView.leave();
   if (!board.mystery) {
     progress.seen[board.topology.surface] = true;
@@ -293,6 +309,7 @@ function home() {
   if ($("victory").open) $("victory").close();
   $("game").hidden = true;
   $("landing").hidden = false;
+  updateReady();
   renderHome();
   $("continue").focus();
 }
@@ -580,7 +597,7 @@ $("surface-dialog").addEventListener("close", () => { if (run && !$("game").hidd
 document.addEventListener("visibilitychange", () => storeTime(true));
 addEventListener("pagehide", () => storeTime());
 setInterval(() => { if (timeStarted !== null) storeTime(true); }, 30_000);
-const audioIntent = event => { if (isAudioIntent(event, progress.preferences.muted)) activateAudio(); };
+const audioIntent = event => { if (isAudioIntent(event, simpleMode || progress.preferences.muted)) activateAudio(); };
 document.addEventListener("pointerdown", audioIntent, { passive: true });
 document.addEventListener("keydown", audioIntent);
 const screens = mountAtlasScreens($, save, {
@@ -591,4 +608,45 @@ const screens = mountAtlasScreens($, save, {
 syncSettings();
 renderHome();
 $("continue").disabled = false;
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+$("about-open").onclick = () => showDialog($("about"));
+for (const media of [forcedColors, contrast]) media.addEventListener("change", applyPreferences);
+save.subscribe(state => {
+  $("restore-save").hidden = state !== "recoverable";
+  $("save-status").textContent = ({
+    session: "Progress is available for this session. Browser storage is unavailable or full.",
+    recoverable: "The saved game could not be read. A backup is available.",
+    corrupt: "The saved game could not be read. Its original data is still stored. Play can continue for this session.",
+    conflict: "Another tab changed your save. Progress here is available for this session.",
+    future: "This save belongs to a newer game version. Play can continue for this session."
+  })[state] ?? "";
+});
+$("restore-save").onclick = () => {
+  if (save.recover()) location.reload();
+  else $("save-status").textContent = "The backup could not be written. It is still available.";
+};
+registerUpdates(() => $("game").hidden, $("update"), $("update-note")).then(refresh => {
+  updateReady = refresh;
+  updateReady();
+});
+if (!debug.hidden) {
+  let previous = performance.now();
+  let frame = 16;
+  let lastPaint = 0;
+  function tick(now) {
+    frame = frame * .9 + Math.min(now - previous, 80) * .1;
+    previous = now;
+    if (now - lastPaint > 250) {
+      if ($("surface-panel").hidden) debug.textContent = `${frame.toFixed(1)} ms · 2D · 0 GPU draws`;
+      lastPaint = now;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+export function enterSimpleMode() {
+  simpleMode = true;
+  surfaceView.disable();
+  setMuted(true);
+  if (run && !$("game").hidden) updateBoard();
+}
+export const diagnosticSettings = () => progress.preferences;

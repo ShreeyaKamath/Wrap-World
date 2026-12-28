@@ -50,6 +50,7 @@ export function mountAtlasScreens($, model, options) {
   $("open-stats").onclick = () => open("stats");
   $("guide-nudge").onclick = () => { guideSelection = "Möbius strip"; open("guide"); };
   $("world-daily").onclick = () => { $("world").close(); startDaily(); };
+  $("world-continue").onclick = () => { $("world").close(); $("continue").click(); };
 
   function renderWorld() {
     const records = atlasProgress(campaign, progress, current());

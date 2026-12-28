@@ -20,8 +20,16 @@
       <button id="atlas-open-guide" class="quiet" type="button">Field guide</button>
       <button id="atlas-open-stats" class="quiet" type="button">Stats</button>
       <button id="atlas-settings" class="quiet" type="button">Settings</button>
+      <button id="atlas-about-open" class="quiet" type="button">About</button>
     </nav>
   </header>
+  <div class="system-notes">
+    <p id="atlas-save-status" role="status"></p>
+    <button id="atlas-restore-save" type="button" hidden>Restore backup</button>
+    <p id="atlas-update-note" role="status"></p>
+    <button id="atlas-update" type="button" hidden>Update available</button>
+  </div>
+  <output id="atlas-performance" aria-hidden="true" hidden></output>
   <main id="atlas-landing" class="landing" aria-labelledby="atlas-title">
     <section class="intro">
       <div class="intro-copy">
@@ -126,9 +134,22 @@
     <button id="atlas-return" class="quiet" type="button">Return to atlas</button>
   </dialog>
   <dialog id="atlas-world" class="atlas-screen" aria-labelledby="atlas-world-title">
-    <header class="screen-head"><div><p class="eyebrow">Fold Atlas</p><h2 id="atlas-world-title">World atlas</h2></div><button type="button" data-close-screen>Close</button></header>
+    <header class="screen-head"><div><p class="eyebrow">Fold Atlas</p><h2 id="atlas-world-title">World atlas</h2></div><div class="main-nav"><button id="atlas-world-continue" class="primary" type="button">Continue</button><button type="button" data-close-screen>Close</button></div></header>
     <div class="atlas-daily-tray"><button id="atlas-world-daily" class="primary" type="button">Play daily chart</button><p id="atlas-world-progress"></p></div>
     <div id="atlas-regions" class="atlas-regions"></div>
+  </dialog>
+  <dialog id="atlas-about" aria-labelledby="atlas-about-title">
+    <header class="screen-head"><h2 id="atlas-about-title">About Wrap World</h2><button type="button" data-close-screen>Close</button></header>
+    <p>Fold Atlas 3.0.0 by Shreeya Kamath and contributors. This game has no analytics and contacts its host only to load game files. Saves stay on your device.</p>
+    <p>Wrap World and Three.js are MIT licensed. Fraunces, Inter, Atkinson Hyperlegible Next, Space Grotesk, and JetBrains Mono use the SIL Open Font License.</p>
+    <p><a href="LICENSES" download>Download license notices</a></p>
+  </dialog>
+  <dialog id="atlas-recovery" aria-labelledby="atlas-recovery-title">
+    <h2 id="atlas-recovery-title">The game hit a snag</h2>
+    <p>You can keep playing with the paper map and sound off.</p>
+    <button id="atlas-simple" class="primary" type="button" autofocus>Continue in simple mode</button>
+    <button id="atlas-copy-diagnostics" type="button">Copy diagnostics</button>
+    <pre id="atlas-diagnostics" role="status"></pre>
   </dialog>
   <dialog id="atlas-guide" class="atlas-screen" aria-labelledby="atlas-guide-title">
     <header class="screen-head"><h2 id="atlas-guide-title">Field guide</h2><button type="button" data-close-screen>Close</button></header>

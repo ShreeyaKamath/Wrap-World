@@ -1,5 +1,5 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { proveCampaign } from "../src/levels/validate.js";
 
 const root = resolve(import.meta.dirname, "..");
@@ -8,8 +8,12 @@ const proofs = proveCampaign();
 console.log(`Validated ${proofs.length} Fold Atlas levels and par targets`);
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
-for (const entry of ["index.html", "legacy.html", "manifest.webmanifest", "sw.js", "css", "icons", "src", "LICENSE", "THIRD_PARTY_NOTICES.md"]) {
-  await cp(resolve(root, entry), resolve(dist, entry), { recursive: true });
+const unusedArt = new Set(["mochi-poses-v2.png", "mochi-poses-v3.png", "mochi-poses.png", "moonstone-island.png"]
+  .map(file => `css/art/${file}`));
+for (const entry of ["index.html", "legacy.html", "manifest.webmanifest", "sw.js", "css", "icons", "src", "LICENSE", "LICENSES", "THIRD_PARTY_NOTICES.md"]) {
+  await cp(resolve(root, entry), resolve(dist, entry), {
+    recursive: true, filter: file => !unusedArt.has(relative(root, file).replaceAll("\\", "/"))
+  });
 }
 await mkdir(resolve(dist, "docs"), { recursive: true });
 for (const entry of ["fold-atlas-icons.svg", "fold-atlas-tokens.css"]) {

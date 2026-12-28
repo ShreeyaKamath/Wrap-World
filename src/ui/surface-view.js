@@ -14,6 +14,7 @@ export function mountSurfaceView($, palette, options) {
   let failed = false;
   let loading = false;
   let module;
+  let simple = Boolean(options.mapOnly);
 
   function note(message) {
     $("surface-note").hidden = !message;
@@ -34,7 +35,7 @@ export function mountSurfaceView($, palette, options) {
     scene?.setVisible(!panel.hidden);
   }
 
-  function fallback(message) {
+  function fallback(message, error) {
     failed = true;
     loading = false;
     scene?.dispose();
@@ -42,10 +43,11 @@ export function mountSurfaceView($, palette, options) {
     if (modal.open) modal.close();
     layout();
     note(message);
+    if (error) dispatchEvent(new CustomEvent("atlas-error", { detail: error }));
   }
 
   async function open() {
-    if (!state || failed || loading || scene) return;
+    if (!state || failed || loading || scene || simple) return;
     if (narrow.matches ? !modal.open : requested === "map") return;
     const current = generation;
     loading = true;
@@ -55,7 +57,7 @@ export function mountSurfaceView($, palette, options) {
       if (current !== generation) return;
       if (narrow.matches ? !modal.open : requested === "map") { note(""); return; }
       scene = module.createSurface(host, state, palette, {
-        calm: options.calm, quality: options.quality, onFailure: fallback
+        calm: options.calm, quality: options.quality, onFailure: fallback, metrics: options.metrics
       });
       layout();
       $("flatten").textContent = "Flatten";
@@ -88,6 +90,7 @@ export function mountSurfaceView($, palette, options) {
   }
 
   if (options.mapOnly) requested = "map";
+  if (options.allowView) simple = false;
   for (const [key, button] of Object.entries(viewButtons)) {
     button.onclick = () => {
       if (key !== "map" && failed) { note("3D is unavailable. The paper map still works."); return; }
@@ -97,6 +100,7 @@ export function mountSurfaceView($, palette, options) {
     };
   }
   $("open-surface").onclick = () => {
+    if (simple) { note("Simple mode uses the paper map."); return; }
     if (failed) { note("3D is unavailable. The paper map still works."); return; }
     modal.showModal();
     layout();
@@ -135,6 +139,11 @@ export function mountSurfaceView($, palette, options) {
   return {
     enter,
     leave,
+    disable() {
+      simple = true;
+      requested = "map";
+      fallback("Simple mode uses the paper map.");
+    },
     update(next, move) {
       const changed = state?.topology !== next.topology;
       state = next;

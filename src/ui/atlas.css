@@ -278,3 +278,19 @@ dialog[open], .game:not([hidden]), .landing:not([hidden]) { animation: screen-en
   .atlas-regions { grid-template-columns: 1fr; }
   .main-nav { width: 100%; }
 }
+.system-notes { max-width: 78rem; margin-inline: auto; padding-inline: var(--space-4); }
+.system-notes p:empty { display: none; }
+#atlas-performance { position: fixed; z-index: 20; inset: auto var(--space-1) var(--space-1) auto;
+  padding: var(--space-1) var(--space-2); background: var(--ink); color: var(--vellum); pointer-events: none; }
+#atlas-diagnostics { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-small); }
+@media (forced-colors: active) {
+  :focus-visible { outline: 3px solid Highlight; }
+  #atlas-board, .surface-canvas canvas { forced-color-adjust: none; }
+  .guide-paper { fill: Canvas; stroke: CanvasText; }
+  .guide-thread, .guide-thread.reversed { stroke: Highlight; opacity: 1; }
+  .atlas-regions section, .level-strip [data-cleared] { border-color: CanvasText; }
+  dialog::backdrop { background: Canvas; opacity: .75; }
+}
+@media (prefers-contrast: more) {
+  .quiet, button { border-width: 2px; }
+}

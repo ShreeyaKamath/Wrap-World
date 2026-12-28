@@ -33,6 +33,7 @@ try {
       await page.waitForSelector("#atlas-continue:enabled");
       if (mode === "Home") await page.waitForFunction(() => document.querySelector("#atlas-home-torus").drawCosts?.length > 3);
       else {
+        if (await page.locator("#atlas-open-atlas").count()) await page.locator("#atlas-open-atlas").click();
         await page.locator("#atlas-cylinder button").last().click();
         if (mode === "Split view") {
           await page.locator("#atlas-surface-canvas canvas").waitFor();
@@ -66,5 +67,5 @@ try {
   }
 } finally {
   await browser.close();
-  await writeFile("docs/screens/m4-browser-default-graphics.json", `${JSON.stringify(report, null, 2)}\n`);
+  await writeFile(process.env.WRAP_METRICS_FILE || "docs/screens/m4-browser-default-graphics.json", `${JSON.stringify(report, null, 2)}\n`);
 }

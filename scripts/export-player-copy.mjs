@@ -5,7 +5,7 @@ import { glossary, guidePages } from "../src/ui/guide-data.js";
 const chapters = ["Flat Land", "The Cylinder", "The Torus", "The Twist", "The Bottle", "The Stitcher", "Cartographer’s Exam"];
 const lines = [
   "# Fold Atlas player copy", "",
-  "This review sheet covers the active Fold Atlas campaign. Braces describe values filled in at runtime.", "",
+  "This review sheet covers the active Fold Atlas campaign. Words in braces are filled in during play.", "",
   "## First crossing", "",
   "- Help Mochi find a way home through maps sewn together at the edges.",
   "- A topology puzzle starts with a simple question: where does this edge lead?",
@@ -29,7 +29,8 @@ const lines = [
   "- Try this edit: {stitch}.",
   "- No route from here. Try Undo or Restart.",
   "- Follow the dotted route. Tap the beacon to take it.",
-  "- That way is blocked. Move undone.",
+  "- That way is blocked.",
+  "- Move undone.",
   "- Mochi is at column {column}, row {row}.",
   "- Wrapped {side} to {side} through seam {label}. Mochi’s glove flipped.",
   "- Mochi traced a {loop}.",
@@ -43,14 +44,16 @@ const lines = [
   "- Pause · Resume · Restart · Return to atlas",
   "- Map · Split · 3D view · Flatten · Refold · Back to map · Skip fold",
   "- Copy result · Result copied. · Next board",
-  "- Import replaces your Fold Atlas progress and settings. Type RESET to confirm.",
+  "- Import replaces your Fold Atlas progress and settings.",
+  "- To reset progress, type RESET to confirm.",
   "- Save exported. · Save imported. · This file is not valid JSON. · This is not a supported Fold Atlas save.",
   "- The saved game could not be read. A backup is available. · Restore backup",
   "- Progress is available for this session. Browser storage is unavailable or full.",
   "- The game hit a snag. You can keep playing with the paper map and sound off.",
   "- Continue in simple mode · Copy diagnostics · Update available",
   "- The update did not finish. Your current version is still available.", "",
-  "## Campaign lessons", ""
+  "## Campaign lessons", "",
+  "In these lessons, winding counts how many times a route goes around a surface. A non-contractible loop is one you cannot shrink to a dot while staying on the surface. Winding parity tells you whether the lap count is odd or even. A quotient is the shape you get when you join the marked edges of a chart.", ""
 ];
 for (const [index, title] of chapters.entries()) {
   lines.push(`### ${title}`, "");

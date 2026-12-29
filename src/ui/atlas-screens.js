@@ -35,20 +35,14 @@ export function mountAtlasScreens($, model, options) {
   const { progress, replace, reset } = model;
   const { campaign, title, start, startDaily, refresh, showDialog, current } = options;
   let guideSelection = "plane";
-  const open = id => {
+  const open = (id, surface) => {
+    if (surface) guideSelection = surface;
     if (id === "world") renderWorld();
     if (id === "stats") renderStats();
     if (id === "guide") renderGuide();
     showDialog($(id));
   };
 
-  for (const button of document.querySelectorAll("[data-close-screen]")) {
-    button.onclick = () => button.closest("dialog").close();
-  }
-  $("open-atlas").onclick = () => open("world");
-  $("open-guide").onclick = () => open("guide");
-  $("open-stats").onclick = () => open("stats");
-  $("guide-nudge").onclick = () => { guideSelection = "Möbius strip"; open("guide"); };
   $("world-daily").onclick = () => { $("world").close(); startDaily(); };
   $("world-continue").onclick = () => { $("world").close(); $("continue").click(); };
 

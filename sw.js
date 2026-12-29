@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `wrapworld:${scope}:`;
-const version = `${prefix}87`;
+const version = `${prefix}88`;
 const files = [
   "index.html", "legacy.html", "manifest.webmanifest", "icons/icon.svg", "icons/app-192.png", "icons/app-512.png",
   "docs/fold-atlas-icons.svg", "docs/fold-atlas-tokens.css", "src/ui/atlas.css",

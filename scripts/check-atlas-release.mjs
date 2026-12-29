@@ -17,7 +17,7 @@ const server = createServer(async (request, response) => {
   if (!file.startsWith(root + sep)) { response.writeHead(404).end(); return; }
   try {
     const bytes = relative === "sw.js" && release !== "original"
-      ? worker.replace("${prefix}87", release === "broken" ? "${prefix}broken" : "${prefix}updated")
+      ? worker.replace("${prefix}88", release === "broken" ? "${prefix}broken" : "${prefix}updated")
         .replace('  "index.html",', release === "broken" ? '  "missing-m7-asset.js", "index.html",' : '  "index.html",')
       : await readFile(file);
     response.writeHead(200, { "Content-Type": types[extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store" }).end(bytes);
@@ -35,7 +35,7 @@ try {
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   const onDemandOnly = await page.evaluate(async () => {
-    const cache = await caches.open(`wrapworld:${(await navigator.serviceWorker.ready).scope}:87`);
+    const cache = await caches.open(`wrapworld:${(await navigator.serviceWorker.ready).scope}:88`);
     return !(await cache.match(new URL("src/vendor/three-r180/three.module.min.js", location.href)));
   });
   assert.equal(onDemandOnly, true);
@@ -66,7 +66,7 @@ try {
   await Promise.all([page.waitForEvent("load"), page.locator("#atlas-update").click()]);
   const caches = await page.evaluate(() => window.caches.keys());
   assert.ok(caches.some(key => key.endsWith(":updated")));
-  assert.ok(caches.every(key => !key.endsWith(":broken") && !key.endsWith(":87")));
+  assert.ok(caches.every(key => !key.endsWith(":broken") && !key.endsWith(":88")));
   report.worker = { subPath: local, failedUpdateKeptOldVersion: true, waitedDuringLevel: true, activatedOnRequest: true, threeExcludedFromInstall: onDemandOnly };
 
   await page.evaluate(() => {

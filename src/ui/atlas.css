@@ -55,8 +55,9 @@ h1, h2, p { margin: 0; }
 .intro p { max-width: 36ch; margin-top: var(--space-4); }
 .intro .primary { margin-top: var(--space-6); padding-inline: var(--space-10); }
 #atlas-progress { font-size: var(--text-small); }
+#atlas-progress, #atlas-daily-streak { min-block-size: 1.5em; }
 .atlas-print { inline-size: 100%; max-height: 25rem; color: var(--thread-saffron); overflow: visible; }
-#atlas-home-torus { height: clamp(13rem, 43vh, 25rem); }
+.intro .atlas-print { height: clamp(13rem, 43vh, 25rem); }
 .atlas-print path { stroke-linejoin: round; fill: none; }
 .atlas-print .print-label { stroke: var(--thread-saffron); stroke-width: 1.8; stroke-linecap: round; }
 .atlas-print .print-grid { stroke: var(--ink-line); stroke-width: .7; }
@@ -192,7 +193,7 @@ dialog select { min-height: var(--target); background: var(--paper-light); color
   .landing, .game { padding-block: var(--space-3); }
   .intro { min-height: 0; grid-template-columns: 1fr; gap: var(--space-2); }
   .atlas-print { height: clamp(8rem, 24dvh, 14rem); }
-  #atlas-home-torus { height: clamp(9rem, 24dvh, 14rem); }
+  .intro .atlas-print { height: clamp(9rem, 24dvh, 14rem); }
   .atlas-strip { grid-template-columns: 1fr; gap: var(--space-4); }
   .game-grid, [data-left-handed] .game-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   [data-left-handed] .field-notes { grid-column: auto; grid-row: auto; }

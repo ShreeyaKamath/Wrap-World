@@ -6,12 +6,9 @@ import { activateAudio, duckFastPlay, isAudioIntent, setAudioPreferences, setCha
 import { PaperBoard, sideName } from "../render2d/board.js";
 import { createRun, describeRun, foldTiming, previewRoute } from "./session.js";
 import { mountSurfaceView } from "./surface-view.js";
-import { mountHomeTorus } from "../render3d/home-torus.js";
 import { chapterPapers } from "../render3d/surface.js";
 import { compileGluing } from "../engine/gluing.js";
 import { observe, possibleSurfaces, suspects } from "../engine/deduction.js";
-import { dailyPuzzle } from "../levels/daily.js";
-import { mountAtlasScreens } from "./atlas-screens.js";
 import { registerUpdates } from "./reliability.js";
 
 const names = {
@@ -63,7 +60,24 @@ const surfaceView = mountSurfaceView($, colors, {
     debug.textContent = `${frameMs.toFixed(1)} ms · ${tier}${simplified ? " · simplified Klein" : ""} · ${calls} draws${bytes ? ` · ${(bytes / 1048576).toFixed(0)} MB heap` : ""}`;
   }
 });
-const refreshHome = mountHomeTorus($("home-torus"), $("home-print"), calm, colors);
+let refreshHome = () => {};
+let homeArtworkStarted = false;
+function scheduleHomeArtwork() {
+  if (homeArtworkStarted || calm()) return;
+  homeArtworkStarted = true;
+  setTimeout(() => {
+    const initialize = async () => {
+      if ($("landing").hidden || document.hidden || calm()) {
+        homeArtworkStarted = false;
+        return;
+      }
+      const { mountHomeTorus } = await import("../render3d/home-torus.js");
+      refreshHome = mountHomeTorus($("home-torus"), $("home-print"), calm, colors);
+    };
+    if ("requestIdleCallback" in window) requestIdleCallback(initialize, { timeout: 1500 });
+    else initialize();
+  }, 1800);
+}
 let run;
 let onboarding = false;
 let path = [];
@@ -100,6 +114,7 @@ function applyPreferences() {
   setMuted(simpleMode || Boolean(progress.preferences.muted));
   surfaceView.refresh();
   refreshHome();
+  if (!$("landing").hidden) scheduleHomeArtwork();
 }
 
 function calm() {
@@ -311,6 +326,7 @@ function home() {
   $("landing").hidden = false;
   updateReady();
   renderHome();
+  scheduleHomeArtwork();
   $("continue").focus();
 }
 
@@ -503,7 +519,8 @@ document.addEventListener("keydown", event => {
 for (const button of document.querySelectorAll("[data-move]")) button.onclick = () => move([button.dataset.move]);
 for (const button of document.querySelectorAll("[data-sheet-move]")) button.onclick = () => move([button.dataset.sheetMove], true);
 $("home").onclick = home;
-const startDaily = () => {
+const startDaily = async () => {
+  const { dailyPuzzle } = await import("../levels/daily.js");
   const offline = !navigator.onLine;
   start({ ...dailyPuzzle(new Date(), { offline }), offlineDaily: offline });
 };
@@ -552,9 +569,9 @@ $("pause").onclick = () => showDialog($("pause-dialog"));
 $("resume").onclick = () => { $("pause-dialog").close(); canvas.focus(); };
 $("pause-restart").onclick = () => { $("pause-dialog").close(); restart(); };
 $("pause-settings").onclick = () => { $("pause-dialog").close(); showDialog($("preferences")); };
-$("return").onclick = () => { home(); screens.open("world"); };
+$("return").onclick = () => { home(); openScreen("world"); };
 $("next").onclick = advance;
-$("victory-home").onclick = () => { home(); screens.open("world"); };
+$("victory-home").onclick = () => { home(); openScreen("world"); };
 $("share").onclick = async () => {
   try { await navigator.clipboard.writeText(shareText); $("share-note").textContent = "Result copied."; }
   catch { $("share-note").textContent = shareText; }
@@ -600,14 +617,28 @@ setInterval(() => { if (timeStarted !== null) storeTime(true); }, 30_000);
 const audioIntent = event => { if (isAudioIntent(event, simpleMode || progress.preferences.muted)) activateAudio(); };
 document.addEventListener("pointerdown", audioIntent, { passive: true });
 document.addEventListener("keydown", audioIntent);
-const screens = mountAtlasScreens($, save, {
-  campaign, title: board => board.name ?? names[board.id], start, startDaily, showDialog,
-  current: () => progress.lastLevel,
-  refresh: () => { syncSettings(); renderHome(); }
+let screens;
+async function openScreen(id, surface) {
+  screens ??= import("./atlas-screens.js").then(({ mountAtlasScreens }) => mountAtlasScreens($, save, {
+    campaign, title: board => board.name ?? names[board.id], start, startDaily, showDialog,
+    current: () => progress.lastLevel,
+    refresh: () => { syncSettings(); renderHome(); }
+  }));
+  (await screens).open(id, surface);
+}
+for (const [trigger, screen] of [["open-atlas", "world"], ["open-guide", "guide"], ["open-stats", "stats"]]) {
+  $(trigger).onclick = () => openScreen(screen);
+}
+$("guide-nudge").onclick = () => openScreen("guide", "Möbius strip");
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !$("landing").hidden) scheduleHomeArtwork();
 });
 syncSettings();
 renderHome();
 $("continue").disabled = false;
+for (const button of document.querySelectorAll("[data-close-screen]")) {
+  button.onclick = () => button.closest("dialog").close();
+}
 $("about-open").onclick = () => showDialog($("about"));
 for (const media of [forcedColors, contrast]) media.addEventListener("change", applyPreferences);
 save.subscribe(state => {

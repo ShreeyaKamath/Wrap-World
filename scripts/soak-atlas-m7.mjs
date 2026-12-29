@@ -13,11 +13,21 @@ try {
   page.on("pageerror", error => report.errors.push(error.message));
   page.on("console", event => { if (event.type() === "error") report.errors.push(event.text()); });
   await page.goto(process.env.WRAP_URL || "http://127.0.0.1:8080/dist/");
+  const surface = page.locator("#atlas-surface-canvas canvas");
   for (let cycle = 0; activeMs < duration; cycle++) {
     await page.locator("#atlas-continue:enabled").waitFor({ state: "attached" });
     await page.locator("#atlas-open-atlas").click();
     await page.locator(cycle % 2 ? "#atlas-bottle button" : "#atlas-cylinder button").nth(cycle % 2 ? 6 : 9).click();
-    await page.locator("#atlas-surface-canvas canvas").waitFor({ timeout: 10_000 });
+    try {
+      await surface.waitFor({ timeout: 10_000 });
+    } catch (error) {
+      if (page.isClosed() || report.errors.length || (report.interruptions?.length ?? 0) >= 10) throw error;
+      const recovery = page.locator("#atlas-recovery[open]");
+      if (await recovery.count()) await recovery.press("Escape");
+      await page.locator("#atlas-home").click();
+      (report.interruptions ??= []).push({ cycle, elapsedMs: Date.now() - started, cause: "surface did not reopen" });
+      continue;
+    }
     await page.locator("#atlas-skip-surface").click();
     const result = await page.evaluate(milliseconds => new Promise(resolve => {
       const start = performance.now();

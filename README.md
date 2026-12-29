@@ -38,4 +38,4 @@ To add a puzzle, follow the [level schema](src/levels/schema.js) and chapter exa
 
 Wrap World uses Three.js and the fonts credited in [LICENSES](LICENSES). The game is released under the [MIT license](LICENSE).
 
-[Design](docs/DESIGN.md) · [Engine](docs/ENGINE.md) · [Release checklist](docs/RELEASE-CHECKLIST.md) · [M7 verification](docs/M7-NOTES.md)
+[Design](docs/DESIGN.md) · [Engine](docs/ENGINE.md) · [Release checklist](docs/RELEASE-CHECKLIST.md) · [M7.1 verification](docs/M7.1-NOTES.md)

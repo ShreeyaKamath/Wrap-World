@@ -6,13 +6,15 @@ const output = process.env.WRAP_SOAK_REPORT || "docs/screens/m7-soak.json";
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--enable-unsafe-swiftshader"] });
 const report = { targetMs: duration, completed: false, errors: [], samples: [] };
 const started = Date.now();
+let activeMs = 0;
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const cdp = await page.context().newCDPSession(page);
   page.on("pageerror", error => report.errors.push(error.message));
   page.on("console", event => { if (event.type() === "error") report.errors.push(event.text()); });
   await page.goto(process.env.WRAP_URL || "http://127.0.0.1:8080/dist/");
-  for (let cycle = 0; Date.now() - started < duration; cycle++) {
+  for (let cycle = 0; activeMs < duration; cycle++) {
+    const cycleStarted = Date.now();
     await page.locator("#atlas-open-atlas").click();
     await page.locator(cycle % 2 ? "#atlas-bottle button" : "#atlas-cylinder button").nth(cycle % 2 ? 6 : 9).click();
     await page.locator("#atlas-surface-canvas canvas").waitFor({ timeout: 10_000 });
@@ -40,13 +42,18 @@ try {
     const { usedSize } = await cdp.send("Runtime.getHeapUsage");
     const percentile = p => Number(frames[Math.ceil(frames.length * p) - 1].toFixed(2));
     report.samples.push({ elapsedMs: Date.now() - started, medianMs: percentile(.5), p95Ms: percentile(.95), heapBytes: usedSize });
+    report.activeMs = activeMs;
     await writeFile(output, JSON.stringify(report, null, 2) + "\n");
     if (report.errors.length) throw Error(report.errors.join("\n"));
-    await page.waitForTimeout(Math.min(7000, Math.max(0, duration - (Date.now() - started))));
+    await page.waitForTimeout(7000);
+    const cycleMs = Date.now() - cycleStarted;
+    if (cycleMs < 30_000) activeMs += cycleMs;
+    else (report.interruptions ??= []).push({ cycle, elapsedMs: cycleMs });
   }
   report.completed = true;
 } finally {
   report.elapsedMs = Date.now() - started;
+  report.activeMs = activeMs;
   await writeFile(output, JSON.stringify(report, null, 2) + "\n");
   await browser.close();
 }

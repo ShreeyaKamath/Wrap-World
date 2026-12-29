@@ -11,7 +11,7 @@ M7 hardened local saves, offline updates and recovery without adding levels or m
 | Error recovery | After a synthetic runtime error the recovery dialog opened and 2D play resumed in simple mode. Diagnostics contain the version, browser, selected settings and an error class. |
 | First meaningful 2D play | 261,803 transferred bytes with gzip and no Three.js. |
 | After opening 3D | 452,196 cumulative transferred bytes. |
-| Static output | About 2.56 MB raw for the game artifact. The optional promotional showcase is excluded.. |
+| Static output | About 2.56 MB raw for the game artifact. The optional promotional showcase is excluded. |
 | Cold mobile readiness proxy | 2,051 ms until Continue enabled at 390×844 with 4× CPU throttling on localhost. |
 | PWA | A persistent Chromium profile reported no installability errors. Its Home and introductory game flow recorded no external requests. |
 
@@ -24,7 +24,7 @@ M7 hardened local saves, offline updates and recovery without adding levels or m
 - Atlas Continue and Close and Settings Close were visible upon opening at 390×844. Both screens retain their content. [Measurements](screens/m7-mobile-actions.json) · [Atlas](screens/m7-sticky-atlas-390.png) · [Settings](screens/m7-sticky-settings-390.png)
 - Chromium forced-colors was captured with the surface sheet open. A 720×450 CSS viewport approximated the available space at 200% zoom from 1440×900. Home and Large Text gameplay had no horizontal overflow and keyboard play reached victory. This is a reflow proxy. Browser zoom and system text scaling need manual checks. [Forced colors](screens/m7-forced-colors-390.png)
 - Chromium touch emulation distinguished a tap from a swipe without scrolling or changing zoom. A board remained playable after rotating the viewport. Deuteranopia simulations cover representative straight and reversing seam pairs, a glove door and the echo board. Stitches are patterned and lettered. A formal flash-threshold measurement and an exhaustive palette-by-board pass remain open. [Touch and palette results](screens/m7-touch-palette.json)
-- [Mobile navigation Lighthouse](screens/m7-lighthouse-mobile.json) reports Performance, Accessibility and Best Practices. [Lighthouse screen snapshots](screens/m7-lighthouse-accessibility.json) scored 100 in Accessibility and Best Practices in all 24 captured states.
+- [Mobile navigation Lighthouse](screens/m7-lighthouse-mobile.json) measured Performance at 70 on Home and 76 in game on the final run. Both scored 100 in Accessibility and Best Practices. Earlier mobile performance runs ranged from 68 to 97 on Home and 62 to 78 in game. The 90 performance target remains open. [Lighthouse screen snapshots](screens/m7-lighthouse-accessibility.json) scored 100 in Accessibility and Best Practices in all 24 captured states.
 
 ## Performance
 
@@ -34,15 +34,19 @@ Frame intervals below are median / p95 in milliseconds. Tests ran in Chromium on
 
 | Workload | M4 | M5 | M6 | M7 |
 | --- | ---: | ---: | ---: | ---: |
-| Desktop Home 4× | 16.7 / 16.8 | — | 16.7 / 16.8 | 16.7 / 16.9 |
-| Desktop 2D 4× | 16.7 / 16.8 | — | 16.7 / 16.7 | 16.7 / 50.0 |
-| Desktop split 4× | 16.7 / 33.4 | — | 16.7 / 16.8 | 16.7 / 33.5 |
-| Cylinder 4×, traced split | — | — | 16.7 / 16.8 | 16.7 / 33.4 |
-| Klein 4×, traced split | — | — | 16.7 / 33.4 | 16.7 / 33.4 |
-| Mobile sheet Klein 4× | — | 16.7 / 34.8 | 16.7 / 16.8 | 16.7 / 33.3 |
-| Mobile sheet Möbius 4× | — | 16.7 / 18.5 | 16.7 / 16.8 | 16.7 / 50.0 |
+| Desktop Home 4× | 16.7 / 16.8 | — | 16.7 / 16.8 | 16.8 / 85.5 |
+| Desktop 2D 4× | 16.7 / 16.8 | — | 16.7 / 16.7 | 16.8 / 99.1 |
+| Desktop split 4× | 16.7 / 33.4 | — | 16.7 / 16.8 | 16.7 / 50.1 |
+| Cylinder 4×, traced split | — | — | 16.7 / 16.8 | 16.7 / 113.8 |
+| Klein 4×, traced split | — | — | 16.7 / 33.4 | 16.7 / 116.9 |
+| Mobile sheet Klein 4× | — | 16.7 / 34.8 | 16.7 / 16.8 | 16.7 / 17.4 |
+| Mobile sheet Möbius 4× | — | 16.7 / 18.5 | 16.7 / 16.8 | 16.7 / 20.4 |
 
-[Desktop 1×, 4× and 6×](screens/m7-desktop-graphics.json) · [Traced Cylinder and Klein](screens/m6-msevenafter-profile.json) · [390 px probe](screens/m6-msevenmobile-profile.json). The mobile Cylinder run recorded only 22 frames and was too noisy for a useful comparison. The desktop traces sampled paint, 2D strokes and 3D rendering. They lack isolated evidence attributing the tails to one bottleneck.
+[Desktop 1×, 4× and 6×](screens/m7-desktop-graphics.json) · [Traced Cylinder and Klein](screens/m6-msevenfinal-profile.json) · [390 px, 4×](screens/m6-msevenmobilefinal-profile.json) · [390 px, 1×](screens/m6-msevenmobileone-profile.json). Mobile Cylinder measured 16.7 / 16.9 ms at 4×. The desktop traces varied substantially between runs. The desktop traces sampled paint, 2D strokes and 3D rendering. They lack isolated evidence attributing the tails to one bottleneck.
+
+## Soak checkpoint
+
+The initial soak recorded 183 play cycles. The last sample was at 48m 53s wall time and followed a 17m 29s collection gap. Although the original runner marked the attempt complete after a longer host interruption, the evidence does not establish an hour of active play. Between the first and last samples, post-GC JavaScript heap grew from 4.46 MB to 5.89 MB, median frame interval rose from 16.7 to 17.9 ms, and sampled p95 changed from 32.1 to 18.4 ms. There were zero recorded console errors. These endpoints include warm-up and omit GPU memory. The runner now counts active cycles separately and a repeat has started. [Initial soak samples](screens/m7-soak.json)
 
 ## Content and remaining checks
 

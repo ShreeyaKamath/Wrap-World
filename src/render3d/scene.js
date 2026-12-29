@@ -254,7 +254,6 @@ class SurfaceScene {
     this.movement = move?.from && move.duration !== 0 && !this.options.calm() ? {
       ...move, start: performance.now(), duration: move.duration ?? (move.crossed ? 430 : 100)
     } : null;
-    if (move?.crossed && this.options.calm()) this.fade();
     this.rebuildTrail();
     if (this.state.board.beam) this.rebuildRay();
     this.invalidate();

@@ -12,18 +12,21 @@ const arrows = { east: "ArrowRight", west: "ArrowLeft", north: "ArrowUp", south:
 const chapters = ["flat", "cylinder", "torus", "twist", "bottle", "stitch", "exam"];
 const proofs = new Map(proveCampaign().map(proof => [proof.id, proof]));
 const ids = ["flat-03", "cyl-08", "tor-09", "twist-09", "bottle-07", "stitch-09", "exam-05"];
-for (const engine of ["chromium", "firefox", "webkit"]) {
+const viewports = [[1440, 900], [390, 844]];
+for (const engine of (process.env.WRAP_BROWSER_MATRIX || "chromium,firefox,webkit").split(",")) {
   let browser;
   try {
     browser = await playwright[engine].launch(engine === "chromium" ? {
       executablePath: process.env.CHROME_PATH, args: ["--enable-unsafe-swiftshader"]
     } : engine === "firefox" && process.env.FIREFOX_PATH ? { executablePath: process.env.FIREFOX_PATH } : {});
   } catch (error) {
-    report.push({ engine, status: "unavailable", reason: error.message.split("\n")[0] });
+    for (const [width, height] of viewports) {
+      report.push({ engine, width, height, status: "unavailable", reason: error.message.split("\n")[0] });
+    }
     continue;
   }
   try {
-    for (const [width, height] of [[1440, 900], [390, 844]]) {
+    for (const [width, height] of viewports) {
       const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" });
       const page = await context.newPage();
       page.setDefaultTimeout(9000);
@@ -62,6 +65,7 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
         await $("settings").click();
         await $("fold-mode").selectOption("short");
         await $("text").check();
+        assert.equal(await page.locator("html").getAttribute("data-large-text"), "");
         await $("close-settings").click();
         await $("open-stats").click();
         const downloaded = page.waitForEvent("download");
@@ -70,6 +74,10 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
         await $("save-file").setInputFiles({ name: "atlas.json", mimeType: "application/json", buffer: file });
         await $("save-note").getByText("Save imported.").waitFor();
         await page.keyboard.press("Escape");
+        await $("settings").click();
+        assert.equal(await $("fold-mode").inputValue(), "short");
+        assert.equal(await $("text").isChecked(), true);
+        await $("close-settings").click();
         cases.push("settings and save round trip");
         await $("daily").click();
         const moves = await page.evaluate(async () => {
@@ -80,6 +88,12 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
         for (const move of moves) await page.keyboard.press(arrows[move]);
         await $("victory").waitFor();
         cases.push("daily");
+        await page.keyboard.press("Escape");
+        await $("open-atlas").click();
+        await $("cylinder").locator("button").first().click();
+        await $(width < 740 ? "open-surface" : "view-surface").click();
+        await $("surface-canvas").locator("canvas").waitFor({ state: "visible", timeout: 7000 });
+        cases.push("3D open");
         assert.deepEqual(errors, []);
         report.push({ engine, width, height, status: "passed", cases, errors });
       } catch (error) {
@@ -89,8 +103,12 @@ for (const engine of ["chromium", "firefox", "webkit"]) {
       console.log(JSON.stringify(report.at(-1)));
     }
   } catch (error) {
-    report.push({ engine, status: "unavailable", reason: error.message.split("\n")[0] });
+    for (const [width, height] of viewports) {
+      if (!report.some(row => row.engine === engine && row.width === width)) {
+        report.push({ engine, width, height, status: "unavailable", reason: error.message.split("\n")[0] });
+      }
+    }
   } finally { await browser.close().catch(() => {}); }
 }
-await writeFile("docs/screens/m7-browser-matrix.json", JSON.stringify(report, null, 2) + "\n");
+await writeFile(process.env.WRAP_MATRIX_FILE || "docs/screens/m7-browser-matrix.json", JSON.stringify(report, null, 2) + "\n");
 if (report.some(result => result.status !== "passed")) process.exitCode = 1;

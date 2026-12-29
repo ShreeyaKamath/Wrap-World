@@ -14,13 +14,15 @@ try {
   page.on("console", event => { if (event.type() === "error") report.errors.push(event.text()); });
   await page.goto(process.env.WRAP_URL || "http://127.0.0.1:8080/dist/");
   for (let cycle = 0; activeMs < duration; cycle++) {
-    const cycleStarted = Date.now();
+    await page.locator("#atlas-continue:enabled").waitFor({ state: "attached" });
     await page.locator("#atlas-open-atlas").click();
     await page.locator(cycle % 2 ? "#atlas-bottle button" : "#atlas-cylinder button").nth(cycle % 2 ? 6 : 9).click();
     await page.locator("#atlas-surface-canvas canvas").waitFor({ timeout: 10_000 });
     await page.locator("#atlas-skip-surface").click();
-    const frames = await page.evaluate(() => new Promise(resolve => {
+    const result = await page.evaluate(milliseconds => new Promise(resolve => {
       const start = performance.now();
+      const counter = document.querySelector("#atlas-moves");
+      const initialMoves = Number(counter.textContent);
       let slot = -1;
       let previous;
       const values = [];
@@ -32,25 +34,39 @@ try {
           slot = index;
           document.dispatchEvent(new KeyboardEvent("keydown", { key: index % 2 ? "ArrowRight" : "ArrowLeft" }));
         }
-        if (now - start < 2300) requestAnimationFrame(sample);
-        else resolve(values.sort((a, b) => a - b));
+        if (now - start < milliseconds) requestAnimationFrame(sample);
+        else resolve({ frames: values.sort((a, b) => a - b),
+          moves: Number(counter.textContent) - initialMoves,
+          hasSurface: Boolean(document.querySelector("#atlas-surface-canvas canvas")), visible: !document.hidden });
       }
       requestAnimationFrame(sample);
-    }));
+    }), Math.min(10_000, Math.max(1_000, duration - activeMs)));
     await page.locator("#atlas-home").click();
     await cdp.send("HeapProfiler.collectGarbage");
     const { usedSize } = await cdp.send("Runtime.getHeapUsage");
-    const percentile = p => Number(frames[Math.ceil(frames.length * p) - 1].toFixed(2));
-    report.samples.push({ elapsedMs: Date.now() - started, medianMs: percentile(.5), p95Ms: percentile(.95), heapBytes: usedSize });
-    report.activeMs = activeMs;
+    const { frames } = result;
+    const elapsedMs = Date.now() - started;
+    if (result.moves > 0 && result.hasSurface && result.visible && frames.length && frames.at(-1) < 2000) {
+      activeMs += frames.reduce((total, frame) => total + frame, 0);
+      const percentile = p => Number(frames[Math.ceil(frames.length * p) - 1].toFixed(2));
+      report.samples.push({ activeMs: Math.round(activeMs), elapsedMs, moves: result.moves,
+        medianMs: percentile(.5), p95Ms: percentile(.95), heapBytes: usedSize });
+    } else {
+      (report.interruptions ??= []).push({ cycle, elapsedMs, moves: result.moves, longestFrame: frames.at(-1) });
+      if (report.interruptions.length > 10) throw Error("Too many interrupted play cycles");
+    }
+    report.activeMs = Math.round(activeMs);
     await writeFile(output, JSON.stringify(report, null, 2) + "\n");
     if (report.errors.length) throw Error(report.errors.join("\n"));
-    await page.waitForTimeout(7000);
-    const cycleMs = Date.now() - cycleStarted;
-    if (cycleMs < 30_000) activeMs += cycleMs;
-    else (report.interruptions ??= []).push({ cycle, elapsedMs: cycleMs });
   }
+  const at = time => report.samples.find(sample => sample.activeMs >= time);
+  const start = at(Math.min(60_000, duration * .1));
+  const end = report.samples.at(-1);
+  const heapGrowth = (end.heapBytes / start.heapBytes - 1) * 100;
+  report.checkpoints = { start, middle: at(duration / 2), end, heapGrowth };
+  report.passedHeapBudget = heapGrowth <= 20;
   report.completed = true;
+  if (!report.passedHeapBudget) throw Error("Post-GC heap grew more than 20% after warm-up");
 } finally {
   report.elapsedMs = Date.now() - started;
   report.activeMs = activeMs;

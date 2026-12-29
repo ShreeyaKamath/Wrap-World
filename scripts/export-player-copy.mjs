@@ -53,7 +53,8 @@ const lines = [
   "- Continue in simple mode · Copy diagnostics · Update available",
   "- The update did not finish. Your current version is still available.", "",
   "## Campaign lessons", "",
-  "In these lessons, winding counts how many times a route goes around a surface. A non-contractible loop is one you cannot shrink to a dot while staying on the surface. Winding parity tells you whether the lap count is odd or even. A quotient is the shape you get when you join the marked edges of a chart.", ""
+  "In these lessons, winding counts how many times a route goes around a surface. A non-contractible loop is one you cannot shrink to a dot while staying on the surface. Winding parity tells you whether the lap count is odd or even.", "",
+  "An edge coordinate is a position along an edge. A generator is a basic loop you can repeat or combine with others. A quotient is the shape you get when you join the marked edges of a chart. A 3D embedding shows a shape in space without letting it pass through itself.", ""
 ];
 for (const [index, title] of chapters.entries()) {
   lines.push(`### ${title}`, "");

@@ -8,7 +8,7 @@ const proofs = proveCampaign();
 console.log(`Validated ${proofs.length} Fold Atlas levels and par targets`);
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
-for (const entry of ["index.html", "legacy.html", "manifest.webmanifest", "sw.js", "css", "icons", "src", "LICENSE", "THIRD_PARTY_NOTICES.md"]) {
+for (const entry of ["index.html", "legacy.html", "manifest.webmanifest", "sw.js", "css", "icons", "src", "LICENSE", "THIRD_PARTY_NOTICES.txt"]) {
   await cp(resolve(root, entry), resolve(dist, entry), { recursive: true });
 }
 await mkdir(resolve(dist, "docs"), { recursive: true });

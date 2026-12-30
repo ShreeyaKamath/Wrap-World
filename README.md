@@ -1,4 +1,4 @@
-﻿# Wrap World
+# Wrap World
 
 **A topology puzzle game where the edges are part of the map.**
 
@@ -32,4 +32,4 @@ npm run solve -- bottle-11
 
 The build outputs static files to `dist/`. The original campaign, Creator, and Topology Explorer are available at [`?engine=legacy`](http://localhost:8080/?engine=legacy).
 
-[Design and architecture](docs/DESIGN.md) · [Level catalog and browser verification](docs/M5-NOTES.md) · [Deployment](release/final/DEPLOYMENT.md) · [MIT license](LICENSE)
+[Third-party notices](THIRD_PARTY_NOTICES.txt) · [MIT license](LICENSE)

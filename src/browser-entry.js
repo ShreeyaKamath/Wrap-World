@@ -5,5 +5,12 @@ if (url.searchParams.get("engine") === "legacy" || url.hash.startsWith("#puzzle=
   legacy.hash = url.hash;
   location.replace(legacy);
 } else {
-  await import("./ui/atlas.js");
+  const { mountRecovery } = await import("./ui/reliability.js");
+  const recovery = mountRecovery();
+  try {
+    const app = await import("./ui/atlas.js");
+    recovery.ready(app.enterSimpleMode, app.diagnosticSettings);
+  } catch (error) {
+    recovery.report(error);
+  }
 }

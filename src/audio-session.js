@@ -29,7 +29,10 @@ export function activateAudio() {
     engine = module;
     for (const [method, args] of settings) engine[method](...args);
     engine.activateAudio();
-  }).catch(() => { loading = undefined; });
+  }).catch(error => {
+    loading = undefined;
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("atlas-error", { detail: error }));
+  });
 }
 
 export const sfx = new Proxy({}, {

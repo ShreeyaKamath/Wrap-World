@@ -1,0 +1,34 @@
+{
+  "worker": {
+    "subPath": "http://127.0.0.1:58814/games/wrap/",
+    "failedUpdateKeptOldVersion": true,
+    "waitedDuringLevel": true,
+    "activatedOnRequest": true,
+    "threeExcludedFromInstall": true
+  },
+  "recovery": {
+    "offeredBackup": true,
+    "restoredStars": true,
+    "simpleModePlayable": true
+  },
+  "installability": {
+    "installabilityErrors": [
+      {
+        "errorId": "in-incognito",
+        "errorArguments": []
+      }
+    ]
+  },
+  "budget": {
+    "interactiveMs": 2051,
+    "first2D": {
+      "transferBytes": 261803,
+      "loadedThree": false
+    },
+    "with3D": {
+      "transferBytes": 452196,
+      "loadedThree": true
+    },
+    "staticBytes": 2555606
+  }
+}

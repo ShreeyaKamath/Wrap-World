@@ -6,12 +6,10 @@ import { activateAudio, duckFastPlay, isAudioIntent, setAudioPreferences, setCha
 import { PaperBoard, sideName } from "../render2d/board.js";
 import { createRun, describeRun, foldTiming, previewRoute } from "./session.js";
 import { mountSurfaceView } from "./surface-view.js";
-import { mountHomeTorus } from "../render3d/home-torus.js";
 import { chapterPapers } from "../render3d/surface.js";
 import { compileGluing } from "../engine/gluing.js";
 import { observe, possibleSurfaces, suspects } from "../engine/deduction.js";
-import { dailyPuzzle } from "../levels/daily.js";
-import { mountAtlasScreens } from "./atlas-screens.js";
+import { registerUpdates } from "./reliability.js";
 
 const names = {
   "flat-01": "First Steps", "flat-02": "The Open Edge", "flat-03": "Paper Wall", "flat-04": "Around the Corner",
@@ -31,7 +29,7 @@ const tokenStyle = getComputedStyle(document.documentElement);
 const colorNames = {
   ink: "ink", paper: "vellum", sheet: "paper-light", rule: "chart-rule", inkLine: "ink-line",
   rose: "thread-rose", green: "thread-verdigris", blue: "thread-blue", gold: "thread-gold", saffron: "thread-saffron",
-  vellum: "vellum", "paper-wax": "paper-wax", "paper-copper": "paper-copper",
+  vellum: "vellum", "paper-meadow": "paper-meadow", "paper-wax": "paper-wax", "paper-copper": "paper-copper",
   "paper-pearl": "paper-pearl", "paper-glass": "paper-glass"
 };
 const readColors = () => Object.fromEntries(Object.entries(colorNames).map(([key, token]) =>
@@ -39,17 +37,47 @@ const readColors = () => Object.fromEntries(Object.entries(colorNames).map(([key
 const colors = readColors();
 const foldDuration = Number.parseFloat(tokenStyle.getPropertyValue("--motion-fold"));
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const forcedColors = matchMedia("(forced-colors: active)");
+const contrast = matchMedia("(prefers-contrast: more)");
+const narrowQuality = matchMedia("(max-width: 740px)");
+const lowMemory = navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4;
 const save = openAtlasProgress(() => localStorage);
 const { progress, persist, complete, completeDaily } = save;
 const $ = id => document.getElementById(`atlas-${id}`);
 const canvas = $("board");
 const renderer = new PaperBoard(canvas, colors);
+const query = new URLSearchParams(location.search);
+const debug = $("performance");
+debug.hidden = query.get("perf") !== "1";
+let simpleMode = query.get("simple") === "1";
+let updateReady = () => {};
 const surfaceView = mountSurfaceView($, colors, {
-  calm, quality: () => progress.preferences.quality === "auto" && matchMedia("(max-width: 740px)").matches
+  calm, quality: () => progress.preferences.quality === "auto" && (narrowQuality.matches || lowMemory)
     ? "low" : progress.preferences.quality,
-  mapOnly: new URLSearchParams(location.search).get("view") === "map"
+  mapOnly: simpleMode || query.get("view") === "map", allowView: !simpleMode,
+  metrics: debug.hidden ? undefined : ({ frameMs, tier, calls, simplified }) => {
+    const bytes = performance.memory?.usedJSHeapSize;
+    debug.textContent = `${frameMs.toFixed(1)} ms · ${tier}${simplified ? " · simplified Klein" : ""} · ${calls} draws${bytes ? ` · ${(bytes / 1048576).toFixed(0)} MB heap` : ""}`;
+  }
 });
-const refreshHome = mountHomeTorus($("home-torus"), $("home-print"), calm, colors);
+let refreshHome = () => {};
+let homeArtworkStarted = false;
+function scheduleHomeArtwork() {
+  if (homeArtworkStarted || calm()) return;
+  homeArtworkStarted = true;
+  setTimeout(() => {
+    const initialize = async () => {
+      if ($("landing").hidden || document.hidden || calm()) {
+        homeArtworkStarted = false;
+        return;
+      }
+      const { mountHomeTorus } = await import("../render3d/home-torus.js");
+      refreshHome = mountHomeTorus($("home-torus"), calm, colors);
+    };
+    if ("requestIdleCallback" in window) requestIdleCallback(initialize, { timeout: 1500 });
+    else initialize();
+  }, 1800);
+}
 let run;
 let onboarding = false;
 let path = [];
@@ -70,21 +98,26 @@ function applyPreferences() {
   document.documentElement.toggleAttribute("data-large-text", Boolean(progress.preferences.largeText));
   document.documentElement.toggleAttribute("data-left-handed", Boolean(progress.preferences.leftHanded));
   document.documentElement.toggleAttribute("data-calm", calm());
-  document.documentElement.dataset.palette = progress.preferences.palette;
-  if (lastPalette !== progress.preferences.palette) {
+  const palette = forcedColors.matches || contrast.matches ? "high-contrast" : progress.preferences.palette;
+  document.documentElement.dataset.palette = palette;
+  if (lastPalette !== palette) {
     Object.assign(colors, readColors());
     surfaceView.recolor();
     if (run && !$("game").hidden) updateBoard();
-    lastPalette = progress.preferences.palette;
+    lastPalette = palette;
   }
   setAudioPreferences({
     master: progress.preferences.master, effects: progress.preferences.effects, music: progress.preferences.music,
     playMusic: progress.preferences.musicOn, ambience: progress.preferences.ambience,
     ambient: progress.preferences.music, gentle: false
   });
-  setMuted(Boolean(progress.preferences.muted));
+  setMuted(simpleMode || Boolean(progress.preferences.muted));
+  $("game-sound").disabled = simpleMode;
+  $("game-sound").setAttribute("aria-pressed", String(!simpleMode && !progress.preferences.muted));
+  $("game-sound").textContent = simpleMode || progress.preferences.muted ? "Sound off" : "Sound on";
   surfaceView.refresh();
   refreshHome();
+  if (!$("landing").hidden) scheduleHomeArtwork();
 }
 
 function calm() {
@@ -235,16 +268,19 @@ function start(board, guide = false) {
   nudgeOnNext = false;
   $("landing").hidden = true;
   $("game").hidden = false;
+  updateReady();
   $("game").toggleAttribute("data-guide", guide);
   $("skip-intro").hidden = !guide;
   $("pause").hidden = guide;
   const daily = board.id.startsWith("daily-");
   if (!daily) progress.lastLevel = board.id;
-  $("chapter").textContent = daily ? (board.offlineDaily ? "Daily chart · Offline preset" : "Daily chart · UTC") :
+  const utcDate = daily ? new Date(Number(board.id.slice(6)) * 86_400_000).toISOString().slice(0, 10) : "";
+  $("game").toggleAttribute("data-daily", daily);
+  $("chapter").textContent = daily ? `Daily Fold · ${utcDate} UTC${board.offlineDaily ? " · Offline preset" : ""}` :
     guide ? `First crossing · ${introduction.findIndex(entry => entry.id === board.id) + 1} of 3` : chapters[board.chapter - 1];
   $("level-title").textContent = board.name ?? names[board.id];
   $("objective").textContent = goalText(board);
-  announce("");
+  announce(`${board.name ?? names[board.id]}. ${goalText(board)}`);
   surfaceView.leave();
   if (!board.mystery) {
     progress.seen[board.topology.surface] = true;
@@ -262,7 +298,9 @@ function renderHome() {
   const count = campaign.filter(board => progress.stars[board.id]).length;
   $("progress").textContent = `${count} of ${campaign.length} campaign boards charted`;
   $("daily-streak").textContent = `${progress.daily.streak ?? 0} daily charts in your streak`;
-  $("first-note").hidden = progress.onboarding >= introduction.length;
+  const introduced = progress.onboarding >= introduction.length;
+  $("first-note").hidden = introduced;
+  $("continue").textContent = introduced ? "Continue Journey" : "Begin Journey";
   for (const [index, name] of chapters.entries()) {
     const chapter = index + 1;
     const id = ["flat", "cylinder", "torus", "twist", "bottle", "stitch", "exam"][index];
@@ -293,7 +331,9 @@ function home() {
   if ($("victory").open) $("victory").close();
   $("game").hidden = true;
   $("landing").hidden = false;
+  updateReady();
   renderHome();
+  scheduleHomeArtwork();
   $("continue").focus();
 }
 
@@ -442,6 +482,7 @@ function showDialog(dialog) {
   if (!document.querySelector("dialog[open]")) {
     storeTime();
     dialog.showModal();
+    sfx.menu(true);
   }
 }
 
@@ -486,7 +527,8 @@ document.addEventListener("keydown", event => {
 for (const button of document.querySelectorAll("[data-move]")) button.onclick = () => move([button.dataset.move]);
 for (const button of document.querySelectorAll("[data-sheet-move]")) button.onclick = () => move([button.dataset.sheetMove], true);
 $("home").onclick = home;
-const startDaily = () => {
+const startDaily = async () => {
+  const { dailyPuzzle } = await import("../levels/daily.js");
   const offline = !navigator.onLine;
   start({ ...dailyPuzzle(new Date(), { offline }), offlineDaily: offline });
 };
@@ -535,9 +577,9 @@ $("pause").onclick = () => showDialog($("pause-dialog"));
 $("resume").onclick = () => { $("pause-dialog").close(); canvas.focus(); };
 $("pause-restart").onclick = () => { $("pause-dialog").close(); restart(); };
 $("pause-settings").onclick = () => { $("pause-dialog").close(); showDialog($("preferences")); };
-$("return").onclick = () => { home(); screens.open("world"); };
+$("return").onclick = () => { home(); openScreen("world"); };
 $("next").onclick = advance;
-$("victory-home").onclick = () => { home(); screens.open("world"); };
+$("victory-home").onclick = () => { home(); openScreen("world"); };
 $("share").onclick = async () => {
   try { await navigator.clipboard.writeText(shareText); $("share-note").textContent = "Result copied."; }
   catch { $("share-note").textContent = shareText; }
@@ -553,6 +595,14 @@ reducedMotion.addEventListener("change", () => {
 });
 $("settings").onclick = () => showDialog($("preferences"));
 $("close-settings").onclick = () => $("preferences").close();
+$("game-sound").onclick = event => {
+  if (simpleMode) return;
+  progress.preferences.muted = !progress.preferences.muted;
+  syncSettings();
+  if (isAudioIntent(event, progress.preferences.muted)) activateAudio();
+  sfx.button();
+  persist();
+};
 const controls = { sound: "muted", calm: "calm", text: "largeText", left: "leftHanded",
   "follow-motion": "followMotion", ambience: "ambience", "music-on": "musicOn", master: "master", effects: "effects", music: "music",
   quality: "quality", "fold-mode": "foldMode", palette: "palette", "hint-style": "hintStyle" };
@@ -580,15 +630,81 @@ $("surface-dialog").addEventListener("close", () => { if (run && !$("game").hidd
 document.addEventListener("visibilitychange", () => storeTime(true));
 addEventListener("pagehide", () => storeTime());
 setInterval(() => { if (timeStarted !== null) storeTime(true); }, 30_000);
-const audioIntent = event => { if (isAudioIntent(event, progress.preferences.muted)) activateAudio(); };
+const audioIntent = event => { if (isAudioIntent(event, simpleMode || progress.preferences.muted)) activateAudio(); };
 document.addEventListener("pointerdown", audioIntent, { passive: true });
 document.addEventListener("keydown", audioIntent);
-const screens = mountAtlasScreens($, save, {
-  campaign, title: board => board.name ?? names[board.id], start, startDaily, showDialog,
-  current: () => progress.lastLevel,
-  refresh: () => { syncSettings(); renderHome(); }
+let screens;
+async function openScreen(id, surface) {
+  screens ??= import("./atlas-screens.js").then(({ mountAtlasScreens }) => mountAtlasScreens($, save, {
+    campaign, title: board => board.name ?? names[board.id], start, startDaily, showDialog,
+    current: () => progress.lastLevel,
+    refresh: () => { syncSettings(); renderHome(); }
+  }));
+  (await screens).open(id, surface);
+}
+for (const [trigger, screen] of [["open-atlas", "world"], ["open-guide", "guide"], ["open-stats", "stats"]]) {
+  $(trigger).onclick = () => openScreen(screen);
+}
+$("guide-nudge").onclick = () => openScreen("guide", "Möbius strip");
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !$("landing").hidden) scheduleHomeArtwork();
+});
+const universeArt = $("home-print").parentElement;
+universeArt.addEventListener("pointermove", event => {
+  if (event.pointerType !== "mouse" || calm()) return;
+  const bounds = universeArt.getBoundingClientRect();
+  universeArt.style.setProperty("--art-x", `${((event.clientX - bounds.left) / bounds.width - .5) * 12}px`);
+  universeArt.style.setProperty("--art-y", `${((event.clientY - bounds.top) / bounds.height - .5) * 8}px`);
+});
+universeArt.addEventListener("pointerleave", () => {
+  universeArt.style.removeProperty("--art-x");
+  universeArt.style.removeProperty("--art-y");
 });
 syncSettings();
 renderHome();
 $("continue").disabled = false;
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+for (const button of document.querySelectorAll("[data-close-screen]")) {
+  button.onclick = () => button.closest("dialog").close();
+}
+$("about-open").onclick = () => showDialog($("about"));
+for (const media of [forcedColors, contrast]) media.addEventListener("change", applyPreferences);
+save.subscribe(state => {
+  $("restore-save").hidden = state !== "recoverable";
+  $("save-status").textContent = ({
+    session: "Progress is available for this session. Browser storage is unavailable or full.",
+    recoverable: "The saved game could not be read. A backup is available.",
+    corrupt: "The saved game could not be read. Its original data is still stored. Play can continue for this session.",
+    conflict: "Another tab changed your save. Progress here is available for this session.",
+    future: "This save belongs to a newer game version. Play can continue for this session."
+  })[state] ?? "";
+});
+$("restore-save").onclick = () => {
+  if (save.recover()) location.reload();
+  else $("save-status").textContent = "The backup could not be written. It is still available.";
+};
+registerUpdates(() => $("game").hidden, $("update"), $("update-note")).then(refresh => {
+  updateReady = refresh;
+  updateReady();
+});
+if (!debug.hidden) {
+  let previous = performance.now();
+  let frame = 16;
+  let lastPaint = 0;
+  function tick(now) {
+    frame = frame * .9 + Math.min(now - previous, 80) * .1;
+    previous = now;
+    if (now - lastPaint > 250) {
+      if ($("surface-panel").hidden) debug.textContent = `${frame.toFixed(1)} ms · 2D · 0 GPU draws`;
+      lastPaint = now;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+export function enterSimpleMode() {
+  simpleMode = true;
+  surfaceView.disable();
+  setMuted(true);
+  if (run && !$("game").hidden) updateBoard();
+}
+export const diagnosticSettings = () => progress.preferences;

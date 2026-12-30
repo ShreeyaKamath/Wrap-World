@@ -1,0 +1,454 @@
+[
+  {
+    "screen": "home",
+    "visible": false,
+    "scores": {
+      "performance": 97,
+      "accessibility": 100,
+      "best-practices": 100
+    },
+    "metricsMs": {
+      "first-contentful-paint": 1743,
+      "largest-contentful-paint": 2446,
+      "speed-index": 2304,
+      "total-blocking-time": 60
+    },
+    "cls": 0.0029507080331112705,
+    "diagnostics": {
+      "long-tasks": [
+        {
+          "url": "http://127.0.0.1:8096/dist/src/ui/atlas.js",
+          "duration": 170,
+          "startTime": 1472.796
+        },
+        {
+          "url": "Unattributable",
+          "duration": 158,
+          "startTime": 662.932
+        },
+        {
+          "url": "Unattributable",
+          "duration": 156,
+          "startTime": 820.932
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/?view=map",
+          "duration": 124,
+          "startTime": 1165.932
+        },
+        {
+          "url": "Unattributable",
+          "duration": 93,
+          "startTime": 977.932
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/?view=map",
+          "duration": 61,
+          "startTime": 1070.932
+        }
+      ],
+      "bootup-time": [
+        {
+          "url": "Unattributable",
+          "total": 867.5959999999985,
+          "scripting": 43.87599999999998,
+          "scriptParseCompile": 0
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/?view=map",
+          "total": 584.94,
+          "scripting": 33.20399999999999,
+          "scriptParseCompile": 18.808
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/src/render3d/home-torus.js",
+          "total": 209.46000000000006,
+          "scripting": 97.11599999999997,
+          "scriptParseCompile": 0.132
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/src/ui/atlas.js",
+          "total": 208.01200000000003,
+          "scripting": 142.21200000000002,
+          "scriptParseCompile": 0.812
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/src/render2d/board.js",
+          "total": 65.66800000000002,
+          "scripting": 8.148,
+          "scriptParseCompile": 0.292
+        }
+      ],
+      "mainthread-work-breakdown": [
+        {
+          "group": "other",
+          "groupLabel": "Other",
+          "duration": 1004.059999999995
+        },
+        {
+          "group": "styleLayout",
+          "groupLabel": "Style & Layout",
+          "duration": 548.6440000000001
+        },
+        {
+          "group": "scriptEvaluation",
+          "groupLabel": "Script Evaluation",
+          "duration": 332.6560000000004
+        },
+        {
+          "group": "paintCompositeRender",
+          "groupLabel": "Rendering",
+          "duration": 73.60800000000005
+        },
+        {
+          "group": "parseHTML",
+          "groupLabel": "Parse HTML & CSS",
+          "duration": 36.76
+        },
+        {
+          "group": "scriptParseCompile",
+          "groupLabel": "Script Parsing & Compilation",
+          "duration": 24.824
+        }
+      ],
+      "unused-javascript": [],
+      "render-blocking-resources": [
+        {
+          "url": "http://127.0.0.1:8096/dist/src/ui/atlas.css",
+          "totalBytes": 5080,
+          "wastedMs": 323
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/docs/fold-atlas-tokens.css",
+          "totalBytes": 1162,
+          "wastedMs": 173
+        }
+      ],
+      "render-blocking-insight": [
+        {
+          "url": "http://127.0.0.1:8096/dist/src/ui/atlas.css",
+          "totalBytes": 5080,
+          "wastedMs": 313
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/docs/fold-atlas-tokens.css",
+          "totalBytes": 1162,
+          "wastedMs": 163
+        }
+      ],
+      "largest-contentful-paint-element": [
+        {
+          "type": "table",
+          "headings": [
+            {
+              "key": "node",
+              "valueType": "node",
+              "label": "Element"
+            }
+          ],
+          "items": [
+            {
+              "node": {
+                "type": "node",
+                "lhId": "page-0-IMG",
+                "path": "1,HTML,1,BODY,3,MAIN,0,SECTION,1,DIV,0,IMG",
+                "selector": "main#atlas-landing > section.intro > div.universe-art > img#atlas-home-print",
+                "boundingRect": {
+                  "top": 133,
+                  "bottom": 438,
+                  "left": 16,
+                  "right": 396,
+                  "width": 379,
+                  "height": 305
+                },
+                "snippet": "<img id=\"atlas-home-print\" src=\"css/art/folded-universe.svg\" width=\"720\" height=\"580\" alt=\"\" fetchpriority=\"high\">",
+                "nodeLabel": "main#atlas-landing > section.intro > div.universe-art > img#atlas-home-print"
+              }
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "headings": [
+            {
+              "key": "phase",
+              "valueType": "text",
+              "label": "Phase"
+            },
+            {
+              "key": "percent",
+              "valueType": "text",
+              "label": "% of LCP"
+            },
+            {
+              "key": "timing",
+              "valueType": "ms",
+              "label": "Timing"
+            }
+          ],
+          "items": [
+            {
+              "phase": "TTFB",
+              "timing": 472.932,
+              "percent": "19%"
+            },
+            {
+              "phase": "Load Delay",
+              "timing": 0,
+              "percent": "0%"
+            },
+            {
+              "phase": "Load Time",
+              "timing": 161.25488453026935,
+              "percent": "7%"
+            },
+            {
+              "phase": "Render Delay",
+              "timing": 1811.6771154697312,
+              "percent": "74%"
+            }
+          ]
+        }
+      ]
+    },
+    "failed": [
+      "first-contentful-paint",
+      "largest-contentful-paint",
+      "speed-index",
+      "max-potential-fid",
+      "interactive",
+      "mainthread-work-breakdown",
+      "uses-long-cache-ttl",
+      "render-blocking-resources",
+      "cache-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  {
+    "screen": "game",
+    "visible": true,
+    "scores": {
+      "performance": 98,
+      "accessibility": 100,
+      "best-practices": 100
+    },
+    "metricsMs": {
+      "first-contentful-paint": 1530,
+      "largest-contentful-paint": 2002,
+      "speed-index": 1792,
+      "total-blocking-time": 129
+    },
+    "cls": 0.0004655753617145542,
+    "diagnostics": {
+      "long-tasks": [
+        {
+          "url": "http://127.0.0.1:8096/dist/?view=map",
+          "duration": 208,
+          "startTime": 1131.7903000000001
+        },
+        {
+          "url": "Unattributable",
+          "duration": 143,
+          "startTime": 676.7903
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/src/ui/atlas.js",
+          "duration": 138,
+          "startTime": 1804.7418000000002
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/src/ui/atlas.css",
+          "duration": 126,
+          "startTime": 860.7903
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/src/render2d/board.js",
+          "duration": 107,
+          "startTime": 1942.7418000000002
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/?view=map",
+          "duration": 93.00000000000011,
+          "startTime": 1011.7903
+        }
+      ],
+      "bootup-time": [
+        {
+          "url": "http://127.0.0.1:8096/dist/?view=map",
+          "total": 875.804,
+          "scripting": 71.58799999999998,
+          "scriptParseCompile": 13.203999999999999
+        },
+        {
+          "url": "Unattributable",
+          "total": 597.6960000000013,
+          "scripting": 30.623999999999995,
+          "scriptParseCompile": 0
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/src/ui/atlas.css",
+          "total": 255.20399999999998,
+          "scripting": 0.172,
+          "scriptParseCompile": 0
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/src/ui/atlas.js",
+          "total": 219.80000000000024,
+          "scripting": 143.87600000000023,
+          "scriptParseCompile": 0.84
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/src/render2d/board.js",
+          "total": 166.392,
+          "scripting": 5.104,
+          "scriptParseCompile": 0.368
+        }
+      ],
+      "mainthread-work-breakdown": [
+        {
+          "group": "other",
+          "groupLabel": "Other",
+          "duration": 1003.8639999999979
+        },
+        {
+          "group": "styleLayout",
+          "groupLabel": "Style & Layout",
+          "duration": 834.2719999999999
+        },
+        {
+          "group": "scriptEvaluation",
+          "groupLabel": "Script Evaluation",
+          "duration": 258.80000000000024
+        },
+        {
+          "group": "paintCompositeRender",
+          "groupLabel": "Rendering",
+          "duration": 64.068
+        },
+        {
+          "group": "parseHTML",
+          "groupLabel": "Parse HTML & CSS",
+          "duration": 45.74399999999999
+        },
+        {
+          "group": "scriptParseCompile",
+          "groupLabel": "Script Parsing & Compilation",
+          "duration": 20.035999999999998
+        }
+      ],
+      "unused-javascript": [],
+      "render-blocking-resources": [
+        {
+          "url": "http://127.0.0.1:8096/dist/src/ui/atlas.css",
+          "totalBytes": 5080,
+          "wastedMs": 326
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/docs/fold-atlas-tokens.css",
+          "totalBytes": 1162,
+          "wastedMs": 176
+        }
+      ],
+      "render-blocking-insight": [
+        {
+          "url": "http://127.0.0.1:8096/dist/src/ui/atlas.css",
+          "totalBytes": 5080,
+          "wastedMs": 313
+        },
+        {
+          "url": "http://127.0.0.1:8096/dist/docs/fold-atlas-tokens.css",
+          "totalBytes": 1162,
+          "wastedMs": 163
+        }
+      ],
+      "largest-contentful-paint-element": [
+        {
+          "type": "table",
+          "headings": [
+            {
+              "key": "node",
+              "valueType": "node",
+              "label": "Element"
+            }
+          ],
+          "items": [
+            {
+              "node": {
+                "type": "node",
+                "lhId": "page-0-IMG",
+                "path": "1,HTML,1,BODY,3,MAIN,0,SECTION,1,DIV,0,IMG",
+                "selector": "main#atlas-landing > section.intro > div.universe-art > img#atlas-home-print",
+                "boundingRect": {
+                  "top": 0,
+                  "bottom": 0,
+                  "left": 0,
+                  "right": 0,
+                  "width": 0,
+                  "height": 0
+                },
+                "snippet": "<img id=\"atlas-home-print\" src=\"css/art/folded-universe.svg\" width=\"720\" height=\"580\" alt=\"\" fetchpriority=\"high\">",
+                "nodeLabel": "main#atlas-landing > section.intro > div.universe-art > img#atlas-home-print"
+              }
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "headings": [
+            {
+              "key": "phase",
+              "valueType": "text",
+              "label": "Phase"
+            },
+            {
+              "key": "percent",
+              "valueType": "text",
+              "label": "% of LCP"
+            },
+            {
+              "key": "timing",
+              "valueType": "ms",
+              "label": "Timing"
+            }
+          ],
+          "items": [
+            {
+              "phase": "TTFB",
+              "timing": 475.7903,
+              "percent": "24%"
+            },
+            {
+              "phase": "Load Delay",
+              "timing": 0,
+              "percent": "0%"
+            },
+            {
+              "phase": "Load Time",
+              "timing": 306.2522874246956,
+              "percent": "15%"
+            },
+            {
+              "phase": "Render Delay",
+              "timing": 1219.5380125753045,
+              "percent": "61%"
+            }
+          ]
+        }
+      ]
+    },
+    "failed": [
+      "first-contentful-paint",
+      "largest-contentful-paint",
+      "total-blocking-time",
+      "max-potential-fid",
+      "interactive",
+      "mainthread-work-breakdown",
+      "uses-long-cache-ttl",
+      "render-blocking-resources",
+      "cache-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  }
+]

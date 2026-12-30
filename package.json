@@ -1,8 +1,8 @@
 {
   "name": "wrap-world",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "type": "module",
-  "description": "A topology puzzle adventure with 48 campaign levels and interactive math labs",
+  "description": "An offline topology puzzle game with 72 campaign levels",
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
@@ -10,7 +10,7 @@
     "validate:legacy": "node scripts/validate-legacy.mjs",
     "validate:advanced": "node scripts/validate-advanced.mjs",
     "validate:campaign": "node scripts/validate-campaign.mjs",
-    "test": "node test/engine.test.mjs && node test/fold-atlas-engine.test.mjs && node test/fold-atlas-save.test.mjs && node test/fold-atlas-ui.test.mjs && node test/fold-atlas-surfaces.test.mjs && node test/fold-atlas-campaign.test.mjs && node test/fold-atlas-m6.test.mjs && node test/field-studies.test.mjs && node test/levels.test.mjs && node test/enemies.test.mjs && node test/game-spec.test.mjs && node test/design.test.mjs && node test/audio.test.mjs && node test/bootstrap.test.mjs && node test/experience.test.mjs && node test/foundation.test.mjs && node test/advanced.test.mjs && node test/expansion.test.mjs && node test/surfaces.test.mjs && node test/creator.test.mjs && node test/observatory.test.mjs && node test/challenges.test.mjs && node test/release.test.mjs",
+    "test": "node test/engine.test.mjs && node test/fold-atlas-engine.test.mjs && node test/fold-atlas-save.test.mjs && node test/fold-atlas-ui.test.mjs && node test/fold-atlas-surfaces.test.mjs && node test/fold-atlas-campaign.test.mjs && node test/fold-atlas-m6.test.mjs && node test/fold-atlas-m7.test.mjs && node test/field-studies.test.mjs && node test/levels.test.mjs && node test/enemies.test.mjs && node test/game-spec.test.mjs && node test/design.test.mjs && node test/audio.test.mjs && node test/bootstrap.test.mjs && node test/experience.test.mjs && node test/foundation.test.mjs && node test/advanced.test.mjs && node test/expansion.test.mjs && node test/surfaces.test.mjs && node test/creator.test.mjs && node test/observatory.test.mjs && node test/challenges.test.mjs && node test/release.test.mjs",
     "validate:challenges": "node scripts/validate-challenges.mjs",
     "test:field-studies": "node test/field-studies.test.mjs"
   },

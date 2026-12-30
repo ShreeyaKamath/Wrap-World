@@ -1,0 +1,194 @@
+[
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "home",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "intro",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "about",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "atlas",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "guide",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "stats",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "settings",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "game",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "surface",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "pause",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "victory",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screen": "daily",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "home",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "intro",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "about",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "atlas",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "guide",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "stats",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "settings",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "game",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "surface",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "pause",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "victory",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screen": "daily",
+    "accessibility": 100,
+    "bestPractices": 100,
+    "failedAudits": []
+  }
+]

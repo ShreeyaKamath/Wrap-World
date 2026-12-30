@@ -1,10 +1,9 @@
 const TAU = Math.PI * 2;
 
-export function mountHomeTorus(canvas, fallback, calm, palette) {
+export function mountHomeTorus(canvas, calm, palette) {
   const context = canvas.getContext("2d");
   if (!context) return () => {};
   canvas.hidden = false;
-  fallback.setAttribute("hidden", "");
   const rings = 18;
   const bands = 6;
   const vertices = [];

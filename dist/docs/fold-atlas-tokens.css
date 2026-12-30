@@ -13,11 +13,28 @@
 }
 
 :root {
-  --ink: #18232a;
-  --ink-raised: #24343d;
-  --vellum: #f8ebcf;
+  --midnight-ink: #101b2d;
+  --deep-ocean: #172638;
+  --twilight-blue: #24354b;
+  --slate-mist: #43596b;
+  --moonlight-cream: #f4e9d5;
+  --parchment: #e8d8b9;
+  --jade-mist: #80b9a0;
+  --stardust-gold: #f3c477;
+  --glacier-blue: #a4cfdf;
+  --ink: var(--midnight-ink);
+  --ink-raised: var(--deep-ocean);
+  --vellum: var(--moonlight-cream);
+  --text-muted-dark: var(--glacier-blue);
+  --raised-outline: #698093;
+  --atlas-shell: 84rem;
+  --atlas-gutter: clamp(16px, 4vw, 56px);
+  --art-height: clamp(16rem, 68svh, 38rem);
+  --focus-ring: 3px;
+  --shadow-control: 0 2px 0 #463421;
+  --shadow-chart: 0 16px 50px #080f1d4a;
   --ink-muted: #504a3e;
-  --thread-saffron: #efb752;
+  --thread-saffron: var(--stardust-gold);
   --thread-verdigris: #266457;
   --thread-rose: #943e56;
   --focus-on-ink: #f8d27e;
@@ -27,10 +44,11 @@
   --ink-line: #55646b;
   --thread-blue: #244f86;
   --thread-gold: #864b13;
-  --paper-wax: #d7e3e8;
-  --paper-copper: #eac5a0;
-  --paper-pearl: #eee7dc;
-  --paper-glass: #d3e5d7;
+  --paper-meadow: #e0e6c8;
+  --paper-wax: #d4e7e8;
+  --paper-copper: #dcd8ee;
+  --paper-pearl: #edddd9;
+  --paper-glass: #d7e8e2;
   --paper-stitch: #ead8d5;
   --paper-exam: #dae0e4;
   --font-display: Fraunces, Georgia, serif;
@@ -46,7 +64,7 @@
   --space-6: 24px;
   --space-10: 40px;
   --target: 48px;
-  --radius-paper: 4px;
+  --radius-paper: 8px;
   --radius-control: 8px;
   --shadow-paper: 0 3px 0 #18232a40, 0 8px 20px #18232a30;
   --motion-press: 100ms;

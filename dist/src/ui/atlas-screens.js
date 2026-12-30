@@ -35,21 +35,16 @@ export function mountAtlasScreens($, model, options) {
   const { progress, replace, reset } = model;
   const { campaign, title, start, startDaily, refresh, showDialog, current } = options;
   let guideSelection = "plane";
-  const open = id => {
+  const open = (id, surface) => {
+    if (surface) guideSelection = surface;
     if (id === "world") renderWorld();
     if (id === "stats") renderStats();
     if (id === "guide") renderGuide();
     showDialog($(id));
   };
 
-  for (const button of document.querySelectorAll("[data-close-screen]")) {
-    button.onclick = () => button.closest("dialog").close();
-  }
-  $("open-atlas").onclick = () => open("world");
-  $("open-guide").onclick = () => open("guide");
-  $("open-stats").onclick = () => open("stats");
-  $("guide-nudge").onclick = () => { guideSelection = "Möbius strip"; open("guide"); };
   $("world-daily").onclick = () => { $("world").close(); startDaily(); };
+  $("world-continue").onclick = () => { $("world").close(); $("continue").click(); };
 
   function renderWorld() {
     const records = atlasProgress(campaign, progress, current());
@@ -71,6 +66,7 @@ export function mountAtlasScreens($, model, options) {
         button.toggleAttribute("data-next", info.recommended);
         if (info.current) button.setAttribute("aria-current", "true");
         button.setAttribute("aria-label", `${button.textContent}. ${title(board)}${info.stars ? `, ${info.stars} stars` : ""}${info.recommended ? ", recommended next" : ""}`);
+        button.title = `${title(board)} (par ${board.par})`;
         button.onclick = () => { $("world").close(); start(board); };
         return button;
       }));
@@ -117,7 +113,11 @@ export function mountAtlasScreens($, model, options) {
     const values = [["Boards charted", `${clears.length} / ${campaign.length}`], ["Stars", String(stars)],
       ["Best daily streak", String(progress.daily.bestStreak ?? progress.daily.streak ?? 0)],
       ["Favourite chapter", ranked[0]?.count ? ranked[0].name : "To discover"], ["Time played", `${minutes} min`]];
-    $("stats-totals").replaceChildren(...values.flatMap(([key, value]) => [element("dt", key), element("dd", value)]));
+    $("stats-totals").replaceChildren(...values.map(([key, value]) => {
+      const entry = element("div");
+      entry.append(element("dt", key), element("dd", value));
+      return entry;
+    }));
     $("best-results").replaceChildren(...(clears.length ? clears.map(board => {
       const result = progress.best[board.id];
       return element("li", `${title(board)} · ${progress.stars[board.id]} stars · ${result ? `${result.moves} best moves` : "Best moves unrecorded"}`);

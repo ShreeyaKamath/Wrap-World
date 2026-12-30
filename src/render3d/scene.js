@@ -1,6 +1,7 @@
 import * as THREE from "../vendor/three-r180/three.module.min.js";
 import { echoPosition, traceBeam } from "../engine/index.js";
-import { alongMove, cellUV, chapterPapers, MATERIALS, qualityFor, surfacePoint, surfaceSpec } from "./surface.js";
+import { alongMove, cellUV, chapterPapers, MATERIALS, surfacePoint, surfaceSpec } from "./surface.js";
+import { createGovernor } from "./governor.js";
 import { haloMap, paperMap, travellerMap } from "./paper.js";
 
 const ease = value => value * value * (3 - 2 * value);
@@ -25,7 +26,7 @@ function sheetGeometry(columns = 40, rows = 26) {
 }
 
 function bakedSheet(spec, low) {
-  const geometry = low ? sheetGeometry(23, 16) : sheetGeometry(36, 24);
+  const geometry = low ? (spec.kind === "Klein bottle" ? sheetGeometry(18, 13) : sheetGeometry(23, 16)) : sheetGeometry(36, 24);
   const uv = geometry.getAttribute("uv");
   const samples = low ? [0, 1] : [0, .25, .5, .75, 1];
   const positions = [];
@@ -70,6 +71,7 @@ class SurfaceScene {
     this.fold = options.calm() ? 1 : 0;
     this.flattened = false;
     this.quality = options.quality() === "low" ? "low" : "high";
+    this.governor = createGovernor(this.quality);
     this.frameMs = 16;
     this.roll = 0;
     this.frame = 0;
@@ -104,7 +106,7 @@ class SurfaceScene {
     this.root.add(this.ray);
     const sparksGeometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(18), 3));
     this.sparks = new THREE.Points(sparksGeometry, new THREE.PointsMaterial({
-      color: palette.saffron, size: .035, transparent: true, depthWrite: false
+      color: palette.saffron, size: .026, transparent: true, depthWrite: false
     }));
     this.sparks.frustumCulled = false;
     this.root.add(this.sparks);
@@ -121,7 +123,7 @@ class SurfaceScene {
       this.player.material.map = this.echo.material.map = replacement;
       this.invalidate();
     };
-    this.image.src = new URL("../../css/art/mochi-poses-v3.webp", import.meta.url).href;
+    this.image.src = new URL("../../css/art/mochi-atlas.webp", import.meta.url).href;
     host.replaceChildren(renderer.domElement);
     renderer.domElement.setAttribute("aria-hidden", "true");
     this.bindInputs();
@@ -252,7 +254,6 @@ class SurfaceScene {
     this.movement = move?.from && move.duration !== 0 && !this.options.calm() ? {
       ...move, start: performance.now(), duration: move.duration ?? (move.crossed ? 430 : 100)
     } : null;
-    if (move?.crossed && this.options.calm()) this.fade();
     this.rebuildTrail();
     if (this.state.board.beam) this.rebuildRay();
     this.invalidate();
@@ -325,6 +326,7 @@ class SurfaceScene {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.lastFrame = undefined;
+    this.governor.reset();
   }
 
   invalidate() {
@@ -332,7 +334,10 @@ class SurfaceScene {
       this.cancelFrame();
       return;
     }
-    if (!this.frame) this.frame = requestAnimationFrame(now => this.render(now));
+    if (!this.frame) this.frame = requestAnimationFrame(now => {
+      try { this.render(now); }
+      catch (error) { this.options.onFailure("The curved view stopped. Your board is still available.", error); }
+    });
   }
 
   project(uv, fold) {
@@ -351,13 +356,14 @@ class SurfaceScene {
     const w = this.host.clientWidth;
     const h = this.host.clientHeight;
     if (!w || !h) return;
-    this.frameMs = this.lastFrame === undefined ? this.frameMs : this.frameMs * .86 + Math.min(70, now - this.lastFrame) * .14;
+    const elapsed = this.lastFrame === undefined ? 0 : now - this.lastFrame;
+    this.frameMs = elapsed ? this.frameMs * .86 + Math.min(70, elapsed) * .14 : this.frameMs;
     this.lastFrame = now;
     const mode = this.options.quality();
     if (mode !== this.meshMode) this.rebake();
-    this.quality = qualityFor(mode, this.quality, this.frameMs);
+    this.quality = this.governor.frame(elapsed, mode);
     const high = this.quality === "high";
-    const dpr = Math.min(devicePixelRatio || 1, high ? 1.65 : .85);
+    const dpr = Math.min(devicePixelRatio || 1, high ? 1.65 : this.spec.kind === "Klein bottle" ? .72 : .85);
     if (this.width !== w || this.height !== h || this.dpr !== dpr) {
       this.width = w;
       this.height = h;
@@ -376,7 +382,7 @@ class SurfaceScene {
     const move = this.movement;
     const phase = move ? clamp((now - move.start) / move.duration, 0, 1) : 1;
     // The curved sheet opens slightly, then meets at the moment of crossing.
-    const pulse = high && move?.crossed && !this.flattened ? Math.sin(2 * Math.PI * phase) ** 2 * .19 : 0;
+    const pulse = high && move?.crossed && !this.flattened ? Math.sin(Math.PI * phase) ** 2 * .065 : 0;
     const fold = clamp(this.fold - pulse, 0, 1);
     const fit = (1.06 - fold * .29) / this.camera.aspect;
     const distance = this.distance * Math.max(1, fit);
@@ -419,7 +425,13 @@ class SurfaceScene {
     this.shadow.visible = high;
     if (high) this.place(this.shadow, uv, fold, .035);
     this.goal.visible = high;
-    if (high) this.place(this.goal, cellUV(board, board.goal), fold, .03);
+    if (high) {
+      const calm = this.options.calm();
+      const size = calm ? .38 : .30;
+      this.goal.scale.set(size, size, 1);
+      this.goal.material.opacity = calm ? .6 : .42;
+      this.place(this.goal, cellUV(board, board.goal), fold, .03);
+    }
     const echo = echoPosition(this.state);
     this.echo.visible = Boolean(echo);
     if (echo) {
@@ -440,9 +452,11 @@ class SurfaceScene {
           anchor[1] + Math.sin(i * 3.1) * phase * .18, anchor[2] + .06 + phase * .09);
       }
       particles.needsUpdate = true;
-      this.sparks.material.opacity = 1 - phase;
+      this.sparks.material.opacity = .62 * (1 - phase);
     }
     this.renderer.render(this.scene, this.camera);
+    this.options.metrics?.({ frameMs: this.frameMs, tier: this.quality, calls: this.renderer.info.render.calls,
+      simplified: !high && this.spec.kind === "Klein bottle" });
     if (move && phase === 1) {
       if (move.crossed?.flip) this.roll += Math.PI;
       this.movement = null;

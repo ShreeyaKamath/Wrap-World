@@ -47,6 +47,13 @@ export function paperMap(state, palette, tone) {
         c.stroke();
       }
       c.restore();
+      c.strokeStyle = palette.inkLine;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(left + 2, top + cellH - 2);
+      c.lineTo(left + 2, top + 2);
+      c.lineTo(left + cellW - 2, top + 2);
+      c.stroke();
     }
   }
   for (const [key, item] of board.items) {

@@ -1,0 +1,88 @@
+{
+  "engine": "159.0.8154.113",
+  "graphics": {
+    "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A8) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.5542)",
+    "webgl": "enabled",
+    "canvas2d": "enabled"
+  },
+  "measurements": [
+    {
+      "cpuRate": 1,
+      "mode": "2D only",
+      "frames": 185,
+      "medianMs": 16.7,
+      "p95Ms": 16.8
+    },
+    {
+      "cpuRate": 1,
+      "mode": "Split view",
+      "frames": 196,
+      "medianMs": 16.7,
+      "p95Ms": 16.8
+    },
+    {
+      "cpuRate": 1,
+      "mode": "Home",
+      "frames": 198,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "torusDraw": {
+        "frames": 70,
+        "medianMs": 0.4,
+        "p95Ms": 0.8
+      }
+    },
+    {
+      "cpuRate": 4,
+      "mode": "2D only",
+      "frames": 178,
+      "medianMs": 16.7,
+      "p95Ms": 33.3
+    },
+    {
+      "cpuRate": 4,
+      "mode": "Split view",
+      "frames": 188,
+      "medianMs": 16.7,
+      "p95Ms": 16.8
+    },
+    {
+      "cpuRate": 4,
+      "mode": "Home",
+      "frames": 198,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "torusDraw": {
+        "frames": 70,
+        "medianMs": 1.5,
+        "p95Ms": 3.4
+      }
+    },
+    {
+      "cpuRate": 6,
+      "mode": "2D only",
+      "frames": 170,
+      "medianMs": 16.7,
+      "p95Ms": 33.4
+    },
+    {
+      "cpuRate": 6,
+      "mode": "Split view",
+      "frames": 151,
+      "medianMs": 16.7,
+      "p95Ms": 33.4
+    },
+    {
+      "cpuRate": 6,
+      "mode": "Home",
+      "frames": 198,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "torusDraw": {
+        "frames": 70,
+        "medianMs": 2.7,
+        "p95Ms": 5.3
+      }
+    }
+  ]
+}

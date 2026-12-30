@@ -1,0 +1,42 @@
+[
+  {
+    "engine": "firefox",
+    "width": 1440,
+    "height": 900,
+    "status": "passed",
+    "cases": [
+      "first run",
+      "flat-03",
+      "cyl-08",
+      "tor-09",
+      "twist-09",
+      "bottle-07",
+      "stitch-09",
+      "exam-05",
+      "settings and save round trip",
+      "daily",
+      "3D open"
+    ],
+    "errors": []
+  },
+  {
+    "engine": "firefox",
+    "width": 390,
+    "height": 844,
+    "status": "passed",
+    "cases": [
+      "first run",
+      "flat-03",
+      "cyl-08",
+      "tor-09",
+      "twist-09",
+      "bottle-07",
+      "stitch-09",
+      "exam-05",
+      "settings and save round trip",
+      "daily",
+      "3D open"
+    ],
+    "errors": []
+  }
+]

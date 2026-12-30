@@ -1,0 +1,83 @@
+[
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "height": 900,
+    "status": "passed",
+    "cases": [
+      "first run",
+      "flat-03",
+      "cyl-08",
+      "tor-09",
+      "twist-09",
+      "bottle-07",
+      "stitch-09",
+      "exam-05",
+      "settings and save round trip",
+      "daily"
+    ],
+    "errors": []
+  },
+  {
+    "engine": "chromium",
+    "width": 390,
+    "height": 844,
+    "status": "passed",
+    "cases": [
+      "first run",
+      "flat-03",
+      "cyl-08",
+      "tor-09",
+      "twist-09",
+      "bottle-07",
+      "stitch-09",
+      "exam-05",
+      "settings and save round trip",
+      "daily"
+    ],
+    "errors": []
+  },
+  {
+    "engine": "firefox",
+    "status": "unavailable",
+    "reason": "browserType.launch: Failed to launch firefox because executable doesn't exist at D:/atlas-firefox/firefox-1475/firefox/firefox.exe"
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "height": 900,
+    "status": "passed",
+    "cases": [
+      "first run",
+      "flat-03",
+      "cyl-08",
+      "tor-09",
+      "twist-09",
+      "bottle-07",
+      "stitch-09",
+      "exam-05",
+      "settings and save round trip",
+      "daily"
+    ],
+    "errors": []
+  },
+  {
+    "engine": "webkit",
+    "width": 390,
+    "height": 844,
+    "status": "passed",
+    "cases": [
+      "first run",
+      "flat-03",
+      "cyl-08",
+      "tor-09",
+      "twist-09",
+      "bottle-07",
+      "stitch-09",
+      "exam-05",
+      "settings and save round trip",
+      "daily"
+    ],
+    "errors": []
+  }
+]

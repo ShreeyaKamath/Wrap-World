@@ -44,7 +44,8 @@ export function openAtlasProgress(storage) {
     Object.assign(progress, previous);
     return false;
   }
-  return { progress, persist, complete, replace, reset: () => replace(emptyProgress(progress.preferences)), completeDaily(day) {
+  return { progress, persist, complete, replace, subscribe: source.subscribe, recover: source.recover,
+    reset: () => replace(emptyProgress(progress.preferences)), completeDaily(day) {
     if (day > (progress.daily.lastDay ?? -1)) {
       const streak = (progress.daily.streak ?? 0) + 1;
       const { bestStreak } = progress.daily;

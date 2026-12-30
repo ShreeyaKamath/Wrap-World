@@ -29,10 +29,18 @@ body :is(button,summary) { transition: transform var(--d-quick) var(--d-ease); }
 body button:active:not(:disabled) { transform: translateY(2px) scale(.98); }
 
 body .topbar {
-  background: #192d28;
+  background: var(--d-surface);
   border-color: #ffffff26;
   color: var(--d-text);
 }
+.legacy-atlas-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--d-sun);
+  font-size: .9rem;
+}
+.legacy-atlas-link:focus-visible { outline: 3px solid var(--d-sun); outline-offset: 3px; }
 body .topbar .progress-track span { background: var(--d-sun); }
 body .topbar .brand { font-family: var(--d-display); }
 

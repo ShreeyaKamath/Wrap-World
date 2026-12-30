@@ -17,6 +17,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height: mobile ? 844 : 900 }, serviceWorkers: "block" });
     const cdp = await page.context().newCDPSession(page);
     await page.goto(process.env.WRAP_URL || "http://127.0.0.1:8080/dist/");
+    await page.locator("#atlas-continue:enabled").waitFor();
     if (await page.locator("#atlas-open-atlas").count()) await page.locator("#atlas-open-atlas").click();
     await page.locator(`#atlas-${strip} button`).nth(index).click();
     if (mobile) await page.locator("#atlas-open-surface").click();

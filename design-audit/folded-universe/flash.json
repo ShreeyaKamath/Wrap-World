@@ -1,0 +1,82 @@
+[
+  {
+    "name": "surface intro and goal glow",
+    "frames": 36,
+    "width": 1024,
+    "height": 768,
+    "medianGapMs": 33,
+    "maxGapMs": 867,
+    "general": {
+      "maxPairPixels": 39766,
+      "maxLargePairsPerSecond": 1
+    },
+    "red": {
+      "maxPairPixels": 0,
+      "maxLargePairsPerSecond": 0
+    }
+  },
+  {
+    "name": "rapid wrap and seam particles",
+    "frames": 29,
+    "width": 1024,
+    "height": 768,
+    "medianGapMs": 33,
+    "maxGapMs": 447,
+    "general": {
+      "maxPairPixels": 11117,
+      "maxLargePairsPerSecond": 0
+    },
+    "red": {
+      "maxPairPixels": 0,
+      "maxLargePairsPerSecond": 0
+    }
+  },
+  {
+    "name": "flatten and refold",
+    "frames": 44,
+    "width": 1024,
+    "height": 768,
+    "medianGapMs": 17,
+    "maxGapMs": 214,
+    "general": {
+      "maxPairPixels": 5789,
+      "maxLargePairsPerSecond": 0
+    },
+    "red": {
+      "maxPairPixels": 0,
+      "maxLargePairsPerSecond": 0
+    }
+  },
+  {
+    "name": "reduced-motion rapid wraps",
+    "frames": 7,
+    "width": 1024,
+    "height": 768,
+    "medianGapMs": 150,
+    "maxGapMs": 216,
+    "general": {
+      "maxPairPixels": 3634,
+      "maxLargePairsPerSecond": 0
+    },
+    "red": {
+      "maxPairPixels": 0,
+      "maxLargePairsPerSecond": 0
+    }
+  },
+  {
+    "name": "victory",
+    "frames": 50,
+    "width": 1024,
+    "height": 768,
+    "medianGapMs": 17,
+    "maxGapMs": 207,
+    "general": {
+      "maxPairPixels": 8403,
+      "maxLargePairsPerSecond": 0
+    },
+    "red": {
+      "maxPairPixels": 0,
+      "maxLargePairsPerSecond": 0
+    }
+  }
+]

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "cylinder",
+    "width": 390,
+    "rate": 1,
+    "frames": 300,
+    "medianMs": 16.7,
+    "p95Ms": 17,
+    "samples": []
+  },
+  {
+    "id": "klein",
+    "width": 390,
+    "rate": 1,
+    "frames": 252,
+    "medianMs": 16.7,
+    "p95Ms": 17.1,
+    "samples": []
+  },
+  {
+    "id": "mobius",
+    "width": 390,
+    "rate": 1,
+    "frames": 253,
+    "medianMs": 16.7,
+    "p95Ms": 17.3,
+    "samples": []
+  }
+]

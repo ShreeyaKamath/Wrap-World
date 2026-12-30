@@ -1,13 +1,14 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18232a">
   <meta name="description" content="Trace stitched edges through a paper atlas of topology puzzles.">
   <meta property="og:image" content="icons/social-preview.jpg">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="css/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="docs/fold-atlas-tokens.css">
   <link rel="stylesheet" href="src/ui/atlas.css">
   <title>Wrap World · Fold Atlas</title>
@@ -18,33 +19,39 @@
     <nav class="main-nav" aria-label="Game sections">
       <button id="atlas-open-atlas" class="quiet" type="button">Atlas</button>
       <button id="atlas-open-guide" class="quiet" type="button">Field guide</button>
-      <button id="atlas-open-stats" class="quiet" type="button">Stats</button>
+      <button id="atlas-open-stats" class="quiet" type="button">Journal</button>
       <button id="atlas-settings" class="quiet" type="button">Settings</button>
+      <button id="atlas-about-open" class="quiet" type="button">About</button>
     </nav>
   </header>
+  <div class="system-notes">
+    <p id="atlas-save-status" role="status"></p>
+    <button id="atlas-restore-save" type="button" hidden>Restore backup</button>
+    <p id="atlas-update-note" role="status"></p>
+    <button id="atlas-update" type="button" hidden>Update available</button>
+  </div>
+  <output id="atlas-performance" aria-hidden="true" hidden></output>
   <main id="atlas-landing" class="landing" aria-labelledby="atlas-title">
     <section class="intro">
       <div class="intro-copy">
         <h1 id="atlas-title">Fold Atlas</h1>
+        <p class="intro-tagline">Every edge is a beginning.</p>
         <p>Help Mochi find a way home through maps sewn together at the edges.</p>
-        <button id="atlas-continue" class="primary" type="button" disabled>Continue</button>
-        <p id="atlas-progress"></p>
         <p id="atlas-first-note">A topology puzzle starts with a simple question: where does this edge lead?</p>
-        <button id="atlas-daily" class="quiet" type="button">Daily puzzle</button>
-        <p id="atlas-daily-streak"></p>
-        <a class="archive-link" href="?engine=legacy">Legacy archive</a>
+        <div class="journey-actions">
+          <button id="atlas-continue" class="primary" type="button" disabled>Begin Journey</button>
+          <button id="atlas-daily" class="quiet" type="button">Daily Fold</button>
+        </div>
+        <div class="travel-record">
+          <p id="atlas-progress"></p>
+          <p id="atlas-daily-streak"></p>
+          <a class="archive-link" href="?engine=legacy">Legacy archive</a>
+        </div>
       </div>
-      <svg id="atlas-home-print" class="atlas-print" aria-hidden="true" viewBox="0 0 420 270">
-        <path class="print-grid" d="M20 55h380M20 105h380M20 155h380M20 205h380M60 25v220m60-220v220m60-220v220m60-220v220m60-220v220m60-220v220"/>
-        <path class="print-thread" d="M70 175C-12 190 30 28 216 44c124 10 187 52 164 118-13 39-64 77-112 69"/>
-        <path class="print-sheet" d="m57 123 105-48 146 61 56-18-34 73-63 26-128-50-80 19Z"/>
-        <path class="print-fold" d="m162 75-23 92m169-31-41 81M58 149l92-35 136 56 62-22M58 169l86-31 131 54 64-24m-93-60-38 86m-12-108-28 94"/>
-        <path class="print-stitch" d="m58 124 2 62m304-68-34 73"/>
-        <use href="docs/fold-atlas-icons.svg#beacon" x="181" y="120" width="29" height="29"/>
-        <use href="docs/fold-atlas-icons.svg#beacon" x="313" y="51" width="19" height="19"/>
-        <path class="print-label" d="M77 102q7-4 7 2v6m0-5q-8-2-8 2t8 1m259-1q7-4 7 2v6m0-5q-8-2-8 2t8 1"/>
-      </svg>
-      <canvas id="atlas-home-torus" class="atlas-print" aria-hidden="true" hidden></canvas>
+      <div class="universe-art" aria-hidden="true">
+        <img id="atlas-home-print" src="css/art/folded-universe.svg" width="720" height="580" alt="" fetchpriority="high">
+        <canvas id="atlas-home-torus" class="atlas-print" hidden></canvas>
+      </div>
     </section>
   </main>
   <main id="atlas-game" class="game" aria-labelledby="atlas-level-title" hidden>
@@ -54,6 +61,7 @@
         <h1 id="atlas-level-title"></h1>
       </div>
       <div class="game-actions">
+        <button id="atlas-game-sound" class="quiet" type="button" aria-label="Game audio" aria-pressed="false">Sound off</button>
         <button id="atlas-skip-intro" class="quiet" type="button" hidden>Skip intro</button>
         <button id="atlas-pause" class="quiet" type="button">Pause</button>
       </div>
@@ -126,9 +134,22 @@
     <button id="atlas-return" class="quiet" type="button">Return to atlas</button>
   </dialog>
   <dialog id="atlas-world" class="atlas-screen" aria-labelledby="atlas-world-title">
-    <header class="screen-head"><div><p class="eyebrow">Fold Atlas</p><h2 id="atlas-world-title">World atlas</h2></div><button type="button" data-close-screen>Close</button></header>
+    <header class="screen-head"><div><p class="eyebrow">Fold Atlas</p><h2 id="atlas-world-title">World atlas</h2></div><div class="main-nav"><button id="atlas-world-continue" class="primary" type="button">Continue</button><button type="button" data-close-screen>Close</button></div></header>
     <div class="atlas-daily-tray"><button id="atlas-world-daily" class="primary" type="button">Play daily chart</button><p id="atlas-world-progress"></p></div>
     <div id="atlas-regions" class="atlas-regions"></div>
+  </dialog>
+  <dialog id="atlas-about" aria-labelledby="atlas-about-title">
+    <header class="screen-head"><h2 id="atlas-about-title">About Wrap World</h2><button type="button" data-close-screen>Close</button></header>
+    <p>Fold Atlas 3.0.0 by Shreeya Kamath and contributors. This game has no analytics and contacts its host only to load game files. Saves stay on your device.</p>
+    <p>Wrap World and Three.js are MIT licensed. Fraunces, Inter, Atkinson Hyperlegible Next, Space Grotesk, and JetBrains Mono use the SIL Open Font License.</p>
+    <p><a href="LICENSES" download>Download license notices</a></p>
+  </dialog>
+  <dialog id="atlas-recovery" aria-labelledby="atlas-recovery-title">
+    <h2 id="atlas-recovery-title">The game hit a snag</h2>
+    <p>You can keep playing with the paper map and sound off.</p>
+    <button id="atlas-simple" class="primary" type="button" autofocus>Continue in simple mode</button>
+    <button id="atlas-copy-diagnostics" type="button">Copy diagnostics</button>
+    <pre id="atlas-diagnostics" role="status"></pre>
   </dialog>
   <dialog id="atlas-guide" class="atlas-screen" aria-labelledby="atlas-guide-title">
     <header class="screen-head"><h2 id="atlas-guide-title">Field guide</h2><button type="button" data-close-screen>Close</button></header>
@@ -137,7 +158,7 @@
     <details><summary>Glossary</summary><dl id="atlas-glossary"></dl></details>
   </dialog>
   <dialog id="atlas-stats" class="atlas-screen" aria-labelledby="atlas-stats-title">
-    <header class="screen-head"><h2 id="atlas-stats-title">Your progress</h2><button type="button" data-close-screen>Close</button></header>
+    <header class="screen-head"><h2 id="atlas-stats-title">Travel journal</h2><button type="button" data-close-screen>Close</button></header>
     <dl id="atlas-stats-totals" class="stats-totals"></dl>
     <details><summary>Per-level results</summary><ul id="atlas-best-results"></ul></details>
     <div class="stats-actions">
@@ -157,16 +178,21 @@
   </dialog>
   <dialog id="atlas-preferences" class="atlas-screen preferences-screen" aria-labelledby="atlas-preferences-title">
     <header class="screen-head settings-head"><h2 id="atlas-preferences-title">Settings</h2><button id="atlas-close-settings" class="primary" type="button">Done</button></header>
+    <fieldset class="preferences-group"><legend>Audio</legend>
     <label><input id="atlas-sound" type="checkbox"> Sound</label>
     <label>Master volume <input id="atlas-master" type="range" min="0" max="100" step="1"></label>
     <label>Effects volume <input id="atlas-effects" type="range" min="0" max="100" step="1"></label>
     <label>Music volume <input id="atlas-music" type="range" min="0" max="100" step="1"></label>
     <label><input id="atlas-music-on" type="checkbox"> Music</label>
     <label><input id="atlas-ambience" type="checkbox"> Chapter ambience</label>
+    </fieldset>
+    <fieldset class="preferences-group"><legend>Accessibility</legend>
     <label><input id="atlas-calm" type="checkbox"> Calm mode</label>
     <label><input id="atlas-follow-motion" type="checkbox"> Follow system motion setting</label>
     <label><input id="atlas-text" type="checkbox"> Larger text</label>
     <label><input id="atlas-left" type="checkbox"> Left-handed layout</label>
+    </fieldset>
+    <fieldset class="preferences-group"><legend>Board and playback</legend>
     <label for="atlas-quality">3D quality
       <select id="atlas-quality"><option value="auto">Auto</option><option value="low">Low</option><option value="high">High</option></select>
     </label>
@@ -175,6 +201,7 @@
     </label>
     <label>Palette <select id="atlas-palette"><option value="atlas">Fold Atlas</option><option value="high-contrast">Colour-blind-safe</option></select></label>
     <label>Hints <select id="atlas-hint-style"><option value="gradual">Gradual clues</option><option value="direct">Next action first</option></select></label>
+    </fieldset>
     <button id="atlas-replay-intro" class="quiet" type="button">Replay intro</button>
   </dialog>
   <dialog id="atlas-surface-dialog" class="surface-dialog" aria-labelledby="atlas-surface-title">

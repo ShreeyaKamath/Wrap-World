@@ -122,7 +122,9 @@ export class PaperBoard {
       ctx.translate(-width / 2, -height / 2);
     }
     ctx.fillStyle = p.ink;
-    ctx.fillRect(x - 5, y + 5, w + 10, h + 5);
+    ctx.fillRect(x - 5, y + 5, w + 10, h + 8);
+    ctx.fillStyle = p.inkLine;
+    ctx.fillRect(x - 5, y + h + 5, w + 10, 3);
     ctx.fillStyle = p.paper;
     ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
     for (let row = 0; row < board.height; row++) {
@@ -148,6 +150,9 @@ export class PaperBoard {
         }
       }
     }
+    ctx.strokeStyle = p.sheet;
+    ctx.lineWidth = 1;
+    line(ctx, [[x - 4, y + h + 4], [x - 4, y - 4], [x + w + 4, y - 4]]);
     const plates = [...board.doors.values(), board.goalRule].flatMap(rule => rule.echo ? [rule.echo] : []);
     for (const plate of plates) {
       const [px, py] = center(plate);

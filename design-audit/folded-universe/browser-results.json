@@ -1,0 +1,107 @@
+[
+  {
+    "width": 1920,
+    "height": 1080,
+    "screenshots": [
+      "home-1920x1080.jpg",
+      "game-1920x1080.jpg"
+    ],
+    "firstWrapVictory": true,
+    "surfaceOpened": true,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "screenshots": [
+      "home-1440x900.jpg",
+      "atlas-1440x900.jpg",
+      "guide-1440x900.jpg",
+      "journal-1440x900.jpg",
+      "settings-1440x900.jpg",
+      "credits-1440x900.jpg",
+      "game-1440x900.jpg",
+      "surface-1440x900.jpg",
+      "victory-1440x900.jpg",
+      "daily-1440x900.jpg",
+      "archive-1440x900.jpg",
+      "archive-map-1440x900.jpg",
+      "archive-challenges-1440x900.jpg",
+      "archive-observatory-1440x900.jpg",
+      "archive-creator-1440x900.jpg",
+      "archive-explorer-1440x900.jpg"
+    ],
+    "firstWrapVictory": true,
+    "surfaceOpened": true,
+    "errors": []
+  },
+  {
+    "width": 1366,
+    "height": 768,
+    "screenshots": [
+      "home-1366x768.jpg",
+      "game-1366x768.jpg"
+    ],
+    "firstWrapVictory": true,
+    "surfaceOpened": true,
+    "errors": []
+  },
+  {
+    "width": 1024,
+    "height": 768,
+    "screenshots": [
+      "home-1024x768.jpg",
+      "game-1024x768.jpg"
+    ],
+    "firstWrapVictory": true,
+    "surfaceOpened": true,
+    "errors": []
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "screenshots": [
+      "home-768x1024.jpg",
+      "game-768x1024.jpg"
+    ],
+    "firstWrapVictory": true,
+    "surfaceOpened": true,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "screenshots": [
+      "home-390x844.jpg",
+      "atlas-390x844.jpg",
+      "guide-390x844.jpg",
+      "journal-390x844.jpg",
+      "settings-390x844.jpg",
+      "credits-390x844.jpg",
+      "game-390x844.jpg",
+      "surface-390x844.jpg",
+      "victory-390x844.jpg",
+      "daily-390x844.jpg",
+      "archive-390x844.jpg",
+      "archive-map-390x844.jpg",
+      "archive-challenges-390x844.jpg",
+      "archive-observatory-390x844.jpg",
+      "archive-creator-390x844.jpg",
+      "archive-explorer-390x844.jpg"
+    ],
+    "firstWrapVictory": true,
+    "surfaceOpened": true,
+    "errors": []
+  },
+  {
+    "width": 360,
+    "height": 800,
+    "screenshots": [
+      "home-360x800.jpg",
+      "game-360x800.jpg"
+    ],
+    "firstWrapVictory": true,
+    "surfaceOpened": true,
+    "errors": []
+  }
+]

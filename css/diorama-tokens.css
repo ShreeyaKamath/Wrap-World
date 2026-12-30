@@ -12,15 +12,15 @@
 }
 
 :root {
-  --d-ink: #192721;
-  --d-text: #fbffef;
-  --d-muted: #d6e3d5;
-  --d-surface: #20382f;
-  --d-sky: #263f37;
-  --d-horizon: #507662;
+  --d-ink: var(--midnight-ink);
+  --d-text: var(--moonlight-cream);
+  --d-muted: var(--text-muted-dark);
+  --d-surface: var(--deep-ocean);
+  --d-sky: var(--midnight-ink);
+  --d-horizon: var(--slate-mist);
   --d-clay: #8ac397;
-  --d-sun: #ffd486;
-  --d-line: #91ad9c;
+  --d-sun: var(--stardust-gold);
+  --d-line: var(--raised-outline);
   --d-unit: 8px;
   --d-round: 18px;
   --d-depth: 0 3px 0 #101d1a, 0 9px 25px #101d1a42;

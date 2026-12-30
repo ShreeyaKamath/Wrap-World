@@ -141,7 +141,9 @@ try {
     await context.setOffline(true);
     const response = await page.reload();
     assert.equal(response.fromServiceWorker(), true);
+    await $("continue:enabled").waitFor();
     await keyClick($("daily"));
+    await $("game:not([hidden])").waitFor();
     const moves = await page.evaluate(async () => {
       const { dailyPuzzle } = await import(new URL("src/levels/daily.js", location.href));
       const { solve } = await import(new URL("src/engine/solver.js", location.href));

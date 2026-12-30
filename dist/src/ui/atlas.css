@@ -5,7 +5,8 @@ body {
   padding-block-start: env(safe-area-inset-top);
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   color: var(--vellum);
-  background: var(--ink);
+  background: radial-gradient(ellipse at 77% 24%, var(--twilight-blue), transparent 61%), var(--ink);
+  min-height: 100svh;
   font: 400 var(--text-body)/1.5 var(--font-ui);
 }
 html[data-large-text] { font-size: 112.5%; }
@@ -14,7 +15,7 @@ button {
   min-inline-size: var(--target);
   min-block-size: var(--target);
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--chart-rule);
+  border: 1px solid var(--raised-outline);
   border-radius: var(--radius-control);
   color: inherit;
   background: transparent;
@@ -22,13 +23,14 @@ button {
 }
 button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: .2em; }
 button:disabled { cursor: default; color: var(--ink-muted); }
-:focus-visible { outline: 3px solid var(--focus-on-ink); outline-offset: 3px; }
+:focus-visible { outline: var(--focus-ring) solid var(--focus-on-ink); outline-offset: var(--focus-ring); }
 .field-notes :focus-visible, dialog :focus-visible { outline-color: var(--focus-on-paper); }
 .primary {
   border-color: var(--thread-saffron);
   color: var(--ink);
   background: var(--thread-saffron);
   font-weight: 700;
+  box-shadow: var(--shadow-control);
 }
 .quiet { font-size: var(--text-small); }
 h1, h2, strong { font-family: var(--font-display); font-weight: 650; }
@@ -37,33 +39,74 @@ h1, h2, p { margin: 0; }
   display: flex;
   justify-content: space-between;
   align-items: center;
-  max-width: 78rem;
+  max-width: var(--atlas-shell);
   margin: auto;
-  padding: var(--space-3) clamp(var(--space-4), 4vw, var(--space-10));
+  padding: var(--space-3) var(--atlas-gutter);
   border-bottom: 1px solid var(--ink-line);
 }
 .wordmark { padding-inline: var(--space-2); border-color: transparent; font: 650 var(--text-heading)/1 var(--font-display); }
-.landing, .game { max-width: 78rem; margin: auto; padding: var(--space-6) clamp(var(--space-4), 4vw, var(--space-10)); }
+.landing, .game { max-width: var(--atlas-shell); margin: auto; padding: var(--space-6) var(--atlas-gutter); }
 .intro {
-  min-height: min(52vh, 31rem);
+  isolation: isolate;
+  position: relative;
+  min-height: min(76svh, 45rem);
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: center;
   gap: var(--space-6);
 }
-.intro h1 { font-size: var(--text-display); line-height: 1; }
-.intro p { max-width: 36ch; margin-top: var(--space-4); }
-.intro .primary { margin-top: var(--space-6); padding-inline: var(--space-10); }
-#atlas-progress { font-size: var(--text-small); }
-.atlas-print { inline-size: 100%; max-height: 25rem; color: var(--thread-saffron); overflow: visible; }
-#atlas-home-torus { height: clamp(13rem, 43vh, 25rem); }
-.atlas-print path { stroke-linejoin: round; fill: none; }
-.atlas-print .print-label { stroke: var(--thread-saffron); stroke-width: 1.8; stroke-linecap: round; }
-.atlas-print .print-grid { stroke: var(--ink-line); stroke-width: .7; }
-.atlas-print .print-thread { stroke: var(--thread-saffron); stroke-width: 1.4; stroke-dasharray: 2 6; }
-.atlas-print .print-sheet { fill: var(--vellum); stroke: var(--ink); stroke-width: 2; }
-.atlas-print .print-fold { stroke: var(--thread-verdigris); stroke-width: 1.1; }
-.atlas-print .print-stitch { stroke: var(--thread-rose); stroke-width: 2.5; stroke-dasharray: 5 4; }
+.intro-copy { position: relative; z-index: 1; }
+.intro h1 {
+  font-size: clamp(3.5rem, 7.7vw, 7.4rem);
+  line-height: .96;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.intro p { max-width: 37ch; margin-top: var(--space-3); }
+.intro .intro-tagline {
+  color: var(--thread-saffron);
+  font: 600 clamp(1.18rem, 2.1vw, 1.65rem)/1.2 var(--font-display);
+}
+#atlas-first-note { color: var(--text-muted-dark); font-size: var(--text-small); }
+.journey-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
+.journey-actions .primary { padding-inline: var(--space-6); }
+.journey-actions #atlas-daily { margin: 0; }
+.travel-record {
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--ink-line);
+  color: var(--text-muted-dark);
+  font-size: var(--text-small);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+#atlas-progress, #atlas-daily-streak { min-block-size: 1.5em; margin-block: var(--space-2) 0; }
+.travel-record .archive-link { flex-basis: 100%; }
+.universe-art { position: relative; display: grid; place-items: center; height: var(--art-height); }
+.universe-art img { width: 100%; height: 100%; object-fit: contain; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-calm]) .universe-art img {
+    transform: translate(var(--art-x, 0px), var(--art-y, 0px));
+    transition: transform 280ms var(--ease-fold);
+  }
+}
+.universe-art canvas {
+  position: absolute;
+  width: 28%;
+  height: 24%;
+  inset: 12% 9% auto auto;
+  pointer-events: none;
+  opacity: .62;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-calm]) button:not(:disabled) {
+    transition: transform var(--motion-press) var(--ease-fold), border-color var(--motion-press);
+  }
+  :root:not([data-calm]) button:active:not(:disabled) { transform: scale(.98); }
+  @media (hover: hover) {
+    :root:not([data-calm]) .journey-actions button:hover:not(:disabled) { transform: translateY(-2px); }
+  }
+}
 svg use { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .atlas-strip { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); padding: var(--space-4) 0; }
 .atlas-strip section { border-top: 1px solid var(--chart-rule); padding-top: var(--space-3); }
@@ -73,6 +116,7 @@ svg use { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: r
 .level-strip [data-cleared] { border-style: double; border-width: 3px; border-color: var(--thread-saffron); }
 .game-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
 .game-heading h1 { font-size: clamp(1.85rem, 4vw, 3rem); line-height: 1.05; }
+.game-actions { display: flex; flex: none; gap: var(--space-1); }
 .eyebrow { font-size: var(--text-small); color: var(--thread-saffron); }
 .game-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: var(--space-4); align-items: start; }
 .chart {
@@ -82,7 +126,8 @@ svg use { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: r
   height: clamp(22rem, 66dvh, 40rem);
   padding: var(--space-2);
   background: var(--ink-raised);
-  border: 1px solid var(--ink-line);
+  box-shadow: var(--shadow-chart);
+  border: 1px solid var(--raised-outline);
   border-radius: var(--radius-paper);
 }
 .board-views { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-height: 0; }
@@ -124,9 +169,9 @@ svg use { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: r
   touch-action: none;
   border-radius: var(--radius-paper);
   background-color: var(--vellum);
-  background-image: linear-gradient(color-mix(in srgb, var(--chart-rule) 38%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--chart-rule) 38%, transparent) 1px, transparent 1px);
-  background-size: 2rem 2rem;
+  background-image: repeating-radial-gradient(ellipse at 82% 115%,
+    transparent 0 27px, color-mix(in srgb, var(--chart-rule) 33%, transparent) 28px 29px),
+    radial-gradient(ellipse at center, var(--paper-light), var(--parchment));
 }
 .chart-caption { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding-left: var(--space-2); }
 .chart-caption button { border-color: transparent; }
@@ -138,7 +183,7 @@ svg use { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: r
   border-radius: var(--radius-paper);
   box-shadow: var(--shadow-paper);
 }
-.move-counter { display: flex; gap: var(--space-6); padding: var(--space-2) 0; border-bottom: 1px solid var(--chart-rule); }
+.move-counter { font-variant-numeric: tabular-nums; display: flex; gap: var(--space-6); padding: var(--space-2) 0; border-bottom: 1px solid var(--chart-rule); }
 .move-counter strong { font-size: var(--text-heading); }
 .tools { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-block: var(--space-3); }
 .tools button { display: inline-flex; align-items: center; gap: var(--space-1); padding-inline: var(--space-2); }
@@ -158,7 +203,8 @@ dialog {
   max-height: calc(100dvh - var(--space-6));
   padding: var(--space-6);
   color: var(--ink);
-  background: var(--vellum);
+  background: linear-gradient(135deg, var(--paper-light), var(--vellum) 55%);
+  box-shadow: var(--shadow-chart);
   border: 1px solid var(--chart-rule);
   border-radius: var(--radius-paper);
 }
@@ -182,7 +228,7 @@ dialog select { min-height: var(--target); background: var(--paper-light); color
 #atlas-victory[open] .victory-stars [data-earned]:nth-child(3) { animation-delay: 510ms; }
 @keyframes tie-thread { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
 @keyframes mochi-hop { 45% { transform: translateY(-.65rem); } }
-@keyframes light-star { from { opacity: .08; transform: scale(.74); } to { opacity: 1; transform: scale(1); } }
+@keyframes light-star { from { opacity: .55; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
 @keyframes quiet-reveal { from { opacity: .45; } to { opacity: 1; } }
 [data-calm] #atlas-victory[open] :is(.victory-mochi, .victory-knot path, .victory-stars [data-earned]) {
   animation: quiet-reveal 160ms both;
@@ -190,15 +236,19 @@ dialog select { min-height: var(--target); background: var(--paper-light); color
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 740px) {
   .landing, .game { padding-block: var(--space-3); }
-  .intro { min-height: 0; grid-template-columns: 1fr; gap: var(--space-2); }
-  .atlas-print { height: clamp(8rem, 24dvh, 14rem); }
-  #atlas-home-torus { height: clamp(9rem, 24dvh, 14rem); }
+  .intro { min-height: 0; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .universe-art { grid-row: 1; height: clamp(9rem, 29svh, 15rem); }
+  .intro h1 { font-size: clamp(2.8rem, 12vw, 4rem); }
+  .intro p { margin-top: var(--space-2); }
+  .journey-actions, .travel-record { margin-top: var(--space-3); }
+  .chart-caption { flex-wrap: wrap; }
   .atlas-strip { grid-template-columns: 1fr; gap: var(--space-4); }
   .game-grid, [data-left-handed] .game-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   [data-left-handed] .field-notes { grid-column: auto; grid-row: auto; }
   .chart { min-height: 15rem; height: clamp(15rem, 38dvh, 22rem); }
   .field-notes { padding: var(--space-3); }
   .game-heading { margin-bottom: var(--space-2); }
+  .game-actions { flex-direction: column; }
   [data-guide] #atlas-board { background-image: none; }
   #atlas-open-surface { display: inline-block; }
   #atlas-view-split, #atlas-view-map, #atlas-view-surface { display: none; }
@@ -231,8 +281,8 @@ dialog select { min-height: var(--target); background: var(--paper-light); color
 .atlas-regions > section {
   position: relative;
   padding: var(--space-4);
-  background: repeating-linear-gradient(126deg, transparent 0 26px, #18232a18 27px 28px), var(--region-paper);
-  border: 1px dashed var(--ink-muted);
+  background: repeating-radial-gradient(ellipse at 85% 120%, transparent 0 23px, #20374518 24px 25px), var(--region-paper);
+  border: 1px solid var(--chart-rule);
   border-radius: var(--radius-paper);
 }
 .atlas-regions > section::after {
@@ -257,10 +307,17 @@ dialog select { min-height: var(--target); background: var(--paper-light); color
 .region-summary { font-size: var(--text-small); }
 .atlas-regions button[aria-current="true"], .atlas-regions button[data-next] { outline: 2px solid var(--focus-on-paper); }
 .atlas-regions .level-strip [data-cleared] { border-color: var(--thread-gold); }
-.atlas-regions .level-strip button { background: var(--paper-light); }
+.atlas-regions .level-strip button { background: var(--paper-light); border-radius: 50%; }
+.atlas-regions .level-strip {
+  padding: var(--space-2) 0;
+  background: repeating-linear-gradient(90deg, var(--slate-mist) 0 3px, transparent 3px 8px) left 32px / 100% 1px no-repeat;
+}
+.atlas-regions .level-strip button[data-cleared] { background: color-mix(in srgb, var(--jade-mist) 30%, var(--paper-light)); }
 .guide-tools { justify-content: flex-start; }
-#atlas-guide-page { display: grid; gap: var(--space-2); }
-#atlas-guide-page svg { width: min(100%, 36rem); max-height: 16rem; justify-self: center; }
+#atlas-guide-page { display: grid; gap: var(--space-2); border-block: 1px solid var(--chart-rule); padding-block: var(--space-4); }
+#atlas-guide-page > p { max-width: 62ch; }
+#atlas-guide-page > code { width: fit-content; padding: var(--space-1) var(--space-2); background: var(--paper-light); }
+#atlas-guide-page svg { background: radial-gradient(ellipse, var(--parchment), transparent 66%); width: min(100%, 36rem); max-height: 16rem; justify-self: center; }
 #atlas-guide-page button { justify-self: start; }
 .guide-paper { fill: var(--paper-light); stroke: var(--ink); stroke-width: 3; }
 .guide-thread { stroke: var(--thread-verdigris); stroke-width: 2; fill: none; stroke-dasharray: 7 5; opacity: .55; }
@@ -269,7 +326,12 @@ dialog select { min-height: var(--target); background: var(--paper-light); color
 .atlas-screen summary { min-height: var(--target); padding-block: var(--space-3); cursor: pointer; }
 .atlas-screen dd { margin: 0 0 var(--space-2); }
 .atlas-screen dt { font-weight: 700; }
-.stats-totals { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--space-2); }
+.stats-totals { border-block: 1px solid var(--chart-rule); padding-block: var(--space-4); font-variant-numeric: tabular-nums; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem),1fr)); gap: var(--space-4); }
+.stats-totals > div { border-inline-start: 2px solid var(--thread-verdigris); padding-inline-start: var(--space-3); }
+.stats-totals dd { font: 650 var(--text-heading)/1.2 var(--font-display); margin: var(--space-1) 0 0; }
+.preferences-group { min-inline-size: 0; border: 1px solid var(--chart-rule); border-radius: var(--radius-paper); margin: 0 0 var(--space-4); }
+.preferences-group legend { padding-inline: var(--space-2); font: 650 var(--text-heading)/1 var(--font-display); }
+[data-daily] .game-heading .eyebrow { color: var(--text-muted-dark); }
 .stats-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-block: var(--space-2); }
 .preferences-screen input[type="range"] { width: min(45%, 11rem); }
 dialog[open], .game:not([hidden]), .landing:not([hidden]) { animation: screen-enter 160ms ease-out; }
@@ -280,7 +342,7 @@ dialog[open], .game:not([hidden]), .landing:not([hidden]) { animation: screen-en
   .atlas-regions { grid-template-columns: 1fr; }
   .main-nav { width: 100%; }
 }
-.system-notes { max-width: 78rem; margin-inline: auto; padding-inline: var(--space-4); }
+.system-notes { max-width: var(--atlas-shell); margin-inline: auto; padding-inline: var(--space-4); }
 .system-notes p:empty { display: none; }
 #atlas-performance { position: fixed; z-index: 20; inset: auto var(--space-1) var(--space-1) auto;
   padding: var(--space-1) var(--space-2); background: var(--ink); color: var(--vellum); pointer-events: none; }

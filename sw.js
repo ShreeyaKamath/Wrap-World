@@ -1,10 +1,10 @@
 const scope = self.registration.scope;
 const prefix = `wrapworld:${scope}:`;
-const version = `${prefix}89`;
+const version = `${prefix}90`;
 const files = [
   "index.html", "legacy.html", "manifest.webmanifest", "icons/icon.svg", "icons/app-192.png", "icons/app-512.png",
   "docs/fold-atlas-icons.svg", "docs/fold-atlas-tokens.css", "src/ui/atlas.css",
-  "css/art/mochi-poses-v3.webp", "css/art/mochi-atlas.webp", "LICENSES",
+  "css/art/mochi-poses-v3.webp", "css/art/mochi-atlas.webp", "css/art/folded-universe.svg", "LICENSES",
   "src/vendor/three-r180/three.module.min.js", "src/vendor/three-r180/three.core.min.js", "src/vendor/three-r180/LICENSE",
   ...["style", "adventure", "magic", "polish", "identity", "cinematic", "advanced", "topology",
     "creator", "observatory", "challenges", "release", "atelier", "atlas-tokens", "diorama-tokens", "diorama"].map(name => `css/${name}.css`),

@@ -117,8 +117,8 @@ export class PaperBoard {
     ctx.save();
     if (fold) {
       const axis = this.motion.crossing.from % 2;
-      ctx.translate(width / 2 + (axis ? Math.sin(progress * Math.PI * 2) * 8 : 0), height / 2);
-      ctx.scale(axis ? 1 - .13 * fold : 1, axis ? 1 : 1 - .13 * fold);
+      ctx.translate(width / 2 + (axis ? Math.sin(progress * Math.PI * 2) * 3 : 0), height / 2);
+      ctx.scale(axis ? 1 - .045 * fold : 1, axis ? 1 : 1 - .045 * fold);
       ctx.translate(-width / 2, -height / 2);
     }
     ctx.fillStyle = p.ink;

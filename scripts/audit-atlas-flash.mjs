@@ -94,7 +94,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1, serviceWorkers: "block" });
   const cdp = await page.context().newCDPSession(page);
   const $ = id => page.locator("#atlas-" + id);
-  const casesToCapture = ["surface intro and goal glow", "rapid wrap and seam particles", "reduced-motion rapid wraps", "victory"];
+  const casesToCapture = ["surface intro and goal glow", "rapid wrap and seam particles", "flatten and refold",
+    "reduced-motion rapid wraps", "victory"];
   for (const name of process.env.WRAP_FLASH_CASE ? [process.env.WRAP_FLASH_CASE] : casesToCapture) {
     const address = new URL(process.env.WRAP_URL || "http://127.0.0.1:8080/dist/");
     address.searchParams.set("view", "map");
@@ -104,7 +105,7 @@ try {
     await $("open-atlas").click();
     const cases = name === "victory" ? $("flat").locator("button").first() : $("cylinder").locator("button").last();
     await cases.click();
-    if (name.includes("rapid")) {
+    if (name.includes("rapid") || name === "flatten and refold") {
       await $("view-split").click();
       await $("surface-canvas").locator("canvas").waitFor();
       await $("skip-surface").click();
@@ -131,6 +132,11 @@ try {
       }
       if (Number(await $("moves").textContent()) - before < 6) throw Error("Expected six rapid moves");
     }
+    if (name === "flatten and refold") {
+      await $("flatten").click();
+      await sleep(600);
+      await $("flatten").click();
+    }
     if (name === "victory") {
       await page.locator("[data-move=east]").click();
       await $("victory").waitFor();
@@ -144,4 +150,4 @@ try {
   await writeFile(process.env.WRAP_FLASH_REPORT || join(tmpdir(), "wrap-flash-report.json"), JSON.stringify(report, null, 2) + "\n");
   await browser.close();
 }
-if (report.some(row => row.general.maxLargePairsPerSecond > 3 || row.red.maxLargePairsPerSecond > 0)) process.exitCode = 1;
+if (report.some(row => row.general.maxLargePairsPerSecond > 2 || row.red.maxLargePairsPerSecond > 0)) process.exitCode = 1;

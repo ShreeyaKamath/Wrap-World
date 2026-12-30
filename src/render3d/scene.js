@@ -106,7 +106,7 @@ class SurfaceScene {
     this.root.add(this.ray);
     const sparksGeometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(18), 3));
     this.sparks = new THREE.Points(sparksGeometry, new THREE.PointsMaterial({
-      color: palette.saffron, size: .035, transparent: true, depthWrite: false
+      color: palette.saffron, size: .026, transparent: true, depthWrite: false
     }));
     this.sparks.frustumCulled = false;
     this.root.add(this.sparks);
@@ -382,7 +382,7 @@ class SurfaceScene {
     const move = this.movement;
     const phase = move ? clamp((now - move.start) / move.duration, 0, 1) : 1;
     // The curved sheet opens slightly, then meets at the moment of crossing.
-    const pulse = high && move?.crossed && !this.flattened ? Math.sin(2 * Math.PI * phase) ** 2 * .19 : 0;
+    const pulse = high && move?.crossed && !this.flattened ? Math.sin(Math.PI * phase) ** 2 * .065 : 0;
     const fold = clamp(this.fold - pulse, 0, 1);
     const fit = (1.06 - fold * .29) / this.camera.aspect;
     const distance = this.distance * Math.max(1, fit);
@@ -425,7 +425,13 @@ class SurfaceScene {
     this.shadow.visible = high;
     if (high) this.place(this.shadow, uv, fold, .035);
     this.goal.visible = high;
-    if (high) this.place(this.goal, cellUV(board, board.goal), fold, .03);
+    if (high) {
+      const calm = this.options.calm();
+      const size = calm ? .38 : .30;
+      this.goal.scale.set(size, size, 1);
+      this.goal.material.opacity = calm ? .6 : .42;
+      this.place(this.goal, cellUV(board, board.goal), fold, .03);
+    }
     const echo = echoPosition(this.state);
     this.echo.visible = Boolean(echo);
     if (echo) {
@@ -446,7 +452,7 @@ class SurfaceScene {
           anchor[1] + Math.sin(i * 3.1) * phase * .18, anchor[2] + .06 + phase * .09);
       }
       particles.needsUpdate = true;
-      this.sparks.material.opacity = 1 - phase;
+      this.sparks.material.opacity = .62 * (1 - phase);
     }
     this.renderer.render(this.scene, this.camera);
     this.options.metrics?.({ frameMs: this.frameMs, tier: this.quality, calls: this.renderer.info.render.calls,

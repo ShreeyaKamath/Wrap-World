@@ -183,7 +183,7 @@ dialog select { min-height: var(--target); background: var(--paper-light); color
 #atlas-victory[open] .victory-stars [data-earned]:nth-child(3) { animation-delay: 510ms; }
 @keyframes tie-thread { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
 @keyframes mochi-hop { 45% { transform: translateY(-.65rem); } }
-@keyframes light-star { from { opacity: .08; transform: scale(.74); } to { opacity: 1; transform: scale(1); } }
+@keyframes light-star { from { opacity: .55; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
 @keyframes quiet-reveal { from { opacity: .45; } to { opacity: 1; } }
 [data-calm] #atlas-victory[open] :is(.victory-mochi, .victory-knot path, .victory-stars [data-earned]) {
   animation: quiet-reveal 160ms both;
